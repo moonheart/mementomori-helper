@@ -70,8 +70,9 @@ jobs:
         run: |
           $pfx_cert_byte = [System.Convert]::FromBase64String("${{ secrets.KEYSTORE_BASE64_ENCODED }}")
           [IO.File]::WriteAllBytes("MementoMori.Maui/mementomori-helper.keystore", $pfx_cert_byte)
+      # ApplicationVersion 用 run_number+1000: 本工作流计数从 1 起, 不加基数会低于旧统一工作流的 472 导致无法覆盖升级
       - name: Build Android
-        run: dotnet publish .\MementoMori.Maui\MementoMori.Maui.csproj -c Release -f net9.0-android -p:AndroidSigningStorePass=env:KEYSTORE_PASSWORD -p:AndroidSigningKeyPass=env:KEYSTORE_PASSWORD -p:ApplicationDisplayVersion=$((echo ${{ github.ref_name }}) -replace '^v','') -p:ApplicationVersion=${{ github.run_number }} -o publish-android
+        run: dotnet publish .\MementoMori.Maui\MementoMori.Maui.csproj -c Release -f net9.0-android -p:AndroidSigningStorePass=env:KEYSTORE_PASSWORD -p:AndroidSigningKeyPass=env:KEYSTORE_PASSWORD -p:ApplicationDisplayVersion=$((echo ${{ github.ref_name }}) -replace '^v','') -p:ApplicationVersion=${{ github.run_number + 1000 }} -o publish-android
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
       - name: Create Release
