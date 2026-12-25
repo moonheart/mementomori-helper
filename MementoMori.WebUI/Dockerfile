@@ -14,6 +14,8 @@ COPY ["MementoMori/MementoMori.csproj", "MementoMori/"]
 COPY ["MementoMori.Ortega/MementoMori.Ortega.csproj", "MementoMori.Ortega/"]
 RUN dotnet restore "MementoMori.WebUI/MementoMori.WebUI.csproj" -a $TARGETARCH
 COPY . .
+# 仓库根 global.json 锁 SDK 10 (v2 Api), 本镜像用 SDK 9, 删掉避免版本解析失败
+RUN rm -f global.json
 WORKDIR "/src/MementoMori.WebUI"
 RUN dotnet build "MementoMori.WebUI.csproj" -c Release -o /app/build -a $TARGETARCH
 
