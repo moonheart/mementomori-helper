@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using System.Globalization;
+using System.Net.Security;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
@@ -316,7 +317,21 @@ public partial class MementoNetworkManager : IDisposable
     {
         var resp = await GetResponse<GetServerHostRequest, GetServerHostResponse>(new GetServerHostRequest {WorldId = worldId}, log);
         _apiHost = new Uri(resp.ApiHost);
-        _grpcChannel = GrpcChannel.ForAddress(new Uri($"https://{resp.MagicOnionHost}:{resp.MagicOnionPort}"));
+        _grpcChannel?.Dispose();
+        _grpcChannel = GrpcChannel.ForAddress(
+            new Uri($"https://{resp.MagicOnionHost}:{resp.MagicOnionPort}"),
+            new GrpcChannelOptions
+            {
+                HttpHandler = new SocketsHttpHandler
+                {
+                    EnableMultipleHttp2Connections = true,
+                    SslOptions = new SslClientAuthenticationOptions
+                    {
+                        AllowTlsResume = false
+                    }
+                },
+                DisposeHttpClient = true
+            });
     }
 
     public OrtegaMagicOnionClient GetOnionClient()
@@ -411,8 +426,8 @@ public partial class MementoNetworkManager : IDisposable
         var minorAddCount = 5;
         var majorAddCount = 5;
 
-        var handler = new MeMoriHttpClientHandler {AppVersion = _authOption.Value.AppVersion};
-        var client = new HttpClient(handler);
+        using var handler = new MeMoriHttpClientHandler {AppVersion = _authOption.Value.AppVersion};
+        using var client = new HttpClient(handler);
 
         while (true)
         {

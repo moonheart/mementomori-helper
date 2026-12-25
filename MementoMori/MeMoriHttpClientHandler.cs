@@ -1,4 +1,5 @@
-﻿using System.Reactive;
+﻿using System.Net.Security;
+using System.Reactive;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
 using System.Runtime.CompilerServices;
@@ -6,7 +7,7 @@ using PropertyChanged.SourceGenerator;
 
 namespace MementoMori;
 
-public partial class MeMoriHttpClientHandler : HttpClientHandler
+public partial class MeMoriHttpClientHandler : DelegatingHandler
 {
     public string OrtegaAccessToken { get; private set; }
     [Notify] private string _ortegaMasterVersion;
@@ -18,7 +19,7 @@ public partial class MeMoriHttpClientHandler : HttpClientHandler
         set => _managedHeaders["ortegaappversion"] = value;
     }
 
-    public MeMoriHttpClientHandler()
+    public MeMoriHttpClientHandler() : base(CreateInnerHandler())
     {
         _managedHeaders["ortegaaccesstoken"] = "";
         // _managedHeaders["ortegaappversion"] = "2.2.0";
@@ -26,6 +27,17 @@ public partial class MeMoriHttpClientHandler : HttpClientHandler
         _managedHeaders["ortegauuid"] = Guid.NewGuid().ToString("N");
         _managedHeaders["accept-encoding"] = "gzip";
         _managedHeaders["user-agent"] = "BestHTTP/2 v2.3.0";
+    }
+
+    private static SocketsHttpHandler CreateInnerHandler()
+    {
+        return new SocketsHttpHandler
+        {
+            SslOptions = new SslClientAuthenticationOptions
+            {
+                AllowTlsResume = false
+            }
+        };
     }
 
     private readonly Dictionary<string, string> _managedHeaders = new();
