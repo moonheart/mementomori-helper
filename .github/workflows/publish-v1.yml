@@ -47,7 +47,8 @@ jobs:
             ./publish-${{ matrix.rid }}.zip
 
   # 旧 MAUI Android (Maui 项目自 v1.14.2 以来未变)
-  # Maui 是 net9.0-android, 必须用 SDK 9 + maui workload 9, 且需去掉锁 SDK 10 的 global.json
+  # Maui 是 net9.0-android, 必须用 SDK 9 + maui workload 9, 并在 global.json 里锁定 SDK 9:
+  # runner 上多版本 SDK 共存, dotnet-version 只保证装上 9, 不锁 global.json 会选最新 SDK 11 并报 NETSDK1202
   publish-maui-android:
     if: ${{ startsWith(github.ref_name, 'v1.') }}
     runs-on: windows-latest
@@ -59,8 +60,10 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 9.0.x
-      - name: Remove global.json (pins SDK 10 for v2)
-        run: Remove-Item global.json -Force
+      - name: Pin .NET 9 SDK in global.json
+        run: |
+          '{"sdk":{"version":"9.0.100","rollForward":"latestFeature"}}' | Set-Content -Encoding utf8 global.json
+          dotnet --version
       - name: Install MAUI workload
         run: dotnet workload install maui
       - name: Write keystore
