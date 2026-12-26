@@ -149,4 +149,32 @@ public class BattleLogController : ControllerBase
             return StatusCode(500, new { error = "Internal server error", details = ex.Message });
         }
     }
+
+    /// <summary>
+    /// 按天数批量清理旧战斗日志 (days=0 表示清空全部)
+    /// </summary>
+    [HttpDelete("cleanup")]
+    public async Task<IActionResult> Cleanup([FromQuery] int days = 7)
+    {
+        try
+        {
+            if (!HttpContext.Items.TryGetValue("UserId", out var userIdObj) || userIdObj is not long userId)
+            {
+                return Unauthorized(new { error = "User ID not found in request" });
+            }
+
+            if (days < 0)
+            {
+                return BadRequest(new { error = "days must be >= 0" });
+            }
+
+            var deleted = await _battleLogService.DeleteOldLogsForUserAsync(userId, days);
+            return Ok(new { deleted });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "批量清理战斗日志失败: days={Days}", days);
+            return StatusCode(500, new { error = "Internal server error", details = ex.Message });
+        }
+    }
 }

@@ -13,6 +13,8 @@ public class BattleLogService
 {
     private readonly IFreeSql _db;
     private readonly ILogger<BattleLogService> _logger;
+    private DateTime _lastCleanupUtc = DateTime.MinValue;
+    private const int RetentionDays = 30;
 
     /// <summary>
     /// 需要拦截保存战斗日志的 API 列表
@@ -67,6 +69,18 @@ public class BattleLogService
             await _db.Insert(entity).ExecuteAffrowsAsync();
             _logger.LogInformation("战斗日志已保存: {BattleToken}, 类型: {BattleType}, 胜利: {IsWin}",
                 entity.BattleToken, entity.BattleType, entity.IsWin);
+
+            // 每 24 小时自动清理一次超过保留期的旧战报，防止 SQLite 无限增长
+            var nowUtc = DateTime.UtcNow;
+            if ((nowUtc - _lastCleanupUtc).TotalHours >= 24)
+            {
+                _lastCleanupUtc = nowUtc;
+                var deleted = await DeleteOldLogsAsync(DateTime.UtcNow.AddDays(-RetentionDays));
+                if (deleted > 0)
+                {
+                    _logger.LogInformation("自动清理过期战斗日志 {Count} 条 (> {Days} 天)", deleted, RetentionDays);
+                }
+            }
         }
         catch (Exception ex)
         {
@@ -290,6 +304,23 @@ public class BattleLogService
     {
         return await _db.Delete<BattleLogEntity>()
             .Where(b => b.CreatedAt < beforeDate)
+            .ExecuteAffrowsAsync();
+    }
+
+    /// <summary>
+    /// 按用户和天数批量清理日志 (days &lt;= 0 清空全部)
+    /// </summary>
+    public async Task<long> DeleteOldLogsForUserAsync(long userId, int days)
+    {
+        if (days <= 0)
+        {
+            return await _db.Delete<BattleLogEntity>()
+                .Where(b => b.UserId == userId)
+                .ExecuteAffrowsAsync();
+        }
+        var beforeDate = DateTime.UtcNow.AddDays(-days);
+        return await _db.Delete<BattleLogEntity>()
+            .Where(b => b.UserId == userId && b.CreatedAt < beforeDate)
             .ExecuteAffrowsAsync();
     }
 }
