@@ -20,10 +20,12 @@ import { getUserItemCount } from '@/lib/itemUtils';
 import AssetManager from '@/lib/asset-manager';
 import OrtegaAtlasManager from '@/lib/atlas-manager';
 import { MonthlyLoginBonusDialog } from '@/components/loginBonus/MonthlyLoginBonusDialog';
+import { LimitedLoginBonusDialog } from '@/components/loginBonus/LimitedLoginBonusDialog';
 import { NoticeDialog } from '@/components/notice/NoticeDialog';
 import { BookSortDialog } from '@/components/booksort/BookSortDialog';
 import { LeaderboardDialog } from '@/components/leaderboard/LeaderboardDialog';
 import { PresentBoxDialog } from '@/components/present/PresentBoxDialog';
+import { EventPortalDialog } from '@/components/eventPortal/EventPortalDialog';
 import { AutopilotOverview } from '@/components/autopilot/AutopilotOverview';
 import { untilReady } from '@/lib/retry';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -37,10 +39,14 @@ export function DashboardPage() {
     const [mypageData, setMypageData] = useState<UserGetMypageResponse | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [monthlyLoginBonusOpen, setMonthlyLoginBonusOpen] = useState(false);
+    const [limitedLoginBonusOpen, setLimitedLoginBonusOpen] = useState(false);
+    const [limitedLoginBonusId, setLimitedLoginBonusId] = useState<number | undefined>(undefined);
     const [noticeOpen, setNoticeOpen] = useState(false);
     const [bookSortOpen, setBookSortOpen] = useState(false);
     const [leaderboardOpen, setLeaderboardOpen] = useState(false);
     const [presentBoxOpen, setPresentBoxOpen] = useState(false);
+    const [eventPortalOpen, setEventPortalOpen] = useState(false);
+    const [eventPortalSpot, setEventPortalSpot] = useState<TransferSpotType>(TransferSpotType.EventPortal);
     const [appUpdate, setAppUpdate] = useState<AppUpdateInfo | null>(null);
 
     // 本工具新版本检查 (老版首页的 GitHub 版本横幅); 查不到就静默不显示
@@ -263,8 +269,14 @@ export function DashboardPage() {
         const transferSpotType = info.transferDetailInfo?.transferSpotType;
         if (transferSpotType === TransferSpotType.MonthlyLoginBonus) {
             setMonthlyLoginBonusOpen(true);
+        } else if (transferSpotType === TransferSpotType.LimitedLoginBonus) {
+            setLimitedLoginBonusId(info.transferDetailInfo?.numberInfo1 || undefined);
+            setLimitedLoginBonusOpen(true);
         } else if (transferSpotType === TransferSpotType.BookSort) {
             setBookSortOpen(true);
+        } else if (transferSpotType === TransferSpotType.EventPortal || transferSpotType === TransferSpotType.SubEventPortal) {
+            setEventPortalSpot(transferSpotType);
+            setEventPortalOpen(true);
         }
         // 可以在这里添加其他 TransferSpotType 的处理
     };
@@ -272,7 +284,13 @@ export function DashboardPage() {
     // 判断是否可点击
     const isClickableIcon = (info: MypageIconInfo): boolean => {
         const transferSpotType = info.transferDetailInfo?.transferSpotType;
-        return transferSpotType === TransferSpotType.MonthlyLoginBonus || transferSpotType === TransferSpotType.BookSort;
+        return (
+            transferSpotType === TransferSpotType.MonthlyLoginBonus ||
+            transferSpotType === TransferSpotType.LimitedLoginBonus ||
+            transferSpotType === TransferSpotType.BookSort ||
+            transferSpotType === TransferSpotType.EventPortal ||
+            transferSpotType === TransferSpotType.SubEventPortal
+        );
     };
 
     return (
@@ -526,6 +544,13 @@ export function DashboardPage() {
                 onOpenChange={setMonthlyLoginBonusOpen}
             />
 
+            {/* Limited Login Bonus Dialog */}
+            <LimitedLoginBonusDialog
+                open={limitedLoginBonusOpen}
+                onOpenChange={setLimitedLoginBonusOpen}
+                limitedLoginBonusId={limitedLoginBonusId}
+            />
+
             {/* Notice Dialog */}
             <NoticeDialog
                 open={noticeOpen}
@@ -548,6 +573,15 @@ export function DashboardPage() {
             <PresentBoxDialog
                 open={presentBoxOpen}
                 onOpenChange={setPresentBoxOpen}
+            />
+
+            {/* Event Portal Dialog */}
+            <EventPortalDialog
+                open={eventPortalOpen}
+                onOpenChange={setEventPortalOpen}
+                transferSpotType={eventPortalSpot}
+                onOpenBookSort={() => setBookSortOpen(true)}
+                onOpenMonthlyLoginBonus={() => setMonthlyLoginBonusOpen(true)}
             />
         </div>
     );
