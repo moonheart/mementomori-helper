@@ -36,11 +36,11 @@ public partial class DailyLoginBonusHandler : IGameActionHandler
             // 2. 领取每日登录奖励
             await ClaimDailyLoginBonusAsync(userId, nm, timeManager, monthlyLoginBonusInfo);
 
-            // 3. 领取月度登录次数奖励
-            await ClaimLoginCountBonusAsync(userId, nm, monthlyLoginBonusInfo);
-
-            // 4. 刷新月度登录奖励信息
+            // 3. 刷新月度登录奖励信息 (确保累计天数奖励可见)
             monthlyLoginBonusInfo = await GetMonthlyLoginBonusInfoAsync(nm);
+
+            // 4. 领取月度登录次数奖励
+            await ClaimLoginCountBonusAsync(userId, nm, monthlyLoginBonusInfo);
 
             // 5. 领取限时登录奖励
             await ClaimLimitedLoginBonusAsync(userId, nm);

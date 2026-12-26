@@ -32,7 +32,7 @@ public partial class GuildRaidOpenHandler : IGameActionHandler
         var settingService = scope.ServiceProvider.GetRequiredService<PlayerSettingService>();
         var autoJobConfig = await settingService.GetSettingAsync<GameConfig.AutoJobModel>(userId, SettingKeys.AutoJob);
 
-        if (autoJobConfig == null || !autoJobConfig.AutoOpenGuildRaid)
+        if (!ActionExecutor.IsManualSingleAction && (autoJobConfig == null || !autoJobConfig.AutoOpenGuildRaid))
         {
             _logger.LogDebug("User {UserId} has not enabled auto open guild raid, skipping.", userId);
             return;

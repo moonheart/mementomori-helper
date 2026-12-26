@@ -15,11 +15,13 @@ namespace MementoMori.Api.Services;
 public class AutoBossChallengeWorker
 {
     private readonly ILogger<AutoBossChallengeWorker> _logger;
+    private readonly BattleLogService? _battleLogService;
     private const int MaxErrorCount = 5;
 
-    public AutoBossChallengeWorker(ILogger<AutoBossChallengeWorker> logger)
+    public AutoBossChallengeWorker(ILogger<AutoBossChallengeWorker> logger, BattleLogService? battleLogService = null)
     {
         _logger = logger;
+        _battleLogService = battleLogService;
     }
 
     /// <summary>
@@ -96,6 +98,11 @@ public class AutoBossChallengeWorker
                     // 执行BOSS战斗
                     var bossResponse = await nm.SendRequest<BossRequest, BossResponse>(
                         new BossRequest { QuestId = questId });
+
+                    if (_battleLogService != null)
+                    {
+                        await _battleLogService.TrySaveBattleLogAsync(userId, "battle/boss", bossResponse);
+                    }
 
                     var win = bossResponse.BattleResult.SimulationResult.BattleEndInfo.IsWinAttacker();
                     totalCount++;

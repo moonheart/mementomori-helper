@@ -58,6 +58,7 @@ public partial class BackgroundTaskManager
     private readonly ILogger<BackgroundTaskManager> _logger;
     private readonly ILoggerFactory _loggerFactory;
     private readonly JobLogger _jobLogger;
+    private readonly BattleLogService _battleLogService;
 
     // 用户ID + 任务类型 -> 会话
     private readonly ConcurrentDictionary<(long, BackgroundTaskType), BackgroundTaskSession> _sessions = new();
@@ -93,7 +94,8 @@ public partial class BackgroundTaskManager
 
         // 创建并启动任务
         var worker = new AutoBossChallengeWorker(
-            _loggerFactory.CreateLogger<AutoBossChallengeWorker>());
+            _loggerFactory.CreateLogger<AutoBossChallengeWorker>(),
+            _battleLogService);
 
         session.RunningTask = Task.Run(async () =>
         {
@@ -155,7 +157,8 @@ public partial class BackgroundTaskManager
 
         // 创建并启动任务
         var worker = new AutoTowerChallengeWorker(
-            _loggerFactory.CreateLogger<AutoTowerChallengeWorker>());
+            _loggerFactory.CreateLogger<AutoTowerChallengeWorker>(),
+            _battleLogService);
 
         session.RunningTask = Task.Run(async () =>
         {

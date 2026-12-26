@@ -29,7 +29,7 @@ public partial class CharacterRankUpHandler : IGameActionHandler
         try
         {
             var autoJobSettings = await _playerSettingService.GetAutoJobSettingsAsync(userId);
-            if (!autoJobSettings.AutoRankUpCharacter)
+            if (!ActionExecutor.IsManualSingleAction && !autoJobSettings.AutoRankUpCharacter)
             {
                 await _jobLogger.LogAsync(userId, Text.T("JobRankUpDisabled"));
                 return;

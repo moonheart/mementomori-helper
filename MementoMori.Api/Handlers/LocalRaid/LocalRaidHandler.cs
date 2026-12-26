@@ -66,7 +66,7 @@ public partial class LocalRaidHandler : IGameActionHandler, IMagicOnionLocalRaid
         var joinWait = TimeSpan.FromMinutes(Math.Max(1, localRaid.JoinWaitMinutes));
         var lowerAfter = TimeSpan.FromMinutes(Math.Max(1, localRaid.LowerQuestAfterMinutes));
         var roomWait = TimeSpan.FromMinutes(Math.Max(1, localRaid.RoomWaitMinutes));
-        var cts = new CancellationTokenSource(TimeSpan.FromMinutes(Math.Max(1, localRaid.MaxTaskMinutes))); // 整个任务的时长上限, 防止卡住
+        using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(Math.Max(1, localRaid.MaxTaskMinutes))); // 整个任务的时长上限, 防止卡住
         var joinSw = Stopwatch.StartNew();
         var logAction = new Action<string>(async msg => await _jobLogger.LogAsync(userId, msg));
 
@@ -76,9 +76,10 @@ public partial class LocalRaidHandler : IGameActionHandler, IMagicOnionLocalRaid
         {
         var soloLosses = 0;
         OrtegaMagicOnionClient? client = null;
+        using var keepaliveCts = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
         try
         {
-            client = await ConnectOnionAsync(nm, logAction, cts.Token);
+            client = await ConnectOnionAsync(nm, logAction, keepaliveCts.Token);
             if (client == null) return;
 
             // 这一轮加入等待: 剩余的加入时间, 或者 (可降级时) 先等 LowerQuestAfterMinutes
@@ -180,6 +181,7 @@ public partial class LocalRaidHandler : IGameActionHandler, IMagicOnionLocalRaid
         }
         finally
         {
+            keepaliveCts.Cancel();
             if (client != null)
             {
                 client.ClearLocalRaidReceiver();
@@ -241,15 +243,23 @@ public partial class LocalRaidHandler : IGameActionHandler, IMagicOnionLocalRaid
             return null;
         }
 
-        // 启动 KeepAlive
+        // 启动 KeepAlive (绑定本次连接的 CancellationToken，避免重连/结束后继续调用已释放的 client)
         _ = Task.Run(async () =>
         {
-            while (!ct.IsCancellationRequested)
+            try
             {
-                client.SendKeepAliveAsync();
-                await Task.Delay(5000, ct);
+                while (!ct.IsCancellationRequested)
+                {
+                    client.SendKeepAliveAsync();
+                    await Task.Delay(5000, ct);
+                }
             }
-        });
+            catch (OperationCanceledException) { }
+            catch (Exception ex)
+            {
+                _logger.LogDebug(ex, "LocalRaid KeepAlive stopped");
+            }
+        }, ct);
 
         return client;
     }

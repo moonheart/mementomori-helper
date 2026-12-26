@@ -92,6 +92,7 @@ public class GameConfig
     public class DungeonBattleConfig
     {
         public List<ShopDiscountItem> ShopTargetItems { get; set; } = new();
+        public List<DungeonBattleRelicSortInfo> RelicSort { get; set; } = new();
         public bool PreferTreasureChest { get; set; }
         public int MaxUseRecoveryItem { get; set; }
         public bool AutoRemoveEquipment { get; set; }
@@ -195,11 +196,13 @@ public class CharacterFilter
 {
     public long CharacterId { get; set; }
     public CharacterFilterStrategy FilterStrategy { get; set; }
+    public BattleParameterType BattleParameterType { get; set; }
 }
 
 public enum CharacterFilterStrategy
 {
-    Character
+    Character,
+    PropertyMoreThanSelf
 }
 
 [ExportTsClass]

@@ -30,7 +30,7 @@ public partial class FreeGachaHandler : IGameActionHandler
         try
         {
             var autoJobSettings = await _playerSettingService.GetAutoJobSettingsAsync(userId);
-            if (!autoJobSettings.AutoFreeGacha)
+            if (!ActionExecutor.IsManualSingleAction && !autoJobSettings.AutoFreeGacha)
             {
                 await _jobLogger.LogAsync(userId, Text.T("GachaFreeDisabled"));
                 return;
@@ -126,11 +126,12 @@ public partial class FreeGachaHandler : IGameActionHandler
 
                 foreach (var consumeItem in consumeItems)
                 {
+                    var normalizedItemId = consumeItem.ItemId == 0 ? 1 : consumeItem.ItemId;
                     if (buttonInfo.ConsumeUserItem.ItemType == consumeItem.ItemType &&
-                        buttonInfo.ConsumeUserItem.ItemId == consumeItem.ItemId)
+                        buttonInfo.ConsumeUserItem.ItemId == normalizedItemId)
                     {
                         var count = userItems.FirstOrDefault(d =>
-                            d.ItemType == consumeItem.ItemType && d.ItemId == consumeItem.ItemId)?.ItemCount ?? 0;
+                            d.ItemType == consumeItem.ItemType && d.ItemId == normalizedItemId)?.ItemCount ?? 0;
                         return buttonInfo.ConsumeUserItem.ItemCount <= count;
                     }
                 }

@@ -94,7 +94,7 @@ public abstract class EquipmentInheritanceHandlerBase : IGameActionHandler
             {
                 var mb = Masters.EquipmentTable.GetById(item.ItemId);
                 var character = nm.UserSyncData.UserCharacterDtoInfos.FirstOrDefault(c => CanWear(nm, c, mb));
-                if (character == null) return;
+                if (character == null) break;
 
                 var previous = nm.UserSyncData.UserEquipmentDtoInfos.FirstOrDefault(d =>
                     d.CharacterGuid == character.Guid && Masters.EquipmentTable.GetById(d.EquipmentId).SlotType == slot);

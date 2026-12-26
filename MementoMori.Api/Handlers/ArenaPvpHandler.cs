@@ -2,8 +2,11 @@ using MementoMori.Api.Extensions;
 using MementoMori.Api.Infrastructure;
 using MementoMori.Api.Models;
 using MementoMori.Api.Services;
+using MementoMori.Api.Utils;
 using MementoMori.Ortega.Common.Enums;
 using MementoMori.Ortega.Share.Data.ApiInterface.Battle;
+using MementoMori.Ortega.Share.Data.ApiInterface.Character;
+using MementoMori.Ortega.Share.Data.Character;
 using MementoMori.Ortega.Share.Enums;
 using MementoMori.Ortega.Share.Extensions;
 using MementoMori.Ortega.Share;
@@ -32,7 +35,9 @@ public partial class ArenaPvpHandler : IGameActionHandler
         // 获取配置
         using var scope = _serviceProvider.CreateScope();
         var settingService = scope.ServiceProvider.GetRequiredService<PlayerSettingService>();
+        var battleLogService = scope.ServiceProvider.GetRequiredService<BattleLogService>();
         var battleLeague = await settingService.GetBattleLeagueSettingsAsync(userId);
+        var characterDetailInfoDict = new Dictionary<long, List<(string? guid, CharacterDetailInfo? details)>>();
 
         await _jobLogger.LogAsync(userId, Text.T("ArenaChecking"));
 
@@ -64,13 +69,14 @@ public partial class ArenaPvpHandler : IGameActionHandler
                     ));
                 }
 
-                // 4. 选择目标 (复用 LegendLeague 的简单选择逻辑)
-                var target = SelectTarget(battleLeague, rivals);
+                // 4. 选择目标
+                var target = await SelectTargetAsync(nm, battleLeague, rivals, characterDetailInfoDict);
                 if (target.playerId == 0)
                 {
-                    _logger.LogInformation("No suitable arena target found for user {UserId}.", userId);
+                    _logger.LogInformation("No suitable arena target found for user {UserId}, retrying with fresh rivals.", userId);
                     await _jobLogger.LogAsync(userId, Text.T("ArenaNoRival"));
-                    break;
+                    await Task.Delay(Random.Shared.Next(1000, 3000));
+                    continue;
                 }
 
                 // 5. 开始战斗
@@ -79,6 +85,8 @@ public partial class ArenaPvpHandler : IGameActionHandler
                     RivalPlayerId = target.playerId,
                     RivalPlayerRank = target.rank
                 });
+
+                await battleLogService.TrySaveBattleLogAsync(userId, "battle/pvpStart", startResp);
 
                 bool isWin = startResp.BattleResult.SimulationResult.BattleEndInfo.IsWinAttacker();
                 string rivalName = startResp.RivalPlayerInfo?.PlayerName ?? "Unknown";
@@ -97,9 +105,11 @@ public partial class ArenaPvpHandler : IGameActionHandler
         }
     }
 
-    private (long playerId, long rank) SelectTarget(
-        PvpOption option, 
-        List<(long playerId, long defenseBattlePower, List<(long characterId, string? guid)> characters, long rank)> rivals)
+    private async Task<(long playerId, long rank)> SelectTargetAsync(
+        NetworkManager nm,
+        PvpOption option,
+        List<(long playerId, long defenseBattlePower, List<(long characterId, string? guid)> characters, long rank)> rivals,
+        Dictionary<long, List<(string? guid, CharacterDetailInfo? details)>> cache)
     {
         var filtered = rivals.Where(r => !option.ExcludePlayerIds.Contains(r.playerId)).ToList();
 
@@ -114,6 +124,47 @@ public partial class ArenaPvpHandler : IGameActionHandler
                     foreach (var rival in filtered)
                     {
                         if (rival.characters.Any(c => c.characterId == filter.CharacterId))
+                        {
+                            toRemove.Add(rival.playerId);
+                        }
+                    }
+                }
+                else if (filter.FilterStrategy == CharacterFilterStrategy.PropertyMoreThanSelf)
+                {
+                    var selfGuid = nm.UserSyncData.UserCharacterDtoInfos.FirstOrDefault(d => d.CharacterId == filter.CharacterId)?.Guid;
+                    if (selfGuid == null) continue;
+                    var lockType = nm.UserSyncData.ReleaseLockEquipmentCooldownTimeStampMap.ContainsKey(LockEquipmentDeckType.League)
+                        ? LockEquipmentDeckType.League
+                        : LockEquipmentDeckType.None;
+                    var selfValue = BattlePowerCalculatorUtil.CalcCharacterBattleParameter(nm, selfGuid, lockType).Item2.GetParameter(filter.BattleParameterType);
+
+                    foreach (var rival in filtered)
+                    {
+                        var rivalChar = rival.characters.FirstOrDefault(c => c.characterId == filter.CharacterId);
+                        if (rivalChar.characterId == 0 || string.IsNullOrEmpty(rivalChar.guid)) continue;
+
+                        if (!cache.TryGetValue(rival.playerId, out var details))
+                        {
+                            var validGuids = rival.characters.Select(x => x.guid).Where(g => !string.IsNullOrEmpty(g)).Cast<string>().ToList();
+                            if (validGuids.Count == 0)
+                            {
+                                details = new();
+                            }
+                            else
+                            {
+                                var resp = await nm.SendRequest<GetDetailsInfoRequest, GetDetailsInfoResponse>(new GetDetailsInfoRequest
+                                {
+                                    DeckType = DeckUseContentType.BattleLeagueDefense,
+                                    TargetPlayerId = rival.playerId,
+                                    TargetUserCharacterGuids = validGuids
+                                });
+                                details = validGuids.Zip(resp.CharacterDetailInfos ?? new(), (g, d) => ((string?)g, (CharacterDetailInfo?)d)).ToList();
+                            }
+                            cache[rival.playerId] = details;
+                        }
+
+                        var rivalParam = details.FirstOrDefault(d => d.guid == rivalChar.guid).details?.BattleParameter;
+                        if (rivalParam != null && rivalParam.GetParameter(filter.BattleParameterType) > selfValue)
                         {
                             toRemove.Add(rival.playerId);
                         }

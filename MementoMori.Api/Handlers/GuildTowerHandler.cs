@@ -55,7 +55,7 @@ public partial class GuildTowerHandler : IGameActionHandler
             // 自动报名
             if (!guildTowerInfo.IsAlreadyEntryToday)
             {
-                if (!guildTowerSettings.AutoEntry)
+                if (!ActionExecutor.IsManualSingleAction && !guildTowerSettings.AutoEntry)
                 {
                     await _jobLogger.LogAsync(userId, Text.T("GuildTowerAutoEntryDisabled"));
                     return;
@@ -103,7 +103,11 @@ public partial class GuildTowerHandler : IGameActionHandler
 
                     var jobFlag = entryCharactersWithInfo
                         .GroupBy(d => Masters.CharacterTable.GetById(d.CharInfo.CharacterId).JobFlags)
-                        .OrderBy(d => d.Sum(x => x.EntryChar.TodayUseCount))
+                        .OrderBy(d => d
+                            .Select(x => new { x.EntryChar, Power = BattlePowerCalculatorUtil.GetUserCharacterBattlePower(nm, x.CharInfo) })
+                            .OrderByDescending(x => x.Power)
+                            .Take(5)
+                            .Sum(x => x.EntryChar.TodayUseCount))
                         .FirstOrDefault()?.Key ?? JobFlags.Warrior;
 
                     var guids = entryCharactersWithInfo
@@ -142,10 +146,14 @@ public partial class GuildTowerHandler : IGameActionHandler
                                     break;
                                 }
                             }
-                            catch (NetworkManager.ApiErrorException ex) when (ex.Message.Contains("AlreadyClearFloor"))
+                            catch (NetworkManager.ApiErrorException ex) when (ex.ErrorCode == ErrorCode.GuildTowerAlreadyClearFloor)
                             {
                                 isWin = true;
                                 break;
+                            }
+                            catch (NetworkManager.ApiErrorException ex) when (ex.ErrorCode is ErrorCode.CommonNoSession or ErrorCode.CommonLoggedInAnotherDevice)
+                            {
+                                throw;
                             }
                             catch
                             {
@@ -154,11 +162,56 @@ public partial class GuildTowerHandler : IGameActionHandler
                         }
                     }
 
+                    if (!isWin)
+                    {
+                        _logger.LogInformation("Guild tower challenge stopped for user {UserId}: unable to clear floor {Floor} on any difficulty", userId, nextFloor.FloorCount);
+                        break;
+                    }
+
                     guildTowerInfo = await nm.SendRequest<GetGuildTowerInfoRequest, GetGuildTowerInfoResponse>(
                         new GetGuildTowerInfoRequest());
                 }
 
                 await _jobLogger.LogAsync(userId, Text.T("GuildTowerChallengeDone", winCount));
+            }
+
+            // 职业强化
+            if (guildTowerSettings.AutoReinforcement && guildTowerInfo.ReinforcementJobDataList != null && guildTowerInfo.ReinforcementJobDataList.Count > 0)
+            {
+                var getReinforcementJobDataResponse = await nm.SendRequest<GetReinforcementJobDataRequest, GetReinforcementJobDataResponse>(
+                    new GetReinforcementJobDataRequest
+                    {
+                        JobLevelMap = guildTowerInfo.ReinforcementJobDataList.ToDictionary(d => d.JobFlags, d => d.Level)
+                    });
+
+                foreach (var guildTowerReinforcementJobData in getReinforcementJobDataResponse.ReinforcementJobDataList ?? new())
+                {
+                    var reinforcementJobData = guildTowerReinforcementJobData;
+                    var levelMb = Masters.GuildTowerReinforcementJobLevelTable.GetByEventNoJobFlagsLevel(
+                        guildTowerEventMb.EventNo, reinforcementJobData.JobFlags, reinforcementJobData.Level);
+                    if (levelMb?.RequiredMaterialList == null || levelMb.RequiredMaterialList.Count == 0) continue;
+
+                    var userItem = levelMb.RequiredMaterialList.OrderByDescending(d => d.ItemCount).First();
+                    long count;
+                    while ((count = nm.UserSyncData.GetUserItemCount(userItem.ItemType, userItem.ItemId)) > 0)
+                    {
+                        var consumedMaterialCount = reinforcementJobData.GetConsumedMaterialCount(userItem.ItemType, userItem.ItemId);
+                        var toConsumeCount = Math.Min(userItem.ItemCount - consumedMaterialCount, count);
+                        if (toConsumeCount <= 0) break;
+
+                        var reinforceJobResponse = await nm.SendRequest<ReinforceJobRequest, ReinforceJobResponse>(
+                            new ReinforceJobRequest
+                            {
+                                JobFlags = reinforcementJobData.JobFlags,
+                                Level = reinforcementJobData.Level,
+                                MaterialItemList = new List<MementoMori.Ortega.Share.Data.Item.UserItem>
+                                {
+                                    new() { ItemType = userItem.ItemType, ItemId = userItem.ItemId, ItemCount = toConsumeCount }
+                                }
+                            });
+                        reinforcementJobData = reinforceJobResponse.ReinforcementJobData;
+                    }
+                }
             }
 
             // 领取层奖励

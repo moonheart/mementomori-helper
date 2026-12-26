@@ -21,6 +21,20 @@ public partial class AutoUseItemsHandler : IGameActionHandler
 
     public string ActionName => Text.T("ActionAutoUseItems");
 
+    private static readonly Dictionary<GameConfig.AutoUseItemType, long[]> AutoUseItemDict = new()
+    {
+        [GameConfig.AutoUseItemType.DiamondBag] = new long[] { 1, 2, 3 },
+        [GameConfig.AutoUseItemType.MysteryRune] = new long[] { 4, 5, 6, 7, 8, 9, 10 },
+        [GameConfig.AutoUseItemType.WitchLetterR] = new long[] { 17, 18, 19, 20 },
+        [GameConfig.AutoUseItemType.WitchLetterSr] = new long[] { 21, 22, 23, 24 },
+        [GameConfig.AutoUseItemType.WitchShard] = new long[] { 27, 28 },
+        [GameConfig.AutoUseItemType.Pot] = new long[] { 29, 30, 31 },
+        [GameConfig.AutoUseItemType.Amphora] = new long[] { 32, 33, 34 },
+        [GameConfig.AutoUseItemType.SealedChest] = new long[] { 35, 36, 37 },
+        [GameConfig.AutoUseItemType.WitchLetterGift] = new long[] { 85, 86, 87, 88 },
+        [GameConfig.AutoUseItemType.ChestOfChance] = new long[] { 89 }
+    };
+
     public async Task ExecuteAsync(AccountContext context)
     {
         var userId = context.AccountInfo.UserId;
@@ -31,13 +45,17 @@ public partial class AutoUseItemsHandler : IGameActionHandler
         try
         {
             var autoJobSettings = await _playerSettingService.GetAutoJobSettingsAsync(userId);
-            if (!autoJobSettings.AutoUseItems)
+            if (!ActionExecutor.IsManualSingleAction && !autoJobSettings.AutoUseItems)
             {
                 await _jobLogger.LogAsync(userId, Text.T("JobAutoUseItemsDisabled"));
                 return;
             }
 
-            // 道具类型设置界面上没有, 一直是空的 → 以前一个箱子都不开; 开关 AutoUseItems 就够了
+            var itemSettings = await _playerSettingService.GetItemSettingsAsync(userId);
+            if (itemSettings.AutoUseItemTypes == null || itemSettings.AutoUseItemTypes.Count == 0)
+            {
+                return;
+            }
 
             var openedCount = 0;
             var maxIterations = 20; // 防止无限循环
@@ -57,6 +75,10 @@ public partial class AutoUseItemsHandler : IGameActionHandler
 
                     if (treasureChestMb.TreasureChestLotteryType != TreasureChestLotteryType.Fix &&
                         treasureChestMb.TreasureChestLotteryType != TreasureChestLotteryType.Random)
+                        continue;
+
+                    var match = AutoUseItemDict.FirstOrDefault(d => d.Value.Contains(userItemDtoInfo.ItemId));
+                    if (match.Value == null || !itemSettings.AutoUseItemTypes.Contains(match.Key))
                         continue;
 
                     if (userItemDtoInfo.ItemCount < treasureChestMb.MinOpenCount)

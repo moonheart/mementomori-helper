@@ -15,12 +15,14 @@ namespace MementoMori.Api.Services;
 public class AutoTowerChallengeWorker
 {
     private readonly ILogger<AutoTowerChallengeWorker> _logger;
+    private readonly BattleLogService? _battleLogService;
     private const int MaxErrorCount = 5;
     private const int ElementalTowerDailyLimit = 10;
 
-    public AutoTowerChallengeWorker(ILogger<AutoTowerChallengeWorker> logger)
+    public AutoTowerChallengeWorker(ILogger<AutoTowerChallengeWorker> logger, BattleLogService? battleLogService = null)
     {
         _logger = logger;
+        _battleLogService = battleLogService;
     }
 
     /// <summary>
@@ -130,6 +132,11 @@ public class AutoTowerChallengeWorker
                             TowerBattleQuestId = nextFloor
                         });
 
+                    if (_battleLogService != null)
+                    {
+                        await _battleLogService.TrySaveBattleLogAsync(userId, "towerBattle/start", response);
+                    }
+
                     var win = response.BattleResult.SimulationResult.BattleEndInfo.IsWinAttacker();
                     totalCount++;
 
@@ -208,6 +215,14 @@ public class AutoTowerChallengeWorker
     /// </summary>
     private bool IsTowerAvailable(TowerType towerType, AccountContext context)
     {
+        // 检查元素塔全开放活动
+        var allReleaseEvents = Masters.LimitedEventTable.GetArray()
+            .Where(d => d.LimitedEventType == LimitedEventType.ElementTowerAllRelease);
+        if (allReleaseEvents.Any(e => context.TimeManager.IsInTime(e)))
+        {
+            return true;
+        }
+
         // 参考原有代码中的 GetAvailableTower 逻辑
         var now = DateTimeOffset.UtcNow.ToOffset(context.TimeManager.DiffFromUtc) - TimeSpan.FromHours(4);
         var dayOfWeek = now.DayOfWeek;

@@ -27,7 +27,10 @@ public partial class GameActionService
         var metadata = GameActionRegistry.GetMetadata(actionKey);
         if (metadata == null || _serviceProvider.GetService(metadata.HandlerType) is not IGameActionHandler handler) return false;
         var context = await _accountManager.GetOrCreateAsync(userId);
-        await _executor.ExecuteActionsAsync(context, new[] {handler});
+        using (ActionExecutor.BeginManualSingleActionScope())
+        {
+            await _executor.ExecuteActionsAsync(context, new[] { handler });
+        }
         return true;
     }
 

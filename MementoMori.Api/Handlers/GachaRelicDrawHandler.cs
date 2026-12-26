@@ -61,10 +61,10 @@ public partial class GachaRelicDrawHandler : IGameActionHandler
         int drawCount = 0;
         while (drawCount < 3 && gachaCaseInfo.GachaBonusDrawCount < 10)
         {
-            // 查找单抽按钮 (300 钻)
-            var buttonInfo = gachaCaseInfo.GachaButtonInfoList?.FirstOrDefault(d => 
-                d.ConsumeUserItem != null && 
-                d.ConsumeUserItem.ItemType == ItemType.CurrencyFree && 
+            // 查找单抽按钮 (300 钻，兼容免费钻与付费钻)
+            var buttonInfo = gachaCaseInfo.GachaButtonInfoList?.FirstOrDefault(d =>
+                d.ConsumeUserItem != null &&
+                d.ConsumeUserItem.IsCurrency() &&
                 d.ConsumeUserItem.ItemCount == 300);
 
             if (buttonInfo == null)

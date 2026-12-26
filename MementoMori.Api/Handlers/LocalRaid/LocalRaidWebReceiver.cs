@@ -65,13 +65,8 @@ public class LocalRaidWebReceiver :
 
     public void OnError(ErrorCode errorCode)
     {
+        // IMagicOnionErrorReceiver.OnError already forwards errors to SignalR; avoid duplicate broadcast
         _logger.LogWarning("OnError (Notification) for user {UserId}, code: {ErrorCode}", _userId, errorCode);
-        var error = new LocalRaidError
-        {
-            ErrorCode = (int)errorCode,
-            Message = GetErrorMessage(errorCode)
-        };
-        _ = SendToClient("OnError", error);
     }
 
     public void OnReadyBattle()
@@ -82,25 +77,20 @@ public class LocalRaidWebReceiver :
 
     public void OnStartBattle()
     {
+        // IMagicOnionLocalRaidReceiver.OnStartBattle already forwards to SignalR; avoid duplicate broadcast
         _logger.LogInformation("OnStartBattle (Notification) for user {UserId}", _userId);
-        _ = SendToClient("OnBattleStarted");
     }
 
     public void OnDisbandRoom()
     {
+        // IMagicOnionLocalRaidReceiver.OnDisbandRoom already clears room and forwards to SignalR
         _logger.LogDebug("OnDisbandRoom (Notification) for user {UserId}", _userId);
-        var session = _sessionManager.GetSession(_userId);
-        if (session != null)
-        {
-            session.CurrentRoom = null;
-        }
-        _ = SendToClient("OnRoomDisbanded");
     }
 
     public void OnRefused()
     {
-        _logger.LogDebug("OnRefused for user {UserId}", _userId);
-        _ = SendToClient("OnRefused");
+        // IMagicOnionLocalRaidReceiver.OnRefuse already forwards to SignalR
+        _logger.LogDebug("OnRefused (Notification) for user {UserId}", _userId);
     }
 
     public void OnInvited(OnInviteResponse response)

@@ -1,6 +1,7 @@
 using MementoMori.Api.Infrastructure;
 using MementoMori.Api.Models;
 using MementoMori.Api.Services;
+using MementoMori.Api.Utils;
 using MementoMori.Ortega.Share.Data.ApiInterface.Battle;
 using MementoMori.Ortega.Share.Data.ApiInterface.Character;
 using MementoMori.Ortega.Share.Data.Character;
@@ -33,6 +34,7 @@ public partial class LegendLeagueHandler : IGameActionHandler
         // 获取配置
         using var scope = _serviceProvider.CreateScope();
         var settingService = scope.ServiceProvider.GetRequiredService<PlayerSettingService>();
+        var battleLogService = scope.ServiceProvider.GetRequiredService<BattleLogService>();
         var legendLeague = await settingService.GetLegendLeagueSettingsAsync(userId);
 
         await _jobLogger.LogAsync(userId, Text.T("LegendChecking"));
@@ -55,8 +57,8 @@ public partial class LegendLeagueHandler : IGameActionHandler
                 }
 
                 // 2. 检查次数
-                if (nm.UserSyncData.UserBattleLegendLeagueDtoInfo != null && 
-                    nm.UserSyncData.UserBattleLegendLeagueDtoInfo.LegendLeagueTodayCount >= 2) // OrtegaConst.BattlePvp.MaxLegendLeagueBattleFreeCount = 2
+                if (nm.UserSyncData.UserBattleLegendLeagueDtoInfo != null &&
+                    nm.UserSyncData.UserBattleLegendLeagueDtoInfo.LegendLeagueTodayCount >= OrtegaConst.BattlePvp.MaxLegendLeagueBattleFreeCount)
                 {
                     _logger.LogInformation("User {UserId} has no free challenge counts left.", userId);
                     await _jobLogger.LogAsync(userId, Text.T("LegendFreeUsedUp"));
@@ -78,14 +80,17 @@ public partial class LegendLeagueHandler : IGameActionHandler
                 var targetPlayerId = await SelectTargetAsync(nm, legendLeague, rivals, characterDetailInfoDict);
                 if (targetPlayerId == 0)
                 {
-                    _logger.LogInformation("No suitable target found for user {UserId} in Legend League.", userId);
+                    _logger.LogInformation("No suitable target found for user {UserId} in Legend League, retrying with fresh rivals.", userId);
                     await _jobLogger.LogAsync(userId, Text.T("LegendNoRival"));
-                    break;
+                    await Task.Delay(Random.Shared.Next(1000, 3000));
+                    continue;
                 }
 
                 // 5. 开始战斗
                 var startResp = await nm.SendRequest<LegendLeagueStartRequest, LegendLeagueStartResponse>(
                     new LegendLeagueStartRequest { RivalPlayerId = targetPlayerId });
+
+                await battleLogService.TrySaveBattleLogAsync(userId, "battle/legendLeagueStart", startResp);
 
                 bool isWin = startResp.BattleResult.SimulationResult.BattleEndInfo.IsWinAttacker();
                 string rivalName = startResp.RivalPlayerInfo?.PlayerName ?? "Unknown";
@@ -128,7 +133,47 @@ public partial class LegendLeagueHandler : IGameActionHandler
                         }
                     }
                 }
-                // PropertyMoreThanSelf 逻辑较复杂且涉及大量详情请求，暂时不实现，仅做基础过滤
+                else if (filter.FilterStrategy == CharacterFilterStrategy.PropertyMoreThanSelf)
+                {
+                    var selfGuid = nm.UserSyncData.UserCharacterDtoInfos.FirstOrDefault(d => d.CharacterId == filter.CharacterId)?.Guid;
+                    if (selfGuid == null) continue;
+                    var lockType = nm.UserSyncData.ReleaseLockEquipmentCooldownTimeStampMap.ContainsKey(LockEquipmentDeckType.League)
+                        ? LockEquipmentDeckType.League
+                        : LockEquipmentDeckType.None;
+                    var selfValue = BattlePowerCalculatorUtil.CalcCharacterBattleParameter(nm, selfGuid, lockType).Item2.GetParameter(filter.BattleParameterType);
+
+                    foreach (var rival in filtered)
+                    {
+                        var rivalChar = rival.characters.FirstOrDefault(c => c.characterId == filter.CharacterId);
+                        if (rivalChar.characterId == 0 || string.IsNullOrEmpty(rivalChar.guid)) continue;
+
+                        if (!cache.TryGetValue(rival.playerId, out var details))
+                        {
+                            var validGuids = rival.characters.Select(x => x.guid).Where(g => !string.IsNullOrEmpty(g)).Cast<string>().ToList();
+                            if (validGuids.Count == 0)
+                            {
+                                details = new();
+                            }
+                            else
+                            {
+                                var resp = await nm.SendRequest<GetDetailsInfoRequest, GetDetailsInfoResponse>(new GetDetailsInfoRequest
+                                {
+                                    DeckType = DeckUseContentType.LegendLeagueDefense,
+                                    TargetPlayerId = rival.playerId,
+                                    TargetUserCharacterGuids = validGuids
+                                });
+                                details = validGuids.Zip(resp.CharacterDetailInfos ?? new(), (g, d) => ((string?)g, (CharacterDetailInfo?)d)).ToList();
+                            }
+                            cache[rival.playerId] = details;
+                        }
+
+                        var rivalParam = details.FirstOrDefault(d => d.guid == rivalChar.guid).details?.BattleParameter;
+                        if (rivalParam != null && rivalParam.GetParameter(filter.BattleParameterType) > selfValue)
+                        {
+                            toRemove.Add(rival.playerId);
+                        }
+                    }
+                }
             }
             filtered.RemoveAll(r => toRemove.Contains(r.playerId));
         }

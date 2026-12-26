@@ -81,12 +81,16 @@ public partial class ShopAutoBuyHandler : IGameActionHandler
                     var match = shopConfig.AutoBuyItems.FirstOrDefault(config =>
                     {
                         if (config.ShopTabId != tabInfo.TradeShopTabId) return false;
-                        if (config.BuyItem != null && !shopItem.GiveItem.IsEqual(config.BuyItem)) return false;
-                        if (config.ConsumeItem != null &&
-                            !shopItem.ConsumeItem1.IsEqual(config.ConsumeItem) &&
-                            !shopItem.ConsumeItem2.IsEqual(config.ConsumeItem)) return false;
+                        if (config.BuyItem == null && config.ConsumeItem == null) return false;
                         if (shopItem.SalePercent < config.MinDiscountPercent) return false;
-                        return true;
+
+                        var buyMatched = config.BuyItem == null
+                            || (shopItem.GiveItem != null && shopItem.GiveItem.IsEqual(config.BuyItem));
+                        var consumeMatched = config.ConsumeItem == null
+                            || IsConsumeEqual(config.ConsumeItem, shopItem.ConsumeItem1)
+                            || IsConsumeEqual(config.ConsumeItem, shopItem.ConsumeItem2);
+
+                        return buyMatched && consumeMatched;
                     });
 
                     if (match == null) continue;
@@ -125,5 +129,13 @@ public partial class ShopAutoBuyHandler : IGameActionHandler
         }
 
         await _jobLogger.LogAsync(userId, Text.T("ShopDone"));
+    }
+
+    private static bool IsConsumeEqual(MementoMori.Ortega.Share.Data.Item.IUserItem? ruleItem, MementoMori.Ortega.Share.Data.Item.IUserItem? shopItem)
+    {
+        if (ruleItem == null || shopItem == null) return false;
+        if (ruleItem.ItemType != shopItem.ItemType || ruleItem.ItemId != shopItem.ItemId) return false;
+        if (ruleItem.ItemCount == 0 || shopItem.ItemCount == 0) return true;
+        return ruleItem.ItemCount == shopItem.ItemCount;
     }
 }

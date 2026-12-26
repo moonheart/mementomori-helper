@@ -44,7 +44,7 @@ public partial class DungeonBattleHandler : IGameActionHandler
         {
             var settings = await _playerSettingService.GetDungeonBattleSettingsAsync(userId);
             var autoJobSettings = await _playerSettingService.GetAutoJobSettingsAsync(userId);
-            if (!autoJobSettings.AutoDungeonBattle)
+            if (!ActionExecutor.IsManualSingleAction && !autoJobSettings.AutoDungeonBattle)
             {
                 await _jobLogger.LogAsync(userId, Text.T("DungeonAutoDisabled"));
                 return;
@@ -63,6 +63,8 @@ public partial class DungeonBattleHandler : IGameActionHandler
 
             var bestPaths = new Dictionary<int, List<DungeonBattleGrid>>();
             var gridData = new Dictionary<string, GetBattleGridDataResponse>();
+            var lastStateKey = string.Empty;
+            var sameStateCount = 0;
 
             for (var step = 0; step < MaxSteps; step++)
             {
@@ -77,10 +79,13 @@ public partial class DungeonBattleHandler : IGameActionHandler
                 if (layer == null) break;
                 var gridMbs = layer.DungeonGrids.ToDictionary(g => g.DungeonGridGuid, g => Masters.DungeonBattleGridTable.GetById(g.DungeonGridId));
 
-                // Rewards of battle grids (event items) for path scoring; fetched once per grid.
+                // 仅对活动战斗格拉取掉落数据用于路径评分（避免非活动日无意义请求 20+ 次）
                 foreach (var g in layer.DungeonGrids)
                 {
-                    if (gridData.ContainsKey(g.DungeonGridGuid) || !gridMbs[g.DungeonGridGuid].IsBattleType()) continue;
+                    var gt = gridMbs[g.DungeonGridGuid].DungeonGridType;
+                    if (gridData.ContainsKey(g.DungeonGridGuid) ||
+                        gt is not (DungeonBattleGridType.EventBattleNormal or DungeonBattleGridType.EventBattleElite or DungeonBattleGridType.EventBattleSpecial))
+                        continue;
                     gridData[g.DungeonGridGuid] = await nm.SendRequest<GetBattleGridDataRequest, GetBattleGridDataResponse>(
                         new GetBattleGridDataRequest { CurrentTermId = info.CurrentTermId, DungeonGridGuid = g.DungeonGridGuid });
                 }
@@ -88,6 +93,22 @@ public partial class DungeonBattleHandler : IGameActionHandler
                 var current = layer.DungeonGrids.FirstOrDefault(g => g.DungeonGridGuid == info.UserDungeonDtoInfo.CurrentGridGuid);
                 if (current == null) break;
                 var type = gridMbs[current.DungeonGridGuid].DungeonGridType;
+
+                var stateKey = $"{layer.LayerCount}:{current.DungeonGridGuid}:{info.UserDungeonDtoInfo.CurrentGridState}";
+                if (stateKey == lastStateKey)
+                {
+                    sameStateCount++;
+                    if (sameStateCount >= 3)
+                    {
+                        await _jobLogger.LogAsync(userId, $"地下城状态未推进，已停止（第 {layer.LayerCount} 层，({current.X},{current.Y}) {type}，状态 {info.UserDungeonDtoInfo.CurrentGridState}）", "Warning");
+                        return;
+                    }
+                }
+                else
+                {
+                    lastStateKey = stateKey;
+                    sameStateCount = 0;
+                }
 
                 switch (info.UserDungeonDtoInfo.CurrentGridState)
                 {
@@ -98,6 +119,7 @@ public partial class DungeonBattleHandler : IGameActionHandler
                         {
                             if (!info.UserDungeonDtoInfo.IsDoneRewardClearLayer(layer.LayerCount))
                             {
+                                await _jobLogger.LogAsync(userId, $"领取第 {layer.LayerCount} 层通关奖励...");
                                 await nm.SendRequest<RewardClearLayerRequest, RewardClearLayerResponse>(new RewardClearLayerRequest
                                 {
                                     ClearedLayer = layer.LayerCount,
@@ -113,6 +135,7 @@ public partial class DungeonBattleHandler : IGameActionHandler
                             }
 
                             var difficulty = layer.LayerCount == 2 && IsHardModeAvailable(nm) ? DungeonBattleDifficultyType.Hard : DungeonBattleDifficultyType.Normal;
+                            await _jobLogger.LogAsync(userId, $"进入第 {layer.LayerCount + 1} 层 ({difficulty})...");
                             await nm.SendRequest<ProceedLayerRequest, ProceedLayerResponse>(new ProceedLayerRequest
                             {
                                 CurrentTermId = info.CurrentTermId,
@@ -121,10 +144,12 @@ public partial class DungeonBattleHandler : IGameActionHandler
                         }
                         else if (gridMbs[next.DungeonGridGuid].DungeonGridType == DungeonBattleGridType.JoinCharacter)
                         {
+                            await _jobLogger.LogAsync(userId, $"第 {layer.LayerCount} 层：招募增援 ({next.X},{next.Y})");
                             await JoinGuestAsync(nm, info, next, userId);
                         }
                         else
                         {
+                            await _jobLogger.LogAsync(userId, $"第 {layer.LayerCount} 层：选择格子 ({next.X},{next.Y}) {gridMbs[next.DungeonGridGuid].DungeonGridType}");
                             await nm.SendRequest<SelectGridRequest, SelectGridResponse>(new SelectGridRequest
                             {
                                 CurrentTermId = info.CurrentTermId,
@@ -135,18 +160,52 @@ public partial class DungeonBattleHandler : IGameActionHandler
                         break;
                     }
                     case DungeonBattleGridState.Selected:
+                        await _jobLogger.LogAsync(userId, $"第 {layer.LayerCount} 层：执行 ({current.X},{current.Y}) {type}");
                         if (!await ExecuteGridAsync(nm, info, current, type, userId, settings)) return;
                         break;
                     case DungeonBattleGridState.Reward:
                         if (type == DungeonBattleGridType.BattleAndRelicReinforce)
-                            await ReinforceRelicAsync(nm, info, current, userId);
+                        {
+                            var reinforced = await ReinforceRelicAsync(nm, info, current, userId, settings);
+                            if (!reinforced)
+                            {
+                                await _jobLogger.LogAsync(userId, $"第 {layer.LayerCount} 层：无可强化的圣遗物，跳过继续卡住前退出", "Warning");
+                                return;
+                            }
+                        }
                         else
+                        {
+                            var selectedRelicId = 0L;
+                            var rewardRelicIds = info.RewardRelicIds ?? new List<long>();
+                            if (settings.RelicSort != null && settings.RelicSort.Count > 0)
+                            {
+                                foreach (var sortInfo in settings.RelicSort)
+                                {
+                                    if (rewardRelicIds.Contains(sortInfo.Id))
+                                    {
+                                        selectedRelicId = sortInfo.Id;
+                                        break;
+                                    }
+                                }
+                            }
+                            if (selectedRelicId == 0)
+                            {
+                                selectedRelicId = rewardRelicIds.FirstOrDefault();
+                            }
+                            if (selectedRelicId == 0)
+                            {
+                                await _jobLogger.LogAsync(userId, $"第 {layer.LayerCount} 层：没有可选的圣遗物奖励，停止", "Warning");
+                                return;
+                            }
+
+                            await _jobLogger.LogAsync(userId, $"第 {layer.LayerCount} 层：选择圣遗物 #{selectedRelicId}");
                             await nm.SendRequest<RewardBattleReceiveRelicRequest, RewardBattleReceiveRelicResponse>(new RewardBattleReceiveRelicRequest
                             {
                                 CurrentTermId = info.CurrentTermId,
                                 DungeonGridGuid = current.DungeonGridGuid,
-                                SelectedRelicId = info.RewardRelicIds?.FirstOrDefault() ?? 0
+                                SelectedRelicId = selectedRelicId
                             });
+                        }
                         break;
                     default:
                         _logger.LogWarning("Cave: unexpected grid state {State} for user {UserId}", info.UserDungeonDtoInfo.CurrentGridState, userId);
@@ -228,7 +287,7 @@ public partial class DungeonBattleHandler : IGameActionHandler
                 return await DoBattleAsync(nm, info, current, userId, settings);
             case DungeonBattleGridType.BattleAndRelicReinforce:
                 if (!await DoBattleAsync(nm, info, current, userId, settings)) return false;
-                await ReinforceRelicAsync(nm, await GetInfo(nm), current, userId);
+                await ReinforceRelicAsync(nm, await GetInfo(nm), current, userId, settings);
                 return true;
             case DungeonBattleGridType.Recovery:
                 await nm.SendRequest<ExecRecoveryRequest, ExecRecoveryResponse>(new ExecRecoveryRequest
@@ -338,24 +397,48 @@ public partial class DungeonBattleHandler : IGameActionHandler
         }
     }
 
-    /// <summary>Upgrade a relic you hold whose upgraded form you don't have yet (first one that works).</summary>
-    private async Task ReinforceRelicAsync(NetworkManager nm, GetDungeonBattleInfoResponse info, DungeonBattleGrid current, long userId)
+    /// <summary>Upgrade a relic you hold whose upgraded form you don't have yet (respects RelicSort priority).</summary>
+    private async Task<bool> ReinforceRelicAsync(NetworkManager nm, GetDungeonBattleInfoResponse info, DungeonBattleGrid current, long userId, GameConfig.DungeonBattleConfig settings)
     {
         var held = info.UserDungeonDtoInfo.RelicIds ?? new List<long>();
-        foreach (var relicId in held)
+        var upgradable = held
+            .Where(relicId =>
+            {
+                var upgraded = Masters.DungeonBattleRelicTable.GetByReinforceFrom(relicId);
+                return upgraded != null && !held.Contains(upgraded.Id);
+            })
+            .ToList();
+
+        var ordered = new List<long>();
+        if (settings.RelicSort != null && settings.RelicSort.Count > 0)
         {
-            var upgraded = Masters.DungeonBattleRelicTable.GetByReinforceFrom(relicId);
-            if (upgraded == null || held.Contains(upgraded.Id)) continue;
+            foreach (var sortInfo in settings.RelicSort)
+            {
+                if (upgradable.Contains(sortInfo.Id) && !ordered.Contains(sortInfo.Id))
+                {
+                    ordered.Add(sortInfo.Id);
+                }
+            }
+        }
+        foreach (var relicId in upgradable)
+        {
+            if (!ordered.Contains(relicId)) ordered.Add(relicId);
+        }
+
+        foreach (var relicId in ordered)
+        {
             try
             {
+                await _jobLogger.LogAsync(userId, $"强化圣遗物 #{relicId}");
                 await nm.SendRequest<RewardBattleReinforceRelicRequest, RewardBattleReinforceRelicResponse>(new RewardBattleReinforceRelicRequest
                     { CurrentTermId = info.CurrentTermId, DungeonGridGuid = current.DungeonGridGuid, SelectedRelicId = relicId });
-                return;
+                return true;
             }
             catch (NetworkManager.ApiErrorException e) when (e.ErrorCode == ErrorCode.DungeonBattleAlreadyHaveRelic)
             {
             }
         }
+        return false;
     }
 
     // ── path ─────────────────────────────────────────────────────────────────

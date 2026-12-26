@@ -14,6 +14,22 @@ public partial class ActionExecutor
     private readonly ILogger<ActionExecutor> _logger;
     private readonly JobLogger _jobLogger;
     private readonly IServiceProvider _serviceProvider;
+    private static readonly AsyncLocal<bool> _isManualSingleAction = new();
+
+    /// <summary>当前是否通过界面手动触发单个动作（用于跳过自动任务总开关检查）</summary>
+    public static bool IsManualSingleAction => _isManualSingleAction.Value;
+
+    public static IDisposable BeginManualSingleActionScope()
+    {
+        var previous = _isManualSingleAction.Value;
+        _isManualSingleAction.Value = true;
+        return new ManualScope(previous);
+    }
+
+    private sealed class ManualScope(bool previous) : IDisposable
+    {
+        public void Dispose() => _isManualSingleAction.Value = previous;
+    }
 
     /// <summary>
     /// 按顺序执行一系列动作
@@ -40,20 +56,39 @@ public partial class ActionExecutor
                 }
             }
 
-            try
+            var retriedAfterRelogin = false;
+            while (true)
             {
-                _logger.LogInformation("Starting action {ActionName} for user {UserId}", handler.ActionName, userId);
-                // await _jobLogger.LogAsync(userId, $"开始执行: {handler.ActionName}");
-                
-                await handler.ExecuteAsync(context);
-                
-                // 动作之间的微小延迟，模拟真实操作节奏
-                await Task.Delay(TimeSpan.FromSeconds(2));
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Action {ActionName} failed for user {UserId}", handler.ActionName, userId);
-                await _jobLogger.LogAsync(userId, Text.T("JobActionFailed", handler.ActionName, ex.Message), "Error");
+                try
+                {
+                    _logger.LogInformation("Starting action {ActionName} for user {UserId}", handler.ActionName, userId);
+
+                    await handler.ExecuteAsync(context);
+
+                    // 动作之间的微小延迟，模拟真实操作节奏
+                    await Task.Delay(TimeSpan.FromSeconds(2));
+                    break;
+                }
+                catch (NetworkManager.ApiErrorException ex)
+                    when (ex.ErrorCode == ErrorCode.CommonNoSession && !relogged && !retriedAfterRelogin)
+                {
+                    _logger.LogWarning("Action {ActionName} hit CommonNoSession for user {UserId}, attempting relogin and retry", handler.ActionName, userId);
+                    if (await ReloginAsync(context))
+                    {
+                        relogged = true;
+                        retriedAfterRelogin = true;
+                        continue;
+                    }
+
+                    await _jobLogger.LogAsync(userId, Text.T("JobActionFailed", handler.ActionName, ex.Message), "Error");
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Action {ActionName} failed for user {UserId}", handler.ActionName, userId);
+                    await _jobLogger.LogAsync(userId, Text.T("JobActionFailed", handler.ActionName, ex.Message), "Error");
+                    break;
+                }
             }
         }
     }
