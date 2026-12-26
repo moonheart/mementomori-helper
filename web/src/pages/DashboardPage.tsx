@@ -26,6 +26,7 @@ import { BookSortDialog } from '@/components/booksort/BookSortDialog';
 import { LeaderboardDialog } from '@/components/leaderboard/LeaderboardDialog';
 import { PresentBoxDialog } from '@/components/present/PresentBoxDialog';
 import { EventPortalDialog } from '@/components/eventPortal/EventPortalDialog';
+import { WeeklyTopicsDialog } from '@/components/weeklyTopics/WeeklyTopicsDialog';
 import { AutopilotOverview } from '@/components/autopilot/AutopilotOverview';
 import { untilReady } from '@/lib/retry';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -47,6 +48,7 @@ export function DashboardPage() {
     const [presentBoxOpen, setPresentBoxOpen] = useState(false);
     const [eventPortalOpen, setEventPortalOpen] = useState(false);
     const [eventPortalSpot, setEventPortalSpot] = useState<TransferSpotType>(TransferSpotType.EventPortal);
+    const [weeklyTopicsOpen, setWeeklyTopicsOpen] = useState(false);
     const [appUpdate, setAppUpdate] = useState<AppUpdateInfo | null>(null);
 
     // 本工具新版本检查 (老版首页的 GitHub 版本横幅); 查不到就静默不显示
@@ -277,6 +279,8 @@ export function DashboardPage() {
         } else if (transferSpotType === TransferSpotType.EventPortal || transferSpotType === TransferSpotType.SubEventPortal) {
             setEventPortalSpot(transferSpotType);
             setEventPortalOpen(true);
+        } else if (transferSpotType === TransferSpotType.WeeklyTopics) {
+            setWeeklyTopicsOpen(true);
         }
         // 可以在这里添加其他 TransferSpotType 的处理
     };
@@ -289,7 +293,8 @@ export function DashboardPage() {
             transferSpotType === TransferSpotType.LimitedLoginBonus ||
             transferSpotType === TransferSpotType.BookSort ||
             transferSpotType === TransferSpotType.EventPortal ||
-            transferSpotType === TransferSpotType.SubEventPortal
+            transferSpotType === TransferSpotType.SubEventPortal ||
+            transferSpotType === TransferSpotType.WeeklyTopics
         );
     };
 
@@ -582,6 +587,12 @@ export function DashboardPage() {
                 transferSpotType={eventPortalSpot}
                 onOpenBookSort={() => setBookSortOpen(true)}
                 onOpenMonthlyLoginBonus={() => setMonthlyLoginBonusOpen(true)}
+            />
+
+            {/* Weekly Topics Dialog */}
+            <WeeklyTopicsDialog
+                open={weeklyTopicsOpen}
+                onOpenChange={setWeeklyTopicsOpen}
             />
         </div>
     );
