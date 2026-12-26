@@ -85,6 +85,7 @@ export function ResourceSection({
 
     const resetShopDefaults = () => {
         onUpdateShop({
+            ...shop,
             autoBuyItems: [
                 {
                     buyItem: { itemType: ItemType.EquipmentRarityCrystal, itemId: 1, itemCount: 5 },

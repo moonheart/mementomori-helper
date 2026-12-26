@@ -31,7 +31,7 @@ public partial class GachaRelicDrawHandler : IGameActionHandler
         var settingService = scope.ServiceProvider.GetRequiredService<PlayerSettingService>();
         var gachaConfig = await settingService.GetGachaSettingsAsync(userId);
 
-        if (gachaConfig == null || !gachaConfig.AutoGachaRelic)
+        if (!ActionExecutor.IsManualSingleAction && (gachaConfig == null || !gachaConfig.AutoGachaRelic))
         {
             _logger.LogDebug("User {UserId} has not enabled auto gacha relic, skipping.", userId);
             return;

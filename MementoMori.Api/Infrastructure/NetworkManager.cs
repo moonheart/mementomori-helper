@@ -84,11 +84,6 @@ public partial class NetworkManager : IDisposable
     // Synchronized data
     public UserSyncData UserSyncData { get; private set; } = new();
 
-    public void ReplaceUserSyncData(UserSyncData userSyncData)
-    {
-        UserSyncData = userSyncData ?? new UserSyncData();
-    }
-
     [AutoConstructorInitializer]
     private void InitializeInternal()
     {

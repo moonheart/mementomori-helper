@@ -187,7 +187,9 @@ public partial class GuildTowerHandler : IGameActionHandler
                 foreach (var guildTowerReinforcementJobData in getReinforcementJobDataResponse.ReinforcementJobDataList ?? new())
                 {
                     var reinforcementJobData = guildTowerReinforcementJobData;
-                    while (reinforcementJobData != null)
+                    var reinforceLoops = 0;
+                    const int maxReinforceLoops = 100;
+                    while (reinforcementJobData != null && reinforceLoops++ < maxReinforceLoops)
                     {
                         var levelMb = Masters.GuildTowerReinforcementJobLevelTable.GetByEventNoJobFlagsLevel(
                             guildTowerEventMb.EventNo, reinforcementJobData.JobFlags, reinforcementJobData.Level);
@@ -201,6 +203,7 @@ public partial class GuildTowerHandler : IGameActionHandler
                         var toConsumeCount = Math.Min(userItem.ItemCount - consumedMaterialCount, count);
                         if (toConsumeCount <= 0) break;
 
+                        var prevLevel = reinforcementJobData.Level;
                         var reinforceJobResponse = await nm.SendRequest<ReinforceJobRequest, ReinforceJobResponse>(
                             new ReinforceJobRequest
                             {
@@ -212,6 +215,12 @@ public partial class GuildTowerHandler : IGameActionHandler
                                 }
                             });
                         reinforcementJobData = reinforceJobResponse.ReinforcementJobData;
+                        if (reinforcementJobData != null &&
+                            reinforcementJobData.Level == prevLevel &&
+                            reinforcementJobData.GetConsumedMaterialCount(userItem.ItemType, userItem.ItemId) == consumedMaterialCount)
+                        {
+                            break;
+                        }
                     }
                 }
             }
@@ -240,6 +249,10 @@ public partial class GuildTowerHandler : IGameActionHandler
             }
 
             await _jobLogger.LogAsync(userId, Text.T("GuildTowerDone"));
+        }
+        catch (NetworkManager.ApiErrorException ex) when (ex.ErrorCode is ErrorCode.CommonNoSession or ErrorCode.CommonLoggedInAnotherDevice)
+        {
+            throw;
         }
         catch (Exception ex)
         {

@@ -49,7 +49,7 @@ public partial class MissionRewardHandler : IGameActionHandler
                 foreach (var (groupType, info) in resp.MissionInfoDict ?? new())
                     missionInfoResp.MissionInfoDict[groupType] = info;
             }
-            catch (NetworkManager.ApiErrorException) { }
+            catch (NetworkManager.ApiErrorException e) when (e.ErrorCode is not (ErrorCode.CommonNoSession or ErrorCode.CommonLoggedInAnotherDevice)) { }
         }
 
         // 2. 领取普通任务奖励: 按组领, 面板任务按 Sheet1 -> Sheet2 -> Sheet3 分批领, 避免触发 MissionNotClearedPrevSheetMission
@@ -87,7 +87,7 @@ public partial class MissionRewardHandler : IGameActionHandler
                     await nm.SendRequest<RewardMissionRequest, RewardMissionResponse>(new RewardMissionRequest { TargetMissionIdList = ids });
                     await _jobLogger.LogAsync(userId, Text.T("MissionRewardsClaimed", ids.Count));
                 }
-                catch (NetworkManager.ApiErrorException e)
+                catch (NetworkManager.ApiErrorException e) when (e.ErrorCode is not (ErrorCode.CommonNoSession or ErrorCode.CommonLoggedInAnotherDevice))
                 {
                     _logger.LogWarning("Mission claim {Group} skipped: {Error}", groupType, e.Message);
                 }
@@ -105,7 +105,7 @@ public partial class MissionRewardHandler : IGameActionHandler
                 foreach (var (groupType, info) in resp.MissionInfoDict ?? new())
                     activityInfoResp.MissionInfoDict[groupType] = info;
             }
-            catch (NetworkManager.ApiErrorException) { }
+            catch (NetworkManager.ApiErrorException e) when (e.ErrorCode is not (ErrorCode.CommonNoSession or ErrorCode.CommonLoggedInAnotherDevice)) { }
         }
 
         // 4. 领取活跃度奖励: 一次只领最高可领档位，服务器会自动包含较低档位
@@ -158,7 +158,7 @@ public partial class MissionRewardHandler : IGameActionHandler
             await nm.SendRequest<RewardMissionRequest, RewardMissionResponse>(new RewardMissionRequest { TargetMissionIdList = ids });
             await _jobLogger.LogAsync(userId, Text.T("MissionRewardsClaimed", ids.Count));
         }
-        catch (NetworkManager.ApiErrorException e)
+        catch (NetworkManager.ApiErrorException e) when (e.ErrorCode is not (ErrorCode.CommonNoSession or ErrorCode.CommonLoggedInAnotherDevice))
         {
             _logger.LogWarning("Mission claim {Group} sheet skipped: {Error}", groupType, e.Message);
         }

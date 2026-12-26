@@ -77,7 +77,7 @@ public partial class ActionExecutor
                     if (await ReloginAsync(context))
                     {
                         relogged = true;
-                        if (handler is DailyLoginBonusHandler or VipDailyGiftHandler or MonthlyBoostHandler or MissionRewardHandler or PresentReceiveHandler or AutoBattleRewardHandler)
+                        if (handler is DailyLoginBonusHandler or VipDailyGiftHandler or MonthlyBoostHandler or MissionRewardHandler or AutoBattleRewardHandler)
                         {
                             retriedAfterRelogin = true;
                             continue;

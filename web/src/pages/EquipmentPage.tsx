@@ -221,12 +221,16 @@ export function EquipmentPage() {
     };
 
     const handleEnhance = async (equipment: UIEquipment) => {
+        if (toolBusy) return;
+        setToolBusy(true);
         try {
             await ortegaApi.equipment.reinforcement({ equipmentGuid: equipment.guid, numberOfTimes: 1 });
             toast({ title: `Enhanced ${equipment.name}` });
             await refreshEquipments();
         } catch (err) {
             reportApiError(err, { title: 'Enhance failed' });
+        } finally {
+            setToolBusy(false);
         }
     };
 
@@ -395,7 +399,7 @@ export function EquipmentPage() {
                                 <div>Equipped by: {selectedEquipment.equippedByName}</div>
                             )}
                             <div className="pt-2 flex gap-2">
-                                <Button size="sm" variant="outline" onClick={() => handleEnhance(selectedEquipment)}>Enhance +1</Button>
+                                <Button size="sm" variant="outline" disabled={toolBusy} onClick={() => handleEnhance(selectedEquipment)}>Enhance +1</Button>
                                 <Button size="sm" variant="outline" onClick={() => { setDetailOpen(false); setTrainOpen(true); }}>
                                     <Sparkles className="w-4 h-4 mr-1" />
                                     Auto Train
@@ -450,11 +454,11 @@ export function EquipmentPage() {
                             </Select>
                         </div>
                         <div className="space-y-2">
-                            <Label>Target Percent (0.0 - 0.6)</Label>
+                            <Label>Target Percent (0.01 - 0.6)</Label>
                             <Input
                                 type="number"
                                 step="0.05"
-                                min="0"
+                                min="0.01"
                                 max="0.6"
                                 value={trainTargetPercent}
                                 onChange={(e) => setTrainTargetPercent(parseFloat(e.target.value) || 0)}
@@ -463,7 +467,7 @@ export function EquipmentPage() {
                     </div>
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setTrainOpen(false)}>Cancel</Button>
-                        <Button disabled={toolBusy} onClick={handleRunTraining}>
+                        <Button disabled={toolBusy || !(trainTargetPercent > 0 && trainTargetPercent <= 0.6)} onClick={handleRunTraining}>
                             {toolBusy && <Loader2 className="w-4 h-4 mr-1 animate-spin" />}
                             Start Training
                         </Button>

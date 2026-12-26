@@ -208,7 +208,7 @@ public partial class AccountManager
         // 从活跃缓存中移除并释放资源
         if (_activeAccounts.TryRemove(userId, out var lazyContext))
         {
-            if (lazyContext.IsValueCreated)
+            if (lazyContext.IsValueCreated && lazyContext.Value.IsCompletedSuccessfully)
             {
                 var context = await lazyContext.Value;
                 context.NetworkManager?.Dispose();

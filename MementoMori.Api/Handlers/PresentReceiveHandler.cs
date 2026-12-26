@@ -41,7 +41,11 @@ public partial class PresentReceiveHandler : IGameActionHandler
                 // 领取前自动清理可能溢出的高速券与装备 (比例 30%，对齐旧版；单独兜底避免清理失败拖垮领取)
                 try
                 {
-                    await ClearOverLimitItemsAsync(nm);
+                    await ClearOverLimitItemsAsync(nm, getListResponse);
+                }
+                catch (NetworkManager.ApiErrorException ex) when (ex.ErrorCode is ErrorCode.CommonNoSession or ErrorCode.CommonLoggedInAnotherDevice)
+                {
+                    throw;
                 }
                 catch (Exception ex)
                 {
@@ -80,16 +84,18 @@ public partial class PresentReceiveHandler : IGameActionHandler
                 await _jobLogger.LogAsync(userId, Text.T("PresentEmpty"));
             }
         }
+        catch (NetworkManager.ApiErrorException ex) when (ex.ErrorCode is ErrorCode.CommonNoSession or ErrorCode.CommonLoggedInAnotherDevice)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "领取礼物箱失败 for user {UserId}", userId);
         }
     }
 
-    private static async Task ClearOverLimitItemsAsync(NetworkManager nm)
+    private static async Task ClearOverLimitItemsAsync(NetworkManager nm, GetListResponse listResp)
     {
-        var listResp = await nm.SendRequest<GetListRequest, GetListResponse>(
-            new GetListRequest { LanguageType = nm.LanguageType });
         foreach (var presentItem in listResp.userPresentDtoInfos
             .Where(d => !d.IsReceived)
             .SelectMany(d => d.ItemList)

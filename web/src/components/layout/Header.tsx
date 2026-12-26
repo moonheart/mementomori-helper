@@ -28,6 +28,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
     const navigate = useNavigate();
     const { t, currentLanguage } = useLocalizationStore();
     const currentAccountId = useAccountStore((state) => state.currentAccountId);
+    const setCurrentAccount = useAccountStore((state) => state.setCurrentAccount);
     const setUserInfo = useUserStore((state) => state.setUserInfo);
     const timeManager = useTimeManager();
     const getTable = useMasterStore((state) => state.getTable);
@@ -186,7 +187,10 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
                                 className="text-destructive"
-                                onClick={() => navigate('/accounts')}
+                                onClick={() => {
+                                    setCurrentAccount(null);
+                                    navigate('/accounts');
+                                }}
                             >
                                 {t('HEADER_LOG_OUT')}
                             </DropdownMenuItem>

@@ -47,17 +47,15 @@ public class LocalRaidHub : Hub
             await userLock.WaitAsync();
             try
             {
-                var count = UserConnectionCounts.AddOrUpdate(userId.Value, 1, (_, c) => c + 1);
-                _logger.LogInformation("LocalRaidHub: User {UserId} connected, ConnectionId: {ConnectionId} (active tabs: {Count})",
-                    userId, Context.ConnectionId, count);
-
                 // 将用户加入其个人组，便于定向推送
                 await Groups.AddToGroupAsync(Context.ConnectionId, userId.Value.ToString());
 
                 // 自动创建 MagicOnion 会话（与断开清理按 userId 串行，避免孤儿会话）
                 var session = await _sessionManager.GetOrCreateSessionAsync(userId.Value);
-                _logger.LogInformation("LocalRaidHub: Session created for user {UserId}, IsConnected: {IsConnected}",
-                    userId, session.IsConnected);
+
+                var count = UserConnectionCounts.AddOrUpdate(userId.Value, 1, (_, c) => c + 1);
+                _logger.LogInformation("LocalRaidHub: User {UserId} connected, ConnectionId: {ConnectionId} (active tabs: {Count}), IsConnected: {IsConnected}",
+                    userId, Context.ConnectionId, count, session.IsConnected);
             }
             catch (Exception ex)
             {
@@ -111,13 +109,15 @@ public class LocalRaidHub : Hub
             throw new HubException("User not authenticated");
         }
 
+        var userLock = UserLocks.GetOrAdd(userId.Value, _ => new SemaphoreSlim(1, 1));
+        await userLock.WaitAsync();
         try
         {
             var session = await _sessionManager.GetOrCreateSessionAsync(userId.Value);
-            
-            _logger.LogInformation("JoinSession: User {UserId}, IsConnected: {IsConnected}, ClientState: {ClientState}", 
+
+            _logger.LogInformation("JoinSession: User {UserId}, IsConnected: {IsConnected}, ClientState: {ClientState}",
                 userId, session.IsConnected, session.Client?.GetState());
-            
+
             return new LocalRaidSessionInfo
             {
                 UserId = userId.Value,
@@ -129,6 +129,10 @@ public class LocalRaidHub : Hub
             _logger.LogError(ex, "Failed to join LocalRaid session for user {UserId}", userId);
             throw new HubException($"Failed to join session: {ex.Message}");
         }
+        finally
+        {
+            userLock.Release();
+        }
     }
 
     /// <summary>
@@ -137,9 +141,21 @@ public class LocalRaidHub : Hub
     public async Task LeaveSession()
     {
         var userId = GetUserId();
-        if (userId.HasValue)
+        if (!userId.HasValue) return;
+
+        var userLock = UserLocks.GetOrAdd(userId.Value, _ => new SemaphoreSlim(1, 1));
+        await userLock.WaitAsync();
+        try
         {
-            await _sessionManager.RemoveSessionAsync(userId.Value);
+            var remaining = UserConnectionCounts.GetValueOrDefault(userId.Value, 0);
+            if (remaining <= 1)
+            {
+                await _sessionManager.RemoveSessionAsync(userId.Value);
+            }
+        }
+        finally
+        {
+            userLock.Release();
         }
     }
 

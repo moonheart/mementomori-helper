@@ -34,8 +34,9 @@ public class AutoLoginService : BackgroundService
         foreach (var account in accounts.Where(a => a.AutoLogin != false))
         {
             // 暂停中的账号重启时不要自动登录，避免把正在手动游玩的玩家顶下线
-            using (var pauseScope = _services.CreateScope())
+            try
             {
+                using var pauseScope = _services.CreateScope();
                 var jobManager = pauseScope.ServiceProvider.GetRequiredService<JobManagerService>();
                 var pause = await jobManager.GetPauseAsync(account.UserId);
                 if (pause.Paused)
@@ -43,6 +44,10 @@ public class AutoLoginService : BackgroundService
                     _logger.LogInformation("Auto-login skipped for paused account {UserId} ({Name})", account.UserId, account.Name);
                     continue;
                 }
+            }
+            catch (Exception e)
+            {
+                _logger.LogWarning(e, "Failed to check pause state for {UserId}, proceeding to login attempts", account.UserId);
             }
 
             for (var attempt = 1; attempt <= Attempts && !ct.IsCancellationRequested; attempt++)

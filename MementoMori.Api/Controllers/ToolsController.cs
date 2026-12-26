@@ -88,11 +88,11 @@ public class ToolsController : ControllerBase
     [HttpPost("{userId:long}/equipment-training")]
     public async Task<IActionResult> AutoEquipmentTraining(
         long userId,
-        [FromBody] EquipmentTrainingRequest req,
+        [FromBody] EquipmentTrainingRequest? req,
         CancellationToken ct)
     {
         if (ValidateAuthorizedUser(userId) is { } authError) return authError;
-        if (string.IsNullOrWhiteSpace(req.EquipmentGuid))
+        if (req == null || string.IsNullOrWhiteSpace(req.EquipmentGuid))
             return BadRequest(new { message = "EquipmentGuid is required" });
         if (!ValidTrainingTypes.Contains(req.TargetType))
             return BadRequest(new { message = "TargetType must be one of Health, Energy, Intelligence, Muscle" });
@@ -117,11 +117,14 @@ public class ToolsController : ControllerBase
 
             while (totalCount < maxIterations && !ct.IsCancellationRequested)
             {
-                var equipment = nm.UserSyncData.UserEquipmentDtoInfos.FirstOrDefault(d => d.Guid == req.EquipmentGuid);
+                var equipment = (nm.UserSyncData.UserEquipmentDtoInfos ?? new()).FirstOrDefault(d => d.Guid == req.EquipmentGuid);
                 if (equipment == null)
                     return NotFound(new { message = $"Equipment {req.EquipmentGuid} not found" });
 
                 var equipmentMb = Masters.EquipmentTable.GetById(equipment.EquipmentId);
+                if (equipmentMb == null)
+                    return NotFound(new { message = $"Equipment master {equipment.EquipmentId} not found" });
+
                 totalParam = equipmentMb.AdditionalParameterTotal;
                 var targetValue = totalParam * req.TargetPercent;
                 currentValue = req.TargetType switch
@@ -148,6 +151,29 @@ public class ToolsController : ControllerBase
 
                 if (delayMs > 0)
                     await Task.Delay(delayMs, ct);
+            }
+
+            // 最后一次洗练后重读一次最新属性，避免返回滞后一轮的 currentValue/ratio/reached
+            if (totalCount > 0 && !reached)
+            {
+                var finalEq = (nm.UserSyncData.UserEquipmentDtoInfos ?? new()).FirstOrDefault(d => d.Guid == req.EquipmentGuid);
+                if (finalEq != null)
+                {
+                    var finalMb = Masters.EquipmentTable.GetById(finalEq.EquipmentId);
+                    if (finalMb != null)
+                    {
+                        totalParam = finalMb.AdditionalParameterTotal;
+                        currentValue = req.TargetType switch
+                        {
+                            BaseParameterType.Health => finalEq.AdditionalParameterHealth,
+                            BaseParameterType.Energy => finalEq.AdditionalParameterEnergy,
+                            BaseParameterType.Intelligence => finalEq.AdditionalParameterIntelligence,
+                            BaseParameterType.Muscle => finalEq.AdditionalParameterMuscle,
+                            _ => 0
+                        };
+                        reached = currentValue >= totalParam * req.TargetPercent;
+                    }
+                }
             }
 
             return Ok(new
@@ -190,15 +216,19 @@ public class ToolsController : ControllerBase
             var nm = context.NetworkManager;
             var inheritedCount = 0;
             var smeltRounds = 0;
+            var totalLoops = 0;
             const int maxRounds = 100;
+            const int maxTotalLoops = 500;
 
-            while (smeltRounds < maxRounds && !ct.IsCancellationRequested)
+            while (smeltRounds < maxRounds && totalLoops < maxTotalLoops && !ct.IsCancellationRequested)
             {
+                totalLoops++;
                 var eqList = nm.UserSyncData.UserEquipmentDtoInfos ?? new();
                 var sources = eqList
                     .Where(d => string.IsNullOrEmpty(d.CharacterGuid)
                         && d.MatchlessSacredTreasureLv == 1
-                        && (Masters.EquipmentTable.GetById(d.EquipmentId)?.RarityFlags & EquipmentRarityFlags.S) != 0)
+                        && Masters.EquipmentTable.GetById(d.EquipmentId) is { } mb
+                        && (mb.RarityFlags & EquipmentRarityFlags.S) != 0)
                     .ToList();
 
                 if (sources.Count == 0)
@@ -220,7 +250,8 @@ public class ToolsController : ControllerBase
                     sources = eqList
                         .Where(d => string.IsNullOrEmpty(d.CharacterGuid)
                             && d.MatchlessSacredTreasureLv == 1
-                            && (Masters.EquipmentTable.GetById(d.EquipmentId)?.RarityFlags & EquipmentRarityFlags.S) != 0)
+                            && Masters.EquipmentTable.GetById(d.EquipmentId) is { } mb
+                            && (mb.RarityFlags & EquipmentRarityFlags.S) != 0)
                         .ToList();
                     if (sources.Count == 0) break;
                 }
