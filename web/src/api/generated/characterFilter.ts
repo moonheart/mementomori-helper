@@ -4,8 +4,10 @@
  */
 
 import { CharacterFilterStrategy } from "./characterFilterStrategy";
+import { BattleParameterType } from "./battleParameterType";
 
 export class CharacterFilter {
     characterId: number;
     filterStrategy: CharacterFilterStrategy;
+    battleParameterType: BattleParameterType;
 }

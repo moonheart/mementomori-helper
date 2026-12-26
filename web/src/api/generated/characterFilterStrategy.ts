@@ -5,4 +5,5 @@
 
 export enum CharacterFilterStrategy {
     Character = 0,
+    PropertyMoreThanSelf = 1,
 }

@@ -4,9 +4,11 @@
  */
 
 import { ShopDiscountItem } from "./shopDiscountItem";
+import { DungeonBattleRelicSortInfo } from "./dungeonBattleRelicSortInfo";
 
 export class DungeonBattleConfig {
     shopTargetItems: ShopDiscountItem[] = [];
+    relicSort: DungeonBattleRelicSortInfo[] = [];
     preferTreasureChest: boolean;
     maxUseRecoveryItem: number;
     autoRemoveEquipment: boolean;
