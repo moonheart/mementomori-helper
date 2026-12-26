@@ -86,7 +86,7 @@ public partial class MementoMoriFuncs
                         if (createRoom)
                         {
                             log(TextResourceTable.Get("[LocalRaidRoomSearchButtonCreateRoom]"));
-                            client.SendLocalRaidOpenRoom(LocalRaidRoomConditionsType.None, questId, 0, 0);
+                            client.SendLocalRaidOpenRoom(LocalRaidRoomConditionsType.None, questId, 0, -1);
                         }
                         else
                         {
@@ -153,6 +153,7 @@ public partial class MementoMoriFuncs
                     var localRaidQuestMbs = response.LocalRaidQuestInfos;
                     if (rewardItems.Count == 0) return localRaidQuestMbs.OrderByDescending(d => d.Level).First().Id;
 
+                    var maxItemCounts = GetMaxItemCounts(response);
                     return localRaidQuestMbs.Select(d =>
                     {
                         var count = 0D;
@@ -160,15 +161,18 @@ public partial class MementoMoriFuncs
                         var isFirst = !response.ClearCountDict.ContainsKey(d.Id);
                         foreach (var rewardItem in rewardItems)
                         {
+                            var maxCount = maxItemCounts.TryGetValue((rewardItem.ItemType, rewardItem.ItemId), out var m) && m > 0
+                                ? m
+                                : 99999999D;
                             foreach (var reward in d.FixedBattleRewards)
                             {
-                                if (reward.IsEqual(rewardItem.ItemType, rewardItem.ItemId)) count += reward.ItemCount / GetMaxItemCount(rewardItem) * rewardItem.Weight;
+                                if (reward.IsEqual(rewardItem.ItemType, rewardItem.ItemId)) count += reward.ItemCount / maxCount * rewardItem.Weight;
                             }
 
                             if (!isFirst) continue;
                             foreach (var reward in d.FirstBattleRewards)
                             {
-                                if (reward.IsEqual(rewardItem.ItemType, rewardItem.ItemId)) count += reward.ItemCount / GetMaxItemCount(rewardItem) * rewardItem.Weight;
+                                if (reward.IsEqual(rewardItem.ItemType, rewardItem.ItemId)) count += reward.ItemCount / maxCount * rewardItem.Weight;
                             }
                         }
 
@@ -177,17 +181,28 @@ public partial class MementoMoriFuncs
                 }
             }
 
-            double GetMaxItemCount(IUserItem userItem)
+            static Dictionary<(ItemType ItemType, long ItemId), double> GetMaxItemCounts(GetLocalRaidInfoResponse response)
             {
-                return (userItem.ItemType, userItem.ItemId) switch
+                var maxCounts = new Dictionary<(ItemType, long), double>();
+                foreach (var quest in response.LocalRaidQuestInfos)
                 {
-                    (ItemType.CharacterTrainingMaterial, 1) => 241032D,
-                    (ItemType.EquipmentReinforcementItem, 1) => 296D,
-                    (ItemType.EquipmentReinforcementItem, 2) => 34D,
-                    (ItemType.CharacterTrainingMaterial, 2) => 378D,
-                    (ItemType.ExchangePlaceItem, 4) => 27D,
-                    _ => 99999999D
-                };
+                    foreach (var reward in quest.FixedBattleRewards)
+                    {
+                        var key = (reward.ItemType, reward.ItemId);
+                        if (!maxCounts.TryGetValue(key, out var current) || reward.ItemCount > current)
+                            maxCounts[key] = reward.ItemCount;
+                    }
+                }
+                foreach (var quest in response.LocalRaidQuestInfos)
+                {
+                    foreach (var reward in quest.FirstBattleRewards)
+                    {
+                        var key = (reward.ItemType, reward.ItemId);
+                        if (!maxCounts.ContainsKey(key))
+                            maxCounts[key] = reward.ItemCount;
+                    }
+                }
+                return maxCounts;
             }
         });
     }

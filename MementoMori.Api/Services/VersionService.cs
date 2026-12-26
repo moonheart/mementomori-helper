@@ -144,7 +144,7 @@ public partial class VersionService
                         var dataUriResponse = MessagePackSerializer.Deserialize<GetDataUriResponse>(stream);
                         
                         MasterUriFormat = dataUriResponse.MasterUriFormat;
-                        AssetCatalogUriFormat = dataUriResponse.AssetCatalogUriFormat;
+                        AssetCatalogUriFormat = dataUriResponse.AssetCatalogFixedUriFormat ?? dataUriResponse.AssetCatalogUriFormat;
 
                         _logger.LogInformation("Version verified. AppVersion: {AppVersion}, MasterVersion: {MasterVersion}", 
                             AppVersion, MasterVersion);
