@@ -281,10 +281,9 @@ export function BattlePage() {
 
     const handleQuickBattle = async () => {
         try {
-            // 判断使用免费次数还是消耗钻石
-            const useFree = battleAutoData && battleAutoData.quickTodayUseCurrencyCount < 1;
+            const hasPrivilege = !!userData?.isValidContractPrivilege && (battleAutoData?.quickTodayUsePrivilegeCount ?? 0) < 2;
             await ortegaApi.battle.quick({
-                questQuickExecuteType: useFree ? QuestQuickExecuteType.Currency : QuestQuickExecuteType.Currency,
+                questQuickExecuteType: hasPrivilege ? QuestQuickExecuteType.Privilege : QuestQuickExecuteType.Currency,
                 quickCount: 1
             });
             toast({ title: t('BATTLE_QUICK_SUCCESS'), description: t('BATTLE_QUICK_SUCCESS_DESC') });
@@ -358,7 +357,7 @@ export function BattlePage() {
                             <div className="flex items-center gap-2 p-2 bg-muted rounded">
                                 <Star className="h-4 w-4 text-purple-600" />
                                 <div>
-                                    <div className="text-xs text-muted-foreground">{t('[ItemName4]')}</div>
+                                    <div className="text-xs text-muted-foreground">{t('[ItemName2]')}</div>
                                     <div className="font-semibold">{autoBattleStats.exp.toLocaleString()}</div>
                                 </div>
                             </div>

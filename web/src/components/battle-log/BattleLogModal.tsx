@@ -6,7 +6,7 @@ import { BattleSimulationResult } from '@/api/generated/battleSimulationResult';
 import { BattleFieldCharacterGroupType } from '@/api/generated/battleFieldCharacterGroupType';
 import { BattleTeamStats } from './BattleTeamStats';
 import { BattleReplayModal } from './BattleReplayModal';
-import { Trophy, X, Play } from 'lucide-react';
+import { Trophy, X, Play, Download } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/hooks/useTranslation';
 
@@ -90,6 +90,21 @@ export function BattleLogModal({
                             <Button variant="outline" onClick={onClose}>
                                 <X className="w-4 h-4 mr-1" />
                                 {t('[CommonCloseLabel]')}
+                            </Button>
+                            <Button
+                                variant="outline"
+                                onClick={() => {
+                                    const blob = new Blob([JSON.stringify(battleData, null, 2)], { type: 'application/json' });
+                                    const url = URL.createObjectURL(blob);
+                                    const a = document.createElement('a');
+                                    a.href = url;
+                                    a.download = `battle-log-${Date.now()}.json`;
+                                    a.click();
+                                    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+                                }}
+                            >
+                                <Download className="w-4 h-4 mr-1" />
+                                Export JSON
                             </Button>
                             <Button
                                 variant="default"

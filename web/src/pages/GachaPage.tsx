@@ -123,6 +123,9 @@ export function GachaPage() {
     }, []);
 
     const getUserItemCount = (itemType: ItemType, itemId: number): number => {
+        if (itemType === ItemType.CurrencyFree || itemType === ItemType.CurrencyPaid) {
+            return (userBalance[`${ItemType.CurrencyFree}_1`] || 0) + (userBalance[`${ItemType.CurrencyPaid}_1`] || 0);
+        }
         const key = `${itemType}_${itemId}`;
         return userBalance[key] || 0;
     };
@@ -169,14 +172,16 @@ export function GachaPage() {
             setDrawResult(drawRes);
             setGachaCaseInfos(drawRes.gachaCaseInfoList || []);
 
-            // 更新用户余额
+            // 增量合并用户余额 (响应里的 userItemDtoInfo 只包含变动的道具，不能覆盖整个 balanceMap)
             if (drawRes.userSyncData?.userItemDtoInfo) {
-                const balanceMap: Record<string, number> = {};
-                drawRes.userSyncData.userItemDtoInfo.forEach(item => {
-                    const key = `${item.itemType}_${item.itemId}`;
-                    balanceMap[key] = item.itemCount || 0;
+                setUserBalance(prev => {
+                    const next = { ...prev };
+                    drawRes.userSyncData!.userItemDtoInfo!.forEach(item => {
+                        const key = `${item.itemType}_${item.itemId}`;
+                        next[key] = item.itemCount || 0;
+                    });
+                    return next;
                 });
-                setUserBalance(balanceMap);
             }
 
             setResultDrawOpen(true);
@@ -514,7 +519,7 @@ export function GachaPage() {
                                                         ? getItemName(ItemType.Character, uiMb.pickUpCharacterId)
                                                         : '';
 
-                                                    return t(uiMb.detailDialogHeadingKey || '', [periodInfo, 'xxxxxxxxxxxxxx', charName]).replace(/\n/g, '<br/>');
+                                                    return t(uiMb.detailDialogHeadingKey || '', [periodInfo, '', charName]).replace(/\n/g, '<br/>');
                                                 })()
                                             }}
                                         />

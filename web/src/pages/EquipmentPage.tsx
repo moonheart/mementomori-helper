@@ -6,8 +6,16 @@ import {
     sortEquipment, 
     calculateEquipmentPower 
 } from '@/lib/equipmentUtils';
-import { Book, Loader2 } from 'lucide-react';
+import { Book, Loader2, Sparkles, Flame } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { toast } from '@/hooks/use-toast';
+import { reportApiError } from '@/lib/api-error-reporter';
+import apiClient from '@/api/axios-client';
 import { useAccountStore } from '@/store/accountStore';
 import { ortegaApi } from '@/api/ortega-client';
 import { useMasterStore } from '@/store/masterStore';
@@ -19,7 +27,8 @@ import {
     EquipmentSlotType,
     EquipmentRarityFlags,
     CharacterMB,
-    SphereMB
+    SphereMB,
+    BaseParameterType
 } from '@/api/generated';
 
 export function EquipmentPage() {
@@ -186,21 +195,112 @@ export function EquipmentPage() {
         setSetFilter('all');
     };
 
-    // 装备操作处理
-    const handleViewDetails = (equipment: UIEquipment) => {
-        console.log('查看装备详情:', equipment);
+    const [selectedEquipment, setSelectedEquipment] = useState<UIEquipment | null>(null);
+    const [detailOpen, setDetailOpen] = useState(false);
+    const [equipOpen, setEquipOpen] = useState(false);
+    const [equipTargetGuid, setEquipTargetGuid] = useState('');
+    const [trainOpen, setTrainOpen] = useState(false);
+    const [trainTargetType, setTrainTargetType] = useState<BaseParameterType>(BaseParameterType.Muscle);
+    const [trainTargetPercent, setTrainTargetPercent] = useState(0.5);
+    const [toolBusy, setToolBusy] = useState(false);
+
+    const refreshEquipments = async () => {
+        if (!currentAccountId) return;
+        const userRes = await ortegaApi.user.getUserData({});
+        setUserEquipments(userRes.userSyncData?.userEquipmentDtoInfos || []);
     };
 
-    const handleEnhance = (equipment: UIEquipment) => {
-        console.log('强化装备:', equipment);
+    // 装备操作处理
+    const handleViewDetails = (equipment: UIEquipment) => {
+        setSelectedEquipment(equipment);
+        setDetailOpen(true);
+    };
+
+    const handleEnhance = async (equipment: UIEquipment) => {
+        try {
+            await ortegaApi.equipment.reinforcement({ equipmentGuid: equipment.guid, numberOfTimes: 1 });
+            toast({ title: `Enhanced ${equipment.name}` });
+            await refreshEquipments();
+        } catch (err) {
+            reportApiError(err, { title: 'Enhance failed' });
+        }
     };
 
     const handleEquip = (equipment: UIEquipment) => {
-        console.log('装备:', equipment);
+        setSelectedEquipment(equipment);
+        setEquipTargetGuid('');
+        setEquipOpen(true);
     };
 
-    const handleUnequip = (equipment: UIEquipment) => {
-        console.log('卸下装备:', equipment);
+    const handleConfirmEquip = async () => {
+        if (!selectedEquipment || !equipTargetGuid) return;
+        try {
+            await ortegaApi.equipment.changeEquipment({
+                userCharacterGuid: equipTargetGuid,
+                equipmentChangeInfos: [{
+                    equipmentGuid: selectedEquipment.guid,
+                    equipmentId: selectedEquipment.equipmentId,
+                    equipmentSlotType: selectedEquipment.slotType,
+                    equipmentInheritanceTypeList: [],
+                    isInherit: false
+                }],
+                isBulk: false,
+                code: 0
+            });
+            toast({ title: `Equipped ${selectedEquipment.name}` });
+            setEquipOpen(false);
+            await refreshEquipments();
+        } catch (err) {
+            reportApiError(err, { title: 'Equip failed' });
+        }
+    };
+
+    const handleUnequip = async (equipment: UIEquipment) => {
+        if (!equipment.characterGuid) return;
+        try {
+            await ortegaApi.equipment.removeEquipment({
+                userCharacterGuid: equipment.characterGuid,
+                equipmentSlotTypes: [equipment.slotType]
+            });
+            toast({ title: `Unequipped ${equipment.name}` });
+            await refreshEquipments();
+        } catch (err) {
+            reportApiError(err, { title: 'Unequip failed' });
+        }
+    };
+
+    const handleMatchlessSmeltInherit = async () => {
+        if (!currentAccountId) return;
+        if (!window.confirm('Bulk smelt S/A/B/C gear and run Matchless inheritance?')) return;
+        setToolBusy(true);
+        try {
+            const res = await apiClient.post(`/api/tools/${currentAccountId}/matchless-smelt-inherit`);
+            toast({ title: `Smelted ${res.data.smeltRounds} rounds, inherited ${res.data.inheritedCount}` });
+            await refreshEquipments();
+        } catch (err) {
+            reportApiError(err, { title: 'Matchless smelt/inherit failed' });
+        } finally {
+            setToolBusy(false);
+        }
+    };
+
+    const handleRunTraining = async () => {
+        if (!currentAccountId || !selectedEquipment) return;
+        setToolBusy(true);
+        try {
+            const res = await apiClient.post(`/api/tools/${currentAccountId}/equipment-training`, {
+                equipmentGuid: selectedEquipment.guid,
+                targetType: trainTargetType,
+                targetPercent: trainTargetPercent
+            });
+            toast({ title: `Training done (${res.data.iterations} rolls, ${(res.data.ratio * 100).toFixed(1)}%)` });
+            setTrainOpen(false);
+            await refreshEquipments();
+        } catch (err) {
+            reportApiError(err, { title: 'Training failed' });
+        } finally {
+            setToolBusy(false);
+        }
     };
 
     if (!currentAccountId) {
@@ -222,6 +322,14 @@ export function EquipmentPage() {
 
     return (
         <div className="space-y-6">
+            {/* 工具栏 */}
+            <div className="flex flex-wrap gap-2 justify-end">
+                <Button variant="outline" size="sm" disabled={toolBusy} onClick={handleMatchlessSmeltInherit}>
+                    <Flame className="w-4 h-4 mr-1" />
+                    Matchless Smelt &amp; Inherit
+                </Button>
+            </div>
+
             {/* 筛选器 */}
             <EquipmentFilters
                 searchQuery={searchQuery}
@@ -268,6 +376,96 @@ export function EquipmentPage() {
                     </button>
                 </div>
             )}
+
+            {/* 装备详情与洗练弹窗 */}
+            <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>{selectedEquipment?.name}</DialogTitle>
+                    </DialogHeader>
+                    {selectedEquipment && (
+                        <div className="space-y-2 text-sm">
+                            <div>Lv.{selectedEquipment.level} / +{selectedEquipment.reinforcementLv}</div>
+                            <div>Power: {selectedEquipment.power.toLocaleString()}</div>
+                            {selectedEquipment.equippedByName && (
+                                <div>Equipped by: {selectedEquipment.equippedByName}</div>
+                            )}
+                            <div className="pt-2 flex gap-2">
+                                <Button size="sm" variant="outline" onClick={() => handleEnhance(selectedEquipment)}>Enhance +1</Button>
+                                <Button size="sm" variant="outline" onClick={() => { setDetailOpen(false); setTrainOpen(true); }}>
+                                    <Sparkles className="w-4 h-4 mr-1" />
+                                    Auto Train
+                                </Button>
+                            </div>
+                        </div>
+                    )}
+                </DialogContent>
+            </Dialog>
+
+            {/* 穿戴选择角色弹窗 */}
+            <Dialog open={equipOpen} onOpenChange={setEquipOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Equip {selectedEquipment?.name}</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-2 py-2">
+                        <Label>Character</Label>
+                        <Select value={equipTargetGuid} onValueChange={setEquipTargetGuid}>
+                            <SelectTrigger><SelectValue placeholder="Select character" /></SelectTrigger>
+                            <SelectContent className="max-h-60">
+                                {Object.entries(characterNameMap).map(([guid, name]) => (
+                                    <SelectItem key={guid} value={guid}>{name}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setEquipOpen(false)}>Cancel</Button>
+                        <Button disabled={!equipTargetGuid} onClick={handleConfirmEquip}>Equip</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* 自动洗练弹窗 */}
+            <Dialog open={trainOpen} onOpenChange={setTrainOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Auto Train: {selectedEquipment?.name}</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4 py-2">
+                        <div className="space-y-2">
+                            <Label>Target Stat</Label>
+                            <Select value={trainTargetType.toString()} onValueChange={(v) => setTrainTargetType(parseInt(v) as BaseParameterType)}>
+                                <SelectTrigger><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value={BaseParameterType.Muscle.toString()}>Muscle</SelectItem>
+                                    <SelectItem value={BaseParameterType.Energy.toString()}>Energy</SelectItem>
+                                    <SelectItem value={BaseParameterType.Intelligence.toString()}>Intelligence</SelectItem>
+                                    <SelectItem value={BaseParameterType.Health.toString()}>Health</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Target Percent (0.0 - 0.6)</Label>
+                            <Input
+                                type="number"
+                                step="0.05"
+                                min="0"
+                                max="0.6"
+                                value={trainTargetPercent}
+                                onChange={(e) => setTrainTargetPercent(parseFloat(e.target.value) || 0)}
+                            />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setTrainOpen(false)}>Cancel</Button>
+                        <Button disabled={toolBusy} onClick={handleRunTraining}>
+                            {toolBusy && <Loader2 className="w-4 h-4 mr-1 animate-spin" />}
+                            Start Training
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

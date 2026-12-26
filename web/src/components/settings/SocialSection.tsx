@@ -38,23 +38,6 @@ export function SocialSection({
     const { getItemName } = useItemName();
     const { t } = useTranslation();
 
-    // 自动初始化逻辑：如果奖励列表为空，自动填充推荐权重
-    React.useEffect(() => {
-        if (!localRaid.rewardItems || localRaid.rewardItems.length === 0) {
-            onUpdateLocalRaid({
-                ...localRaid,
-                rewardItems: [
-                    { itemType: ItemType.ExchangePlaceItem, itemId: 4, itemCount: 0, weight: 4.0 },
-                    { itemType: ItemType.CharacterTrainingMaterial, itemId: 2, itemCount: 0, weight: 3.0 },
-                    { itemType: ItemType.EquipmentReinforcementItem, itemId: 2, itemCount: 0, weight: 2.5 },
-                    { itemType: ItemType.CharacterTrainingMaterial, itemId: 1, itemCount: 0, weight: 2.0 },
-                    { itemType: ItemType.EquipmentReinforcementItem, itemId: 1, itemCount: 0, weight: 1.0 },
-                ],
-            });
-        }
-    }, [localRaid.rewardItems, localRaid, onUpdateLocalRaid]);
-
-
     const bountyQuestRewardItems: UserItem[] = [
         { itemType: ItemType.Gold, itemId: 1, itemCount: 0 },
         { itemType: ItemType.CurrencyFree, itemId: 1, itemCount: 0 },

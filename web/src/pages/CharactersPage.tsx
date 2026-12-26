@@ -85,7 +85,11 @@ export function CharactersPage() {
             let matchesRarity = true;
             if (selectedRarity !== 'all') {
                 const rarityValue = parseInt(selectedRarity);
-                matchesRarity = char.rarityFlags === rarityValue;
+                if (rarityValue === CharacterRarityFlags.LR) {
+                    matchesRarity = char.rarityFlags >= CharacterRarityFlags.LR;
+                } else {
+                    matchesRarity = (char.rarityFlags & rarityValue) !== 0;
+                }
             }
 
             let matchesElement = true;

@@ -233,6 +233,9 @@ export function ShopPage() {
             if (defaultItem.consumeItem1) {
                 setSelectedConsumeItem(`${defaultItem.consumeItem1.itemType}-${defaultItem.consumeItem1.itemId}`);
                 setAutoBuyConsumeCount(defaultItem.consumeItem1.itemCount);
+            } else {
+                setSelectedConsumeItem('');
+                setAutoBuyConsumeCount(0);
             }
         } else {
             setSelectedAutoBuyItem('');
@@ -359,14 +362,22 @@ export function ShopPage() {
 
 
 
-    const handleBuyTradeItem = async (tabId: number, item: TradeShopItem) => {
+    const handleBuyTradeItem = async (tabId: number, item: TradeShopItem, count?: number) => {
+        const remaining = item.limitTradeCount > 0 ? Math.max(1, item.limitTradeCount - item.tradeCount) : 1;
+        if (count === undefined && remaining > 1) {
+            const raw = window.prompt(`${getItemName(item.giveItem.itemType, item.giveItem.itemId)} (1-${remaining}):`, '1');
+            if (raw === null) return;
+            const parsed = Math.min(remaining, Math.max(1, parseInt(raw) || 1));
+            return handleBuyTradeItem(tabId, item, parsed);
+        }
+        const tradeCount = count ?? 1;
         try {
             await ortegaApi.tradeShop.buyItem({
                 tradeShopTabId: tabId,
                 tradeShopItemInfos: [{
                     tradeShopItemId: item.tradeShopItemId,
                     dedicatedItemId: item.dedicatedItemId,
-                    tradeCount: 1
+                    tradeCount
                 }],
                 tradeShopSphereId: 0,
                 tradeSphereCount: 0

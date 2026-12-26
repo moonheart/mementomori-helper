@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { battleLogApi, BattleLogSummary } from '@/api/battle-log-api';
 import { BattleSimulationResult } from '@/api/generated/battleSimulationResult';
 import { toast } from '@/hooks/use-toast';
@@ -24,6 +24,8 @@ export function useBattleLog(options: UseBattleLogOptions = {}) {
         totalPages: 0
     });
 
+    const lastFilterRef = useRef<{ battleType?: number; startDate?: string; endDate?: string }>({});
+
     /**
      * 加载战斗日志列表
      */
@@ -33,6 +35,11 @@ export function useBattleLog(options: UseBattleLogOptions = {}) {
         startDate?: string;
         endDate?: string;
     } = {}) => {
+        lastFilterRef.current = {
+            battleType: params.battleType,
+            startDate: params.startDate,
+            endDate: params.endDate
+        };
         setLoading(true);
         try {
             const response = await battleLogApi.getList({
@@ -85,8 +92,8 @@ export function useBattleLog(options: UseBattleLogOptions = {}) {
                 title: t('BATTLE_LOG_DELETE_SUCCESS_TITLE'),
                 description: t('BATTLE_LOG_DELETE_SUCCESS_DESC')
             });
-            // 刷新列表
-            await loadLogs({ page: pagination.page });
+            // 刷新列表 (保留当前筛选条件)
+            await loadLogs({ ...lastFilterRef.current, page: pagination.page });
         } catch (error) {
             console.error('Failed to delete battle log:', error);
             toast({

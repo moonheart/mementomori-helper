@@ -84,8 +84,8 @@ export function DashboardPage() {
             category: t('[BattleTypeAuto]'),
             icon: Zap,
             items: [
-                { name: t('[AutoBattleButtonQuickForward]'), current: userData?.shopCurrencyMissionProgressMap?.['HighSpeedBattle'] || 0, max: statusInfo?.vip ? (statusInfo.vip >= 1 ? 5 : 3) : 3, completed: false, link: '/missions' },
-                { name: t('[AutoBattleButtonBoss]'), current: bossInfo?.bossTodayWinCount || 0, max: 3, completed: (bossInfo?.bossTodayWinCount || 0) >= 3, link: '/missions' },
+                { name: t('[AutoBattleButtonQuickForward]'), current: userData?.shopCurrencyMissionProgressMap?.['HighSpeedBattle'] || 0, max: statusInfo?.vip ? (statusInfo.vip >= 1 ? 5 : 3) : 3, completed: false, link: '/battle' },
+                { name: t('[AutoBattleButtonBoss]'), current: bossInfo?.bossTodayWinCount || 0, max: 3, completed: (bossInfo?.bossTodayWinCount || 0) >= 3, link: '/battle' },
             ]
         },
         {
@@ -102,8 +102,8 @@ export function DashboardPage() {
             category: t('DASHBOARD_CATEGORY_TOWER'),
             icon: MapPin,
             items: [
-                { name: t('[TowerTypeInfinite]'), current: towerInfos.find(t => t.towerType === TowerType.Infinite)?.todayBattleCount || 0, max: 3, completed: (towerInfos.find(t => t.towerType === TowerType.Infinite)?.todayBattleCount || 0) >= 3, link: '/dungeon' },
-                { name: t('[LockEquipmentDeckTypeElementTowerBlue]'), current: towerInfos.filter(t => t.towerType !== TowerType.Infinite).reduce((acc, curr) => acc + curr.todayBattleCount, 0), max: 3, completed: (towerInfos.filter(t => t.towerType !== TowerType.Infinite).reduce((acc, curr) => acc + curr.todayBattleCount, 0)) >= 3, link: '/dungeon' },
+                { name: t('[TowerTypeInfinite]'), current: towerInfos.find(t => t.towerType === TowerType.Infinite)?.todayBattleCount || 0, max: 3, completed: (towerInfos.find(t => t.towerType === TowerType.Infinite)?.todayBattleCount || 0) >= 3, link: '/tower' },
+                { name: t('[LockEquipmentDeckTypeElementTowerBlue]'), current: towerInfos.filter(t => t.towerType !== TowerType.Infinite).reduce((acc, curr) => acc + curr.todayBattleCount, 0), max: 3, completed: (towerInfos.filter(t => t.towerType !== TowerType.Infinite).reduce((acc, curr) => acc + curr.todayBattleCount, 0)) >= 3, link: '/tower' },
             ]
         },
         {
@@ -130,9 +130,9 @@ export function DashboardPage() {
             category: t('[TutorialDescriptionBanner38Text4]'),
             icon: Gift,
             items: [
-                { name: t('DASHBOARD_ITEM_RE_SIGN'), current: 0, max: statusInfo?.vip || 0, completed: false, link: '/missions' },
-                { name: t('[CommonHeaderBountyQuestLabel]'), current: 0, max: 5, completed: false, link: '/missions' },
-                { name: t('DASHBOARD_ITEM_FRIEND_BATTLE'), current: userData?.todayChallengeFriendBattleCount || 0, max: statusInfo?.vip ? (statusInfo.vip >= 12 ? 500 : statusInfo.vip >= 10 ? 200 : statusInfo.vip >= 8 ? 100 : 50) : 50, completed: (userData?.todayChallengeFriendBattleCount || 0) >= (statusInfo?.vip ? (statusInfo.vip >= 12 ? 500 : statusInfo.vip >= 10 ? 200 : statusInfo.vip >= 8 ? 100 : 50) : 50), link: '/missions' },
+                { name: t('DASHBOARD_ITEM_RE_SIGN'), current: 0, max: Math.max(1, statusInfo?.vip || 0), completed: false, link: '/dashboard' },
+                { name: t('[CommonHeaderBountyQuestLabel]'), current: 0, max: 5, completed: false, link: '/fountain' },
+                { name: t('DASHBOARD_ITEM_FRIEND_BATTLE'), current: userData?.todayChallengeFriendBattleCount || 0, max: statusInfo?.vip ? (statusInfo.vip >= 12 ? 500 : statusInfo.vip >= 10 ? 200 : statusInfo.vip >= 8 ? 100 : 50) : 50, completed: (userData?.todayChallengeFriendBattleCount || 0) >= (statusInfo?.vip ? (statusInfo.vip >= 12 ? 500 : statusInfo.vip >= 10 ? 200 : statusInfo.vip >= 8 ? 100 : 50) : 50), link: '/friends' },
             ]
         }
     ];

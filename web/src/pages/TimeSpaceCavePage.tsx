@@ -23,6 +23,9 @@ import {
     Moon
 } from 'lucide-react';
 import { ortegaApi } from '@/api/ortega-client';
+import { jobsApi } from '@/api/jobs-service';
+import { toast } from '@/hooks/use-toast';
+import { reportApiError } from '@/lib/api-error-reporter';
 import { useMasterStore } from '@/store/masterStore';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useAccountStore } from '@/store/accountStore';
@@ -104,6 +107,22 @@ export function TimeSpaceCavePage() {
             setError(t('CAVE_LOAD_FAILED'));
         } finally {
             setLoading(false);
+        }
+    };
+
+    const [autoRunning, setAutoRunning] = useState(false);
+
+    const handleAutoDungeonBattle = async () => {
+        if (!currentAccountId || autoRunning) return;
+        setAutoRunning(true);
+        try {
+            await jobsApi.runAction(currentAccountId, 'DungeonBattle');
+            toast({ title: '自动时空洞窟执行完成' });
+            await loadData();
+        } catch (err) {
+            reportApiError(err, { title: '自动时空洞窟执行失败' });
+        } finally {
+            setAutoRunning(false);
         }
     };
 
@@ -579,11 +598,24 @@ export function TimeSpaceCavePage() {
             {/* 当前进度概览 */}
             {progressData && (
                 <Card>
-                    <CardHeader>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0">
                         <CardTitle className="flex items-center gap-2">
                             <Trophy className="w-5 h-5" />
                             {t('CAVE_EXPLORE_PROGRESS')}
                         </CardTitle>
+                        <Button
+                            size="sm"
+                            variant="default"
+                            disabled={autoRunning}
+                            onClick={handleAutoDungeonBattle}
+                        >
+                            {autoRunning ? (
+                                <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                            ) : (
+                                <Zap className="w-4 h-4 mr-1" />
+                            )}
+                            {autoRunning ? '执行中...' : '自动洞窟'}
+                        </Button>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         {/* 层数进度 */}

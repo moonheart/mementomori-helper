@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Swords, Loader2, Trophy, Zap, TrendingUp, BookOpen, Crown, Star } from 'lucide-react';
 import { ortegaApi } from '@/api/ortega-client';
 import { useMasterTable } from '@/hooks/useMasterData';
+import { useItemName } from '@/hooks/useItemName';
 import { useTranslation } from '@/hooks/useTranslation';
 import { toast } from '@/hooks/use-toast';
 import { reportApiError } from '@/lib/api-error-reporter';
@@ -21,6 +22,7 @@ import { LegendLeagueRankingPlayerInfo } from '@/api/generated/legendLeagueRanki
 
 export function PVPPage() {
     const { t } = useTranslation();
+    const { getItemName } = useItemName();
     const [loading, setLoading] = useState(true);
     const [activeMainTab, setActiveMainTab] = useState('ancient');
 
@@ -48,24 +50,33 @@ export function PVPPage() {
     const fetchPvpData = async (silent = false) => {
         try {
             if (!silent) setLoading(true);
-            const [pvpRes, legendRes] = await Promise.all([
+            const [pvpRes, legendRes] = await Promise.allSettled([
                 ortegaApi.battle.getPvpInfo({ isRankingTab: false }),
                 ortegaApi.battle.getLegendLeagueInfo({ isRankingTab: false })
             ]);
 
-            setPvpInfo({
-                currentRank: pvpRes.currentRank,
-                matchingRivalList: pvpRes.matchingRivalList || [],
-                topRankerList: pvpRes.topRankerList || []
-            });
+            if (pvpRes.status === 'fulfilled') {
+                setPvpInfo({
+                    currentRank: pvpRes.value.currentRank,
+                    matchingRivalList: pvpRes.value.matchingRivalList || [],
+                    topRankerList: pvpRes.value.topRankerList || []
+                });
+            }
 
+            if (legendRes.status === 'fulfilled') {
+                setLegendInfo({
+                    currentPoint: legendRes.value.currentPoint,
+                    currentRanking: legendRes.value.currentRanking,
+                    matchingRivalList: legendRes.value.matchingRivalList || [],
+                    topRankerList: legendRes.value.topRankerList || []
+                });
+            }
 
-            setLegendInfo({
-                currentPoint: legendRes.currentPoint,
-                currentRanking: legendRes.currentRanking,
-                matchingRivalList: legendRes.matchingRivalList || [],
-                topRankerList: legendRes.topRankerList || []
-            });
+            if (pvpRes.status === 'rejected' && legendRes.status === 'rejected') {
+                reportApiError(pvpRes.reason, { title: t('PVP_LOAD_FAILED') });
+            } else if (pvpRes.status === 'rejected') {
+                reportApiError(pvpRes.reason, { title: t('PVP_LOAD_FAILED') });
+            }
         } catch (error) {
             // 错误文案由 axios 拦截器统一提示, 这里只记录
             console.error('Failed to fetch PVP data:', error);
@@ -261,7 +272,7 @@ export function PVPPage() {
                                                 <span className="font-medium">{t('PVP_RANK', [tier.upperLimitRanking === tier.lowerLimitRanking ? tier.upperLimitRanking : `${tier.upperLimitRanking} - ${tier.lowerLimitRanking}`])}</span>
                                                 <div className="flex gap-2">
                                                     {tier.rewardList?.map((item, i) => (
-                                                        <span key={i} className="text-sm text-muted-foreground">{t(`[ItemName_${item.itemId}]`)} x{item.itemCount}{i < (tier.rewardList?.length || 0) - 1 ? ' • ' : ''}</span>
+                                                        <span key={i} className="text-sm text-muted-foreground">{getItemName(item.itemType, item.itemId)} x{item.itemCount}{i < (tier.rewardList?.length || 0) - 1 ? ' • ' : ''}</span>
                                                     ))}
                                                 </div>
                                             </div>
@@ -374,7 +385,7 @@ export function PVPPage() {
                                                 <span className="font-medium">{t('PVP_RANK', [tier.upperLimitRanking === tier.lowerLimitRanking ? tier.upperLimitRanking : `${tier.upperLimitRanking} - ${tier.lowerLimitRanking}`])}</span>
                                                 <div className="flex gap-2">
                                                     {tier.rewardList?.map((item, i) => (
-                                                        <span key={i} className="text-sm text-muted-foreground">{t(`[ItemName_${item.itemId}]`)} x{item.itemCount}{i < (tier.rewardList?.length || 0) - 1 ? ' • ' : ''}</span>
+                                                        <span key={i} className="text-sm text-muted-foreground">{getItemName(item.itemType, item.itemId)} x{item.itemCount}{i < (tier.rewardList?.length || 0) - 1 ? ' • ' : ''}</span>
                                                     ))}
                                                 </div>
                                             </div>

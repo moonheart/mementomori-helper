@@ -181,10 +181,13 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                                 {t('HEADER_ACCOUNT_MANAGEMENT')}
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => navigate('/settings')}>
-                                {t('[GvgPartySyncDeckButtonLabel]')}
+                                {t('HEADER_SETTINGS')}
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem className="text-destructive">
+                            <DropdownMenuItem
+                                className="text-destructive"
+                                onClick={() => navigate('/accounts')}
+                            >
                                 {t('HEADER_LOG_OUT')}
                             </DropdownMenuItem>
                         </DropdownMenuContent>

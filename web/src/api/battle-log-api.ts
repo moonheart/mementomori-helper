@@ -63,4 +63,12 @@ export const battleLogApi = {
     delete: async (battleToken: string): Promise<void> => {
         await apiClient.delete(`/api/battle-logs/${battleToken}`);
     },
+
+    /**
+     * 按天数批量清理旧战斗日志 (days=0 清空全部)
+     */
+    cleanup: async (days: number): Promise<{ deleted: number }> => {
+        const response = await apiClient.delete<{ deleted: number }>(`/api/battle-logs/cleanup?days=${days}`);
+        return response.data;
+    },
 };

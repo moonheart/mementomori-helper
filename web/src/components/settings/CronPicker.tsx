@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -15,10 +16,19 @@ const hhmm = (h: number, m: number) => `${String(h).padStart(2, '0')}:${String(m
 export function CronPicker({ value, onChange, defaultValue }: { value: string; onChange: (cron: string) => void; defaultValue?: string }) {
     const { t } = useTranslation();
     const parsed = parseCron(value);
-    const set = (patch: Partial<Parsed>) => onChange(buildCron({ ...parsed, ...patch }));
+    const [forceCustom, setForceCustom] = useState(false);
+    const effectiveMode: Mode = forceCustom ? 'custom' : parsed.mode;
+    const set = (patch: Partial<Parsed>) => {
+        setForceCustom(false);
+        onChange(buildCron({ ...parsed, ...patch }));
+    };
 
     const setMode = (mode: Mode) => {
-        if (mode === 'custom') return onChange(value);
+        if (mode === 'custom') {
+            setForceCustom(true);
+            return;
+        }
+        setForceCustom(false);
         // 从每小时/自定义切到每天/每周时给个合理的默认时间 (04:xx, 刷新后)
         const hours = parsed.mode === 'hourly' || parsed.mode === 'custom' ? [4] : parsed.hours;
         onChange(buildCron({ ...parsed, mode, hours: mode === 'weekly' ? hours.slice(0, 1) : hours }));
@@ -34,7 +44,7 @@ export function CronPicker({ value, onChange, defaultValue }: { value: string; o
 
     return (
         <div className="flex flex-wrap items-center gap-2">
-            <Select value={parsed.mode} onValueChange={(v) => setMode(v as Mode)}>
+            <Select value={effectiveMode} onValueChange={(v) => setMode(v as Mode)}>
                 <SelectTrigger className="h-9 w-36"><SelectValue /></SelectTrigger>
                 <SelectContent>
                     <SelectItem value="hourly">{t('CRON_HOURLY')}</SelectItem>
@@ -44,7 +54,7 @@ export function CronPicker({ value, onChange, defaultValue }: { value: string; o
                 </SelectContent>
             </Select>
 
-            {parsed.mode === 'hourly' && (
+            {effectiveMode === 'hourly' && (
                 <label className="flex items-center gap-2 text-sm text-muted-foreground">
                     {t('CRON_AT_MINUTE')}
                     <Input type="number" min={0} max={59} value={parsed.minute} className="h-9 w-20"
@@ -52,7 +62,7 @@ export function CronPicker({ value, onChange, defaultValue }: { value: string; o
                 </label>
             )}
 
-            {parsed.mode === 'daily' && (
+            {effectiveMode === 'daily' && (
                 <>
                     {parsed.hours.map((h, i) => (
                         <span key={i} className="flex items-center">
@@ -72,7 +82,7 @@ export function CronPicker({ value, onChange, defaultValue }: { value: string; o
                 </>
             )}
 
-            {parsed.mode === 'weekly' && (
+            {effectiveMode === 'weekly' && (
                 <>
                     <Select value={parsed.day} onValueChange={(day) => set({ day })}>
                         <SelectTrigger className="h-9 w-32"><SelectValue /></SelectTrigger>
@@ -84,7 +94,7 @@ export function CronPicker({ value, onChange, defaultValue }: { value: string; o
                 </>
             )}
 
-            {parsed.mode === 'custom' && (
+            {effectiveMode === 'custom' && (
                 <Input value={value} onChange={(e) => onChange(e.target.value)} className="h-9 w-56 font-mono text-sm" placeholder="0 30 4 ? * *" aria-label={t('CRON_CUSTOM')} />
             )}
 

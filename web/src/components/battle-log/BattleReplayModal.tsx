@@ -13,7 +13,9 @@ import {
     ChevronRight,
     SkipBack,
     SkipForward,
-    Swords
+    Swords,
+    Play,
+    Pause
 } from 'lucide-react';
 import { useCallback, useEffect } from 'react';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -61,12 +63,15 @@ export function BattleReplayModal({
         currentEvent,
         activeDamageEvents,
         snapshots,
+        replayState,
         reset,
         goTo,
         next,
         prev,
         nextTurn,
-        prevTurn
+        prevTurn,
+        play,
+        pause
     } = useBattleReplay(battleData);
 
     // 关闭时重置
@@ -186,6 +191,17 @@ export function BattleReplayModal({
                                 <ChevronRight className="w-4 h-4" />
                             </Button>
                         </div>
+
+                        {/* 自动播放 / 暂停按钮 */}
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            onClick={() => (replayState === 'playing' ? pause() : play())}
+                            disabled={totalEvents <= 1}
+                            title={replayState === 'playing' ? 'Pause' : 'Play'}
+                        >
+                            {replayState === 'playing' ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                        </Button>
 
                         {/* 重置按钮 */}
                         <Button

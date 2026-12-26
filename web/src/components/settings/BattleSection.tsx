@@ -8,11 +8,15 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Plus, X, Swords, Mountain } from 'lucide-react';
 import { useItemName } from '@/hooks/useItemName';
+import { useMasterTable } from '@/hooks/useMasterData';
 import { ItemType } from '@/api/generated/itemType';
 import { PvpOption } from '@/api/generated/pvpOption';
 import { DungeonBattleConfig } from '@/api/generated/dungeonBattleConfig';
 import { TargetSelectStrategy } from '@/api/generated/targetSelectStrategy';
 import { CharacterFilterStrategy } from '@/api/generated/characterFilterStrategy';
+import { BattleParameterType } from '@/api/generated/battleParameterType';
+import { CharacterMB } from '@/api/generated/characterMB';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useTranslation } from '@/hooks/useTranslation';
 
 interface BattleSectionProps {
@@ -32,6 +36,11 @@ export function BattleSection({
 }: BattleSectionProps) {
    const { getItemName } = useItemName();
    const { t } = useTranslation();
+   const { data: characterTable } = useMasterTable<CharacterMB>('CharacterTable');
+   const [filterDialogTarget, setFilterDialogTarget] = React.useState<'battleLeague' | 'legendLeague' | null>(null);
+   const [selectedCharId, setSelectedCharId] = React.useState<string>('');
+   const [selectedFilterStrategy, setSelectedFilterStrategy] = React.useState<CharacterFilterStrategy>(CharacterFilterStrategy.Character);
+   const [selectedParamType, setSelectedParamType] = React.useState<BattleParameterType>(BattleParameterType.Speed);
 
    const getStrategyText = (strategy: TargetSelectStrategy) => {
        switch (strategy) {
@@ -63,8 +72,10 @@ export function BattleSection({
         };
 
         const addFilter = () => {
-            const newFilters = [...config.characterFilters, { characterId: 0, filterStrategy: CharacterFilterStrategy.Character }];
-            onUpdatePvp(type, { ...config, characterFilters: newFilters });
+            setFilterDialogTarget(type);
+            setSelectedCharId('');
+            setSelectedFilterStrategy(CharacterFilterStrategy.Character);
+            setSelectedParamType(BattleParameterType.Speed);
         };
 
         return (
@@ -97,8 +108,9 @@ export function BattleSection({
                     <div className="space-y-2">
                         <Label>{t('SETTINGS_BATTLE_EXCLUDE_PLAYER_IDS')}</Label>
                         <Input
-                            value={(config.excludePlayerIds || []).join(', ')}
-                            onChange={(e) => handleExcludeIdsChange(e.target.value)}
+                            defaultValue={(config.excludePlayerIds || []).join(', ')}
+                            key={`${type}-${(config.excludePlayerIds || []).join(',')}`}
+                            onBlur={(e) => handleExcludeIdsChange(e.target.value)}
                             placeholder={t('SETTINGS_BATTLE_EXCLUDE_PLACEHOLDER')}
                         />
                     </div>
@@ -114,7 +126,11 @@ export function BattleSection({
                         <div className="flex flex-wrap gap-2 pt-1">
                             {(config.characterFilters || []).map((filter, idx) => (
                                 <Badge key={idx} variant="secondary" className="flex items-center space-x-1 py-1.5 px-3">
-                                    <span>{getItemName(ItemType.Character, filter.characterId)}</span>
+                                    <span>
+                                        {getItemName(ItemType.Character, filter.characterId)}
+                                        {filter.filterStrategy === CharacterFilterStrategy.PropertyMoreThanSelf &&
+                                            ` (${BattleParameterType[filter.battleParameterType] ?? 'Param'} > self)`}
+                                    </span>
                                     <X
                                         className="ml-2 h-3 w-3 cursor-pointer hover:text-destructive"
                                         onClick={() => removeFilter(idx)}
@@ -204,7 +220,7 @@ export function BattleSection({
                                 size="sm"
                                 className="w-full"
                                 onClick={() => {
-                                    const next = [...(dungeonBattle.shopTargetItems || []), { itemId: 1, itemType: 34, minDiscountPercent: 0, itemCount: 1 }];
+                                    const next = [...(dungeonBattle.shopTargetItems || []), { itemId: 1, itemType: ItemType.EquipmentRarityCrystal, minDiscountPercent: 0, itemCount: 1 }];
                                     onUpdateDungeon({ ...dungeonBattle, shopTargetItems: next });
                                 }}
                             >
@@ -215,6 +231,75 @@ export function BattleSection({
                     </div>
                 </CardContent>
             </Card>
+
+            <Dialog open={filterDialogTarget !== null} onOpenChange={(open) => !open && setFilterDialogTarget(null)}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>{t('SETTINGS_BATTLE_ADD_CHARACTER')}</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4 py-2">
+                        <div className="space-y-2">
+                            <Label>Character</Label>
+                            <Select value={selectedCharId} onValueChange={setSelectedCharId}>
+                                <SelectTrigger><SelectValue placeholder="Select character" /></SelectTrigger>
+                                <SelectContent className="max-h-60">
+                                    {(characterTable || []).map((c) => (
+                                        <SelectItem key={c.id} value={c.id.toString()}>
+                                            {getItemName(ItemType.Character, c.id)}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Strategy</Label>
+                            <Select value={selectedFilterStrategy.toString()} onValueChange={(v) => setSelectedFilterStrategy(parseInt(v) as CharacterFilterStrategy)}>
+                                <SelectTrigger><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value={CharacterFilterStrategy.Character.toString()}>Exclude if present</SelectItem>
+                                    <SelectItem value={CharacterFilterStrategy.PropertyMoreThanSelf.toString()}>Exclude if stat &gt; self</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        {selectedFilterStrategy === CharacterFilterStrategy.PropertyMoreThanSelf && (
+                            <div className="space-y-2">
+                                <Label>Parameter</Label>
+                                <Select value={selectedParamType.toString()} onValueChange={(v) => setSelectedParamType(parseInt(v) as BattleParameterType)}>
+                                    <SelectTrigger><SelectValue /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value={BattleParameterType.Speed.toString()}>Speed</SelectItem>
+                                        <SelectItem value={BattleParameterType.AttackPower.toString()}>AttackPower</SelectItem>
+                                        <SelectItem value={BattleParameterType.Hp.toString()}>HP</SelectItem>
+                                        <SelectItem value={BattleParameterType.Defense.toString()}>Defense</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        )}
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setFilterDialogTarget(null)}>Cancel</Button>
+                        <Button
+                            disabled={!selectedCharId}
+                            onClick={() => {
+                                if (!filterDialogTarget || !selectedCharId) return;
+                                const cfg = filterDialogTarget === 'battleLeague' ? battleLeague : legendLeague;
+                                const next = [
+                                    ...(cfg.characterFilters || []),
+                                    {
+                                        characterId: parseInt(selectedCharId),
+                                        filterStrategy: selectedFilterStrategy,
+                                        battleParameterType: selectedParamType,
+                                    },
+                                ];
+                                onUpdatePvp(filterDialogTarget, { ...cfg, characterFilters: next });
+                                setFilterDialogTarget(null);
+                            }}
+                        >
+                            Add
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

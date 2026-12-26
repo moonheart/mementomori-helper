@@ -90,10 +90,10 @@ export function ResourceSection({
                     buyItem: { itemType: ItemType.EquipmentRarityCrystal, itemId: 1, itemCount: 5 },
                     shopTabId: 1,
                     minDiscountPercent: 20,
-                    consumeItem: { itemType: ItemType.CurrencyFree, itemId: 1, itemCount: 0 },
+                    consumeItem: null as any,
                 },
                 {
-                    buyItem: { itemType: ItemType.None, itemId: 0, itemCount: 0 },
+                    buyItem: null as any,
                     shopTabId: 1,
                     minDiscountPercent: 0,
                     consumeItem: { itemType: ItemType.Gold, itemId: 1, itemCount: 0 },
@@ -226,17 +226,32 @@ export function ResourceSection({
                                         </Button>
                                     </div>
                                 ))}
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => {
-                                        const next = [...(gacha.autoGachaConsumeUserItems || []), { itemType: ItemType.FriendPoint, itemId: 1, itemCount: 0 }];
-                                        onUpdateGacha({ ...gacha, autoGachaConsumeUserItems: next });
-                                    }}
-                                >
-                                    <Plus className="mr-2 h-4 w-4" />
-                                    {t('RESOURCE_ADD_CONSUME_ITEM')}
-                                </Button>
+                                <div className="flex flex-wrap gap-2">
+                                    {[
+                                        { itemType: ItemType.FriendPoint, itemId: 1, itemCount: 0 },
+                                        { itemType: ItemType.Gold, itemId: 1, itemCount: 0 },
+                                        ...[1, 2, 3, 4, 5, 6, 7].map((id) => ({ itemType: ItemType.GachaTicket, itemId: id, itemCount: 0 })),
+                                    ].map((candidate) => {
+                                        const exists = (gacha.autoGachaConsumeUserItems || []).some(
+                                            (i) => i.itemType === candidate.itemType && i.itemId === candidate.itemId
+                                        );
+                                        if (exists) return null;
+                                        return (
+                                            <Button
+                                                key={`${candidate.itemType}-${candidate.itemId}`}
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => {
+                                                    const next = [...(gacha.autoGachaConsumeUserItems || []), candidate];
+                                                    onUpdateGacha({ ...gacha, autoGachaConsumeUserItems: next });
+                                                }}
+                                            >
+                                                <Plus className="mr-1 h-3.5 w-3.5" />
+                                                {getItemName(candidate.itemType, candidate.itemId)}
+                                            </Button>
+                                        );
+                                    })}
+                                </div>
                             </div>
                         </div>
                     </CardContent>

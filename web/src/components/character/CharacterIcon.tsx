@@ -57,13 +57,13 @@ export function CharacterIcon({ userCharacterInfo, size = 128, userSyncData }: C
         if (!levelLinkMember) {
             return { level: userCharacterInfo.level, isLevelLink: false };
         }
-        const rarity = characterMasterFromStore?.rarityFlags ?? userCharacterInfo.rarityFlags;
+        const rarity = userCharacterInfo.rarityFlags;
         const level = getLevelLinkLevel(userSyncData, rarity);
         return { level, isLevelLink: true };
-    }, [userSyncData, userCharacterInfo.guid, userCharacterInfo.level, userCharacterInfo.rarityFlags, characterMasterFromStore]);
+    }, [userSyncData, userCharacterInfo.guid, userCharacterInfo.level, userCharacterInfo.rarityFlags]);
 
     const rarityStarCount = AssetManager.character.getRarityStarCount(userCharacterInfo.rarityFlags);
-    const rarityStarIcon = AssetManager.character.getRarityStarIconUrl(characterMasterFromStore?.rarityFlags);
+    const rarityStarIcon = AssetManager.character.getRarityStarIconUrl(userCharacterInfo.rarityFlags);
 
     return (
         <div className={styles.wrapper} style={{ width: size, height: size }}>

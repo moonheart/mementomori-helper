@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useBattleLog } from '@/hooks/useBattleLog';
+import { battleLogApi } from '@/api/battle-log-api';
 import { BattleLogModal } from '@/components/battle-log';
 import { BattleType } from '@/api/generated/battleType';
 import { BattleSimulationResult } from '@/api/generated/battleSimulationResult';
@@ -149,7 +150,18 @@ export function BattleLogPage() {
                             >
                                 {t('[CommonAllLabel]')}
                             </Button>
-                            {[BattleType.Boss, BattleType.BattleLeague, BattleType.LegendLeague, BattleType.TowerBattle].map(type => (
+                            {[
+                                BattleType.Boss,
+                                BattleType.BattleLeague,
+                                BattleType.LegendLeague,
+                                BattleType.TowerBattle,
+                                BattleType.DungeonBattle,
+                                BattleType.GuildRaid,
+                                BattleType.GuildTower,
+                                BattleType.GuildBattle,
+                                BattleType.LocalRaid,
+                                BattleType.FriendBattle,
+                            ].map(type => (
                                 <Button
                                     key={type}
                                     variant={selectedType === type ? 'default' : 'outline'}
@@ -177,6 +189,29 @@ export function BattleLogPage() {
                                 <Upload className="w-4 h-4 mr-1" />
                                 {t('BATTLE_LOG_IMPORT')}
                             </Button>
+                            {[1, 7, 30, 0].map(days => (
+                                <Button
+                                    key={days}
+                                    variant="ghost"
+                                    size="sm"
+                                    className="text-destructive hover:text-destructive"
+                                    onClick={async () => {
+                                        const label = days === 0 ? 'all logs' : `logs older than ${days}d`;
+                                        if (!window.confirm(`Delete ${label}?`)) return;
+                                        try {
+                                            const res = await battleLogApi.cleanup(days);
+                                            toast({ title: `Deleted ${res.deleted} logs` });
+                                            loadLogs({ battleType: selectedType ?? undefined, page: 1 });
+                                        } catch (err) {
+                                            console.error('Cleanup failed:', err);
+                                            toast({ title: 'Cleanup failed', variant: 'destructive' });
+                                        }
+                                    }}
+                                >
+                                    <Trash2 className="w-3.5 h-3.5 mr-1" />
+                                    {days === 0 ? 'Clear' : `>${days}d`}
+                                </Button>
+                            ))}
                         </div>
                     </div>
                 </CardContent>
