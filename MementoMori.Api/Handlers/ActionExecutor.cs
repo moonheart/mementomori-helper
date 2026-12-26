@@ -72,12 +72,16 @@ public partial class ActionExecutor
                 catch (NetworkManager.ApiErrorException ex)
                     when (ex.ErrorCode == ErrorCode.CommonNoSession && !relogged && !retriedAfterRelogin)
                 {
-                    _logger.LogWarning("Action {ActionName} hit CommonNoSession for user {UserId}, attempting relogin and retry", handler.ActionName, userId);
+                    // 仅重新登录恢复会话（以便后续动作继续执行），不自动重跑非幂等动作以免重复扣钻/重复购买
+                    _logger.LogWarning("Action {ActionName} hit CommonNoSession for user {UserId}, relogging without blindly re-running action", handler.ActionName, userId);
                     if (await ReloginAsync(context))
                     {
                         relogged = true;
-                        retriedAfterRelogin = true;
-                        continue;
+                        if (handler is DailyLoginBonusHandler or VipDailyGiftHandler or MonthlyBoostHandler or MissionRewardHandler or PresentReceiveHandler or AutoBattleRewardHandler)
+                        {
+                            retriedAfterRelogin = true;
+                            continue;
+                        }
                     }
 
                     await _jobLogger.LogAsync(userId, Text.T("JobActionFailed", handler.ActionName, ex.Message), "Error");

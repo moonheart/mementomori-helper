@@ -195,7 +195,11 @@ export function EquipmentPage() {
         setSetFilter('all');
     };
 
-    const [selectedEquipment, setSelectedEquipment] = useState<UIEquipment | null>(null);
+    const [selectedEquipmentGuid, setSelectedEquipmentGuid] = useState<string | null>(null);
+    const selectedEquipment = useMemo(
+        () => (selectedEquipmentGuid ? allEquipments.find(e => e.guid === selectedEquipmentGuid) ?? null : null),
+        [allEquipments, selectedEquipmentGuid]
+    );
     const [detailOpen, setDetailOpen] = useState(false);
     const [equipOpen, setEquipOpen] = useState(false);
     const [equipTargetGuid, setEquipTargetGuid] = useState('');
@@ -212,7 +216,7 @@ export function EquipmentPage() {
 
     // 装备操作处理
     const handleViewDetails = (equipment: UIEquipment) => {
-        setSelectedEquipment(equipment);
+        setSelectedEquipmentGuid(equipment.guid);
         setDetailOpen(true);
     };
 
@@ -227,7 +231,7 @@ export function EquipmentPage() {
     };
 
     const handleEquip = (equipment: UIEquipment) => {
-        setSelectedEquipment(equipment);
+        setSelectedEquipmentGuid(equipment.guid);
         setEquipTargetGuid('');
         setEquipOpen(true);
     };
@@ -274,7 +278,7 @@ export function EquipmentPage() {
         if (!window.confirm('Bulk smelt S/A/B/C gear and run Matchless inheritance?')) return;
         setToolBusy(true);
         try {
-            const res = await apiClient.post(`/api/tools/${currentAccountId}/matchless-smelt-inherit`);
+            const res = await apiClient.post(`/api/tools/${currentAccountId}/matchless-smelt-inherit`, undefined, { timeout: 0 });
             toast({ title: `Smelted ${res.data.smeltRounds} rounds, inherited ${res.data.inheritedCount}` });
             await refreshEquipments();
         } catch (err) {
@@ -292,7 +296,7 @@ export function EquipmentPage() {
                 equipmentGuid: selectedEquipment.guid,
                 targetType: trainTargetType,
                 targetPercent: trainTargetPercent
-            });
+            }, { timeout: 0 });
             toast({ title: `Training done (${res.data.iterations} rolls, ${(res.data.ratio * 100).toFixed(1)}%)` });
             setTrainOpen(false);
             await refreshEquipments();

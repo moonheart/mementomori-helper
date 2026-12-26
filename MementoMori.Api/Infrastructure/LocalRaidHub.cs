@@ -12,7 +12,7 @@ namespace MementoMori.Api.Infrastructure;
 public class LocalRaidHub : Hub
 {
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<long, int> UserConnectionCounts = new();
-    private static readonly SemaphoreSlim ConnectionLock = new(1, 1);
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<long, SemaphoreSlim> UserLocks = new();
 
     private readonly LocalRaidSessionManager _sessionManager;
     private readonly ILogger<LocalRaidHub> _logger;
@@ -43,26 +43,18 @@ public class LocalRaidHub : Hub
         var userId = GetUserId();
         if (userId.HasValue)
         {
-            int count;
-            await ConnectionLock.WaitAsync();
+            var userLock = UserLocks.GetOrAdd(userId.Value, _ => new SemaphoreSlim(1, 1));
+            await userLock.WaitAsync();
             try
             {
-                count = UserConnectionCounts.AddOrUpdate(userId.Value, 1, (_, c) => c + 1);
-            }
-            finally
-            {
-                ConnectionLock.Release();
-            }
+                var count = UserConnectionCounts.AddOrUpdate(userId.Value, 1, (_, c) => c + 1);
+                _logger.LogInformation("LocalRaidHub: User {UserId} connected, ConnectionId: {ConnectionId} (active tabs: {Count})",
+                    userId, Context.ConnectionId, count);
 
-            _logger.LogInformation("LocalRaidHub: User {UserId} connected, ConnectionId: {ConnectionId} (active tabs: {Count})",
-                userId, Context.ConnectionId, count);
-
-            try
-            {
                 // 将用户加入其个人组，便于定向推送
                 await Groups.AddToGroupAsync(Context.ConnectionId, userId.Value.ToString());
 
-                // 自动创建 MagicOnion 会话
+                // 自动创建 MagicOnion 会话（与断开清理按 userId 串行，避免孤儿会话）
                 var session = await _sessionManager.GetOrCreateSessionAsync(userId.Value);
                 _logger.LogInformation("LocalRaidHub: Session created for user {UserId}, IsConnected: {IsConnected}",
                     userId, session.IsConnected);
@@ -70,6 +62,10 @@ public class LocalRaidHub : Hub
             catch (Exception ex)
             {
                 _logger.LogError(ex, "LocalRaidHub: Failed to initialize connection/session for user {UserId}", userId);
+            }
+            finally
+            {
+                userLock.Release();
             }
         }
         await base.OnConnectedAsync();
@@ -80,7 +76,8 @@ public class LocalRaidHub : Hub
         var userId = GetUserId();
         if (userId.HasValue)
         {
-            await ConnectionLock.WaitAsync();
+            var userLock = UserLocks.GetOrAdd(userId.Value, _ => new SemaphoreSlim(1, 1));
+            await userLock.WaitAsync();
             try
             {
                 var remaining = UserConnectionCounts.AddOrUpdate(userId.Value, 0, (_, c) => Math.Max(0, c - 1));
@@ -95,7 +92,7 @@ public class LocalRaidHub : Hub
             }
             finally
             {
-                ConnectionLock.Release();
+                userLock.Release();
             }
         }
         await base.OnDisconnectedAsync(exception);

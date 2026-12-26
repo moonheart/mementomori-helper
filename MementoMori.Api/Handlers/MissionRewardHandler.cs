@@ -57,29 +57,23 @@ public partial class MissionRewardHandler : IGameActionHandler
         {
             if (group.UserMissionDtoInfoDict == null) continue;
 
-            if (groupType == MissionGroupType.Panel &&
-                group.UserMissionDtoInfoDict.TryGetValue(MissionType.PanelSheet1, out var info1))
+            if (groupType == MissionGroupType.Panel)
             {
-                await ClaimSheetIfAnyAsync(userId, nm, groupType, info1);
-
-                var unfinished1 = info1
-                    .SelectMany(d => d.MissionStatusHistory ?? new())
-                    .Where(d => d.Key is MissionStatusType.Locked or MissionStatusType.Progress)
-                    .SelectMany(d => d.Value)
-                    .Any();
-                if (!unfinished1 && group.UserMissionDtoInfoDict.TryGetValue(MissionType.PanelSheet2, out var info2))
+                // 按 Sheet1 -> Sheet2 -> Sheet3 顺序处理（即使前一张已完成被服务端省略，也不会回退到合并提交）
+                var panelSheets = new[] { MissionType.PanelSheet1, MissionType.PanelSheet2, MissionType.PanelSheet3 };
+                foreach (var sheetType in panelSheets)
                 {
-                    await ClaimSheetIfAnyAsync(userId, nm, groupType, info2);
+                    if (!group.UserMissionDtoInfoDict.TryGetValue(sheetType, out var sheetMissions))
+                        continue;
 
-                    var unfinished2 = info2
+                    await ClaimSheetIfAnyAsync(userId, nm, groupType, sheetMissions);
+
+                    var unfinished = sheetMissions
                         .SelectMany(d => d.MissionStatusHistory ?? new())
                         .Where(d => d.Key is MissionStatusType.Locked or MissionStatusType.Progress)
                         .SelectMany(d => d.Value)
                         .Any();
-                    if (!unfinished2 && group.UserMissionDtoInfoDict.TryGetValue(MissionType.PanelSheet3, out var info3))
-                    {
-                        await ClaimSheetIfAnyAsync(userId, nm, groupType, info3);
-                    }
+                    if (unfinished) break;
                 }
             }
             else

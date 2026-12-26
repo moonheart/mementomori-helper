@@ -72,10 +72,11 @@ export function PVPPage() {
                 });
             }
 
-            if (pvpRes.status === 'rejected' && legendRes.status === 'rejected') {
+            if (pvpRes.status === 'rejected') {
                 reportApiError(pvpRes.reason, { title: t('PVP_LOAD_FAILED') });
-            } else if (pvpRes.status === 'rejected') {
-                reportApiError(pvpRes.reason, { title: t('PVP_LOAD_FAILED') });
+            }
+            if (legendRes.status === 'rejected') {
+                reportApiError(legendRes.reason, { title: t('PVP_LOAD_FAILED') });
             }
         } catch (error) {
             // 错误文案由 axios 拦截器统一提示, 这里只记录

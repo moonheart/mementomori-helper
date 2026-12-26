@@ -260,7 +260,7 @@ public partial class LegacyConfigImporter
         // 旧版全局配置 -> 每个账号各存一份
         if (gameConfig.AutoJob != null)
         {
-            await SaveAsync(userId, SettingKeys.AutoJob, MapAutoJob(gameConfig.AutoJob), result);
+            await SaveAsync(userId, SettingKeys.AutoJob, MapAutoJob(gameConfig.AutoJob, gameConfig.Shop?.AutoBuyItems?.Count > 0), result);
         }
         else
         {
@@ -566,7 +566,7 @@ public partial class LegacyConfigImporter
         };
     }
 
-    private static GameConfig.AutoJobModel MapAutoJob(LegacyAutoJob legacy)
+    private static GameConfig.AutoJobModel MapAutoJob(LegacyAutoJob legacy, bool hasShopAutoBuyItems)
     {
         var json = JsonConvert.SerializeObject(legacy);
         var model = JsonConvert.DeserializeObject<GameConfig.AutoJobModel>(json) ?? new GameConfig.AutoJobModel();
@@ -584,8 +584,8 @@ public partial class LegacyConfigImporter
             model.DisabledDailyActions.Remove(EquipmentReinforcementAction);
         }
 
-        // 旧版没有 AutoBuyShopItem 开关，只要配置了商品就默认自动运行；迁移时开启以避免静默禁用
-        model.AutoBuyShopItem = true;
+        // 旧版没有 AutoBuyShopItem 开关，仅当配置了商品时默认自动运行
+        model.AutoBuyShopItem = hasShopAutoBuyItems;
 
         return model;
     }

@@ -123,7 +123,7 @@ export function GachaPage() {
     }, []);
 
     const getUserItemCount = (itemType: ItemType, itemId: number): number => {
-        if (itemType === ItemType.CurrencyFree || itemType === ItemType.CurrencyPaid) {
+        if (itemType === ItemType.CurrencyFree) {
             return (userBalance[`${ItemType.CurrencyFree}_1`] || 0) + (userBalance[`${ItemType.CurrencyPaid}_1`] || 0);
         }
         const key = `${itemType}_${itemId}`;

@@ -13,6 +13,7 @@ public class BattleLogService
 {
     private readonly IFreeSql _db;
     private readonly ILogger<BattleLogService> _logger;
+    private readonly SemaphoreSlim _cleanupLock = new(1, 1);
     private DateTime _lastCleanupUtc = DateTime.MinValue;
     private const int RetentionDays = 30;
 
@@ -70,15 +71,22 @@ public class BattleLogService
             _logger.LogInformation("战斗日志已保存: {BattleToken}, 类型: {BattleType}, 胜利: {IsWin}",
                 entity.BattleToken, entity.BattleType, entity.IsWin);
 
-            // 每 24 小时自动清理一次超过保留期的旧战报，防止 SQLite 无限增长
+            // 每 24 小时自动清理一次超过保留期的旧战报，防并发重入且仅在成功后更新时间
             var nowUtc = DateTime.UtcNow;
-            if ((nowUtc - _lastCleanupUtc).TotalHours >= 24)
+            if ((nowUtc - _lastCleanupUtc).TotalHours >= 24 && await _cleanupLock.WaitAsync(0))
             {
-                _lastCleanupUtc = nowUtc;
-                var deleted = await DeleteOldLogsAsync(DateTime.UtcNow.AddDays(-RetentionDays));
-                if (deleted > 0)
+                try
                 {
-                    _logger.LogInformation("自动清理过期战斗日志 {Count} 条 (> {Days} 天)", deleted, RetentionDays);
+                    var deleted = await DeleteOldLogsAsync(nowUtc.AddDays(-RetentionDays));
+                    _lastCleanupUtc = nowUtc;
+                    if (deleted > 0)
+                    {
+                        _logger.LogInformation("自动清理过期战斗日志 {Count} 条 (> {Days} 天)", deleted, RetentionDays);
+                    }
+                }
+                finally
+                {
+                    _cleanupLock.Release();
                 }
             }
         }

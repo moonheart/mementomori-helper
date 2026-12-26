@@ -143,15 +143,9 @@ public partial class AccountService
                 context.TimeManager.SetTimeServerMb(nm.TimeServerMb);
             }
 
-            // 4.2 获取用户数据（参考原始 Blazor 版本的 AuthLogin 流程）
+            // 4.2 获取用户数据（NetworkManager.SendRequest 对 GetUserDataResponse 自动全量替换 UserSyncData）
             _logger.LogInformation("Fetching user data for user {UserId}", userId);
-            await nm.SendRequest<GetUserDataRequest, GetUserDataResponse>(new GetUserDataRequest(), data =>
-            {
-                if (data != null)
-                {
-                    nm.ReplaceUserSyncData(data);
-                }
-            });
+            await nm.SendRequest<GetUserDataRequest, GetUserDataResponse>(new GetUserDataRequest());
 
             // 5. 更新本地账号登录状态
             _accountManager.UpdateLoginStatus(userId, true, latestWorld.WorldId);

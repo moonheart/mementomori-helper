@@ -13,6 +13,15 @@ namespace MementoMori.Api.Controllers;
 [Route("api/[controller]")]
 public class ToolsController : ControllerBase
 {
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<long, SemaphoreSlim> UserToolLocks = new();
+    private static readonly HashSet<BaseParameterType> ValidTrainingTypes = new()
+    {
+        BaseParameterType.Health,
+        BaseParameterType.Energy,
+        BaseParameterType.Intelligence,
+        BaseParameterType.Muscle
+    };
+
     private readonly AccountManager _accountManager;
     private readonly ILogger<ToolsController> _logger;
     private readonly IConfiguration _configuration;
@@ -85,6 +94,14 @@ public class ToolsController : ControllerBase
         if (ValidateAuthorizedUser(userId) is { } authError) return authError;
         if (string.IsNullOrWhiteSpace(req.EquipmentGuid))
             return BadRequest(new { message = "EquipmentGuid is required" });
+        if (!ValidTrainingTypes.Contains(req.TargetType))
+            return BadRequest(new { message = "TargetType must be one of Health, Energy, Intelligence, Muscle" });
+        if (!double.IsFinite(req.TargetPercent) || req.TargetPercent <= 0 || req.TargetPercent > 0.6)
+            return BadRequest(new { message = "TargetPercent must be a finite number in (0, 0.6]" });
+
+        var userLock = UserToolLocks.GetOrAdd(userId, _ => new SemaphoreSlim(1, 1));
+        if (!await userLock.WaitAsync(0, ct))
+            return Conflict(new { message = "Another tool operation is already running for this user" });
 
         try
         {
@@ -142,10 +159,18 @@ public class ToolsController : ControllerBase
                 ratio = totalParam > 0 ? (double)currentValue / totalParam : 0
             });
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            return StatusCode(499, new { message = "Client canceled request" });
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "AutoEquipmentTraining failed for user {UserId}", userId);
             return StatusCode(500, new { error = ex.Message });
+        }
+        finally
+        {
+            userLock.Release();
         }
     }
 
@@ -154,19 +179,26 @@ public class ToolsController : ControllerBase
     public async Task<IActionResult> MatchlessSmeltAndInherit(long userId, CancellationToken ct)
     {
         if (ValidateAuthorizedUser(userId) is { } authError) return authError;
+
+        var userLock = UserToolLocks.GetOrAdd(userId, _ => new SemaphoreSlim(1, 1));
+        if (!await userLock.WaitAsync(0, ct))
+            return Conflict(new { message = "Another tool operation is already running for this user" });
+
         try
         {
             var context = await _accountManager.GetOrCreateAsync(userId);
             var nm = context.NetworkManager;
             var inheritedCount = 0;
             var smeltRounds = 0;
+            const int maxRounds = 100;
 
-            while (!ct.IsCancellationRequested)
+            while (smeltRounds < maxRounds && !ct.IsCancellationRequested)
             {
-                var sources = nm.UserSyncData.UserEquipmentDtoInfos
+                var eqList = nm.UserSyncData.UserEquipmentDtoInfos ?? new();
+                var sources = eqList
                     .Where(d => string.IsNullOrEmpty(d.CharacterGuid)
                         && d.MatchlessSacredTreasureLv == 1
-                        && (Masters.EquipmentTable.GetById(d.EquipmentId).RarityFlags & EquipmentRarityFlags.S) != 0)
+                        && (Masters.EquipmentTable.GetById(d.EquipmentId)?.RarityFlags & EquipmentRarityFlags.S) != 0)
                     .ToList();
 
                 if (sources.Count == 0)
@@ -184,10 +216,11 @@ public class ToolsController : ControllerBase
                         break;
                     }
 
-                    sources = nm.UserSyncData.UserEquipmentDtoInfos
+                    eqList = nm.UserSyncData.UserEquipmentDtoInfos ?? new();
+                    sources = eqList
                         .Where(d => string.IsNullOrEmpty(d.CharacterGuid)
                             && d.MatchlessSacredTreasureLv == 1
-                            && (Masters.EquipmentTable.GetById(d.EquipmentId).RarityFlags & EquipmentRarityFlags.S) != 0)
+                            && (Masters.EquipmentTable.GetById(d.EquipmentId)?.RarityFlags & EquipmentRarityFlags.S) != 0)
                         .ToList();
                     if (sources.Count == 0) break;
                 }
@@ -195,17 +228,23 @@ public class ToolsController : ControllerBase
                 var progressed = false;
                 foreach (var source in sources)
                 {
-                    var slot = Masters.EquipmentTable.GetById(source.EquipmentId).SlotType;
-                    var target = nm.UserSyncData.UserEquipmentDtoInfos.FirstOrDefault(d =>
-                        d.LegendSacredTreasureLv == 0
-                        && d.MatchlessSacredTreasureLv == 0
-                        && (Masters.EquipmentTable.GetById(d.EquipmentId).RarityFlags & EquipmentRarityFlags.D) != 0
-                        && Masters.EquipmentTable.GetById(d.EquipmentId).EquipmentLv != 1
-                        && Masters.EquipmentTable.GetById(d.EquipmentId).SlotType == slot);
+                    var sourceMb = Masters.EquipmentTable.GetById(source.EquipmentId);
+                    if (sourceMb == null) continue;
+                    var slot = sourceMb.SlotType;
+                    var target = (nm.UserSyncData.UserEquipmentDtoInfos ?? new()).FirstOrDefault(d =>
+                    {
+                        if (!string.IsNullOrEmpty(d.CharacterGuid)) return false;
+                        if (d.LegendSacredTreasureLv != 0 || d.MatchlessSacredTreasureLv != 0) return false;
+                        var mb = Masters.EquipmentTable.GetById(d.EquipmentId);
+                        return mb != null
+                            && (mb.RarityFlags & EquipmentRarityFlags.D) != 0
+                            && mb.EquipmentLv != 1
+                            && mb.SlotType == slot;
+                    });
 
                     if (target == null)
                     {
-                        _logger.LogInformation("Matchless smelt-inherit stopped: no D target for slot {Slot} (user {UserId})", slot, userId);
+                        _logger.LogInformation("Matchless smelt-inherit stopped: no unequipped D target for slot {Slot} (user {UserId})", slot, userId);
                         continue;
                     }
 
@@ -223,10 +262,18 @@ public class ToolsController : ControllerBase
 
             return Ok(new { smeltRounds, inheritedCount });
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            return StatusCode(499, new { message = "Client canceled request" });
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "MatchlessSmeltAndInherit failed for user {UserId}", userId);
             return StatusCode(500, new { error = ex.Message });
+        }
+        finally
+        {
+            userLock.Release();
         }
     }
 }

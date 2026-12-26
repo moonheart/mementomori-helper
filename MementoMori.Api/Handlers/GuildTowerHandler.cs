@@ -187,14 +187,16 @@ public partial class GuildTowerHandler : IGameActionHandler
                 foreach (var guildTowerReinforcementJobData in getReinforcementJobDataResponse.ReinforcementJobDataList ?? new())
                 {
                     var reinforcementJobData = guildTowerReinforcementJobData;
-                    var levelMb = Masters.GuildTowerReinforcementJobLevelTable.GetByEventNoJobFlagsLevel(
-                        guildTowerEventMb.EventNo, reinforcementJobData.JobFlags, reinforcementJobData.Level);
-                    if (levelMb?.RequiredMaterialList == null || levelMb.RequiredMaterialList.Count == 0) continue;
-
-                    var userItem = levelMb.RequiredMaterialList.OrderByDescending(d => d.ItemCount).First();
-                    long count;
-                    while ((count = nm.UserSyncData.GetUserItemCount(userItem.ItemType, userItem.ItemId)) > 0)
+                    while (reinforcementJobData != null)
                     {
+                        var levelMb = Masters.GuildTowerReinforcementJobLevelTable.GetByEventNoJobFlagsLevel(
+                            guildTowerEventMb.EventNo, reinforcementJobData.JobFlags, reinforcementJobData.Level);
+                        if (levelMb?.RequiredMaterialList == null || levelMb.RequiredMaterialList.Count == 0) break;
+
+                        var userItem = levelMb.RequiredMaterialList.OrderByDescending(d => d.ItemCount).First();
+                        var count = nm.UserSyncData.GetUserItemCount(userItem.ItemType, userItem.ItemId);
+                        if (count <= 0) break;
+
                         var consumedMaterialCount = reinforcementJobData.GetConsumedMaterialCount(userItem.ItemType, userItem.ItemId);
                         var toConsumeCount = Math.Min(userItem.ItemCount - consumedMaterialCount, count);
                         if (toConsumeCount <= 0) break;
