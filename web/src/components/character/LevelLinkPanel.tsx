@@ -9,7 +9,7 @@ import { useAccountStore } from '@/store/accountStore';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useMasterTable } from '@/hooks/useMasterData';
 import { toast } from '@/hooks/use-toast';
-import { parseOrtegaError } from '@/lib/errorHandler';
+import { reportApiError } from '@/lib/api-error-reporter';
 import { getUserItemCount } from '@/lib/itemUtils';
 import { CharacterIcon } from '@/components/character/CharacterIcon';
 import { toCharacterInfo } from '@/api/autopilot-service';
@@ -59,7 +59,7 @@ export function LevelLinkPanel() {
             toast({ title: t('SPEND_DONE') });
             setPending(null);
         } catch (e) {
-            toast({ title: t('SPEND_FAILED'), description: parseOrtegaError(e).message, variant: 'destructive' });
+            reportApiError(e, { title: t('SPEND_FAILED') });
         } finally {
             setBusy(false);
         }

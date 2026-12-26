@@ -5,8 +5,8 @@ import { Badge } from '@/components/ui/badge';
 import { Loader2, RefreshCw, Swords, Shield } from 'lucide-react';
 import { rpcClient } from '@/api/rpc-client';
 import { useTranslation } from '@/hooks/useTranslation';
-import { toast } from '@/hooks/use-toast';
 import { parseOrtegaError } from '@/lib/errorHandler';
+import { reportApiError } from '@/lib/api-error-reporter';
 import { BattleLogModal } from '@/components/battle-log';
 import type { BattleSimulationResult } from '@/api/generated/battleSimulationResult';
 import type { PlayerInfo } from '@/api/generated/playerInfo';
@@ -77,7 +77,7 @@ export function PvpBattleLogs({ kind, playerId }: { kind: 'pvp' | 'legend'; play
             const res = await rpcClient.call<{ battleResult: { simulationResult: BattleSimulationResult } }>(api.detail, { battleToken: token });
             setDetail(res.battleResult?.simulationResult ?? null);
         } catch (e) {
-            toast({ title: t('PVP_LOG_DETAIL_FAILED'), description: parseOrtegaError(e).message, variant: 'destructive' });
+            reportApiError(e, { title: t('PVP_LOG_DETAIL_FAILED') });
         } finally {
             setOpening(null);
         }

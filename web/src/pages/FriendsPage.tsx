@@ -27,7 +27,7 @@ import { useTimeManager } from '@/hooks/useTimeManager';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useLocalizationStore } from '@/store/localization-store';
 import { AssetManager } from '@/lib/asset-manager';
-import { parseOrtegaError } from '@/lib/errorHandler';
+import { reportApiError } from '@/lib/api-error-reporter';
 import { PlayerInfoDialog } from '@/components/player/PlayerInfoDialog';
 
 // 玩家信息扩展类型
@@ -111,7 +111,6 @@ export function FriendsPage() {
     const getLoadingText = () => t('COMMON_LOADING');
     const getGuildNameText = (guildName?: string | null) => guildName ? `「${guildName}」` : t('[RankingNotGuild]');
     const getPlayerNameText = (player: PlayerInfo) => player.playerName || player.npcNameKey || t('FRIENDS_UNKNOWN_PLAYER');
-    const getRetryLaterText = () => t('FRIENDS_RETRY_LATER');
 
     // 加载好友列表数据
     const loadFriendsData = useCallback(async () => {
@@ -143,7 +142,6 @@ export function FriendsPage() {
             }));
         } catch (error) {
             console.error('Failed to load friends:', error);
-            toast({ title: t('FRIENDS_LOAD_FRIENDS_FAILED'), variant: 'destructive' });
         } finally {
             setLoadingTabs(prev => ({ ...prev, friends: false }));
         }
@@ -160,7 +158,6 @@ export function FriendsPage() {
             setPendingRequests(pendingRes.playerInfoList || []);
         } catch (error) {
             console.error('Failed to load pending requests:', error);
-            toast({ title: t('FRIENDS_LOAD_REQUESTS_FAILED'), variant: 'destructive' });
         } finally {
             setLoadingTabs(prev => ({ ...prev, requests: false }));
         }
@@ -184,7 +181,6 @@ export function FriendsPage() {
             setRecommendations(recommendRes.playerInfoList || []);
         } catch (error) {
             console.error('Failed to load sent requests:', error);
-            toast({ title: t('FRIENDS_LOAD_REQUESTS_FAILED'), variant: 'destructive' });
         } finally {
             setLoadingTabs(prev => ({ ...prev, applying: false }));
         }
@@ -205,7 +201,6 @@ export function FriendsPage() {
             }));
         } catch (error) {
             console.error('Failed to load blocked players:', error);
-            toast({ title: t('FRIENDS_LOAD_BLOCKED_FAILED'), variant: 'destructive' });
         } finally {
             setLoadingTabs(prev => ({ ...prev, blocked: false }));
         }
@@ -253,7 +248,7 @@ export function FriendsPage() {
             }
         } catch (error) {
             console.error('Search failed:', error);
-            toast({ title: t('FRIENDS_SEARCH_FAILED'), description: t('FRIENDS_CHECK_PLAYER_ID'), variant: 'destructive' });
+            reportApiError(error, { title: t('FRIENDS_SEARCH_FAILED') });
             setSearchedPlayer(null);
         } finally {
             setSearching(false);
@@ -275,7 +270,7 @@ export function FriendsPage() {
             refreshCurrentTab();
         } catch (error) {
             console.error('Apply friend failed:', error);
-            toast({ title: t('FRIENDS_APPLY_FAILED'), description: getRetryLaterText(), variant: 'destructive' });
+            reportApiError(error, { title: t('FRIENDS_APPLY_FAILED') });
         } finally {
             setActionLoading(null);
         }
@@ -294,7 +289,7 @@ export function FriendsPage() {
             loadSentRequests();
         } catch (error) {
             console.error('Bulk apply failed:', error);
-            toast({ title: t('FRIENDS_BULK_APPLY_FAILED'), description: getRetryLaterText(), variant: 'destructive' });
+            reportApiError(error, { title: t('FRIENDS_BULK_APPLY_FAILED') });
         } finally {
             setActionLoading(null);
         }
@@ -309,8 +304,7 @@ export function FriendsPage() {
             loadPendingRequests();
         } catch (error) {
             console.error('Reply friend failed:', error);
-            const { message } = parseOrtegaError(error);
-            toast({ title: t('FRIENDS_ACTION_FAILED'), description: message, variant: 'destructive' });
+            reportApiError(error, { title: t('FRIENDS_ACTION_FAILED') });
         } finally {
             setActionLoading(null);
         }
@@ -327,7 +321,7 @@ export function FriendsPage() {
             loadPendingRequests();
         } catch (error) {
             console.error('Reply all failed:', error);
-            toast({ title: t('FRIENDS_ACTION_FAILED'), description: getRetryLaterText(), variant: 'destructive' });
+            reportApiError(error, { title: t('FRIENDS_ACTION_FAILED') });
         } finally {
             setActionLoading(null);
         }
@@ -342,7 +336,7 @@ export function FriendsPage() {
             loadFriendsData();
         } catch (error) {
             console.error('Remove friend failed:', error);
-            toast({ title: t('FRIENDS_REMOVE_FAILED'), description: getRetryLaterText(), variant: 'destructive' });
+            reportApiError(error, { title: t('FRIENDS_REMOVE_FAILED') });
         } finally {
             setActionLoading(null);
         }
@@ -359,7 +353,7 @@ export function FriendsPage() {
             loadSentRequests();
         } catch (error) {
             console.error('Cancel all failed:', error);
-            toast({ title: t('FRIENDS_ACTION_FAILED'), description: getRetryLaterText(), variant: 'destructive' });
+            reportApiError(error, { title: t('FRIENDS_ACTION_FAILED') });
         } finally {
             setActionLoading(null);
         }
@@ -374,7 +368,7 @@ export function FriendsPage() {
             loadFriendsData();
         } catch (error) {
             console.error('Send friend point failed:', error);
-            toast({ title: t('FRIENDS_SEND_FAILED'), description: getRetryLaterText(), variant: 'destructive' });
+            reportApiError(error, { title: t('FRIENDS_SEND_FAILED') });
         } finally {
             setActionLoading(null);
         }
@@ -389,7 +383,7 @@ export function FriendsPage() {
             loadFriendsData();
         } catch (error) {
             console.error('Bulk transfer failed:', error);
-            toast({ title: t('FRIENDS_ACTION_FAILED'), description: getRetryLaterText(), variant: 'destructive' });
+            reportApiError(error, { title: t('FRIENDS_ACTION_FAILED') });
         } finally {
             setActionLoading(null);
         }
@@ -404,7 +398,7 @@ export function FriendsPage() {
             loadFriendsData();
         } catch (error) {
             console.error('Receive friend point failed:', error);
-            toast({ title: t('FRIENDS_RECEIVE_FAILED'), description: getRetryLaterText(), variant: 'destructive' });
+            reportApiError(error, { title: t('FRIENDS_RECEIVE_FAILED') });
         } finally {
             setActionLoading(null);
         }
@@ -419,7 +413,7 @@ export function FriendsPage() {
             loadBlockedPlayers();
         } catch (error) {
             console.error('Update block list failed:', error);
-            toast({ title: t('FRIENDS_ACTION_FAILED'), description: getRetryLaterText(), variant: 'destructive' });
+            reportApiError(error, { title: t('FRIENDS_ACTION_FAILED') });
         } finally {
             setActionLoading(null);
         }

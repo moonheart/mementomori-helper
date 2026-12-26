@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { ortegaApi } from '@/api/ortega-client';
 import { useTranslation } from '@/hooks/useTranslation';
-import { useToast } from '@/hooks/use-toast';
+import { reportApiError } from '@/lib/api-error-reporter';
 import { useAccountStore } from '@/store/accountStore';
 import { useMasterStore } from '@/store/masterStore';
 import { useItemName } from '@/hooks/useItemName';
@@ -34,7 +34,6 @@ import { GachaGetLotteryItemListResponse } from '@/api/generated/GachagetLottery
 
 export function GachaPage() {
     const { t } = useTranslation();
-    const { toast } = useToast();
     const currentAccount = useAccountStore(state => state.accounts.find(a => a.userId === state.currentAccountId));
     const getTable = useMasterStore(state => state.getTable);
     const { getItemName } = useItemName();
@@ -107,15 +106,10 @@ export function GachaPage() {
         } catch (error) {
             console.error('Failed to load gacha data:', error);
             setAlertMessage(t('GACHA_LOAD_FAILED_ALERT'));
-            toast({
-                title: t('BATTLE_LOAD_FAILED'),
-                description: t('GACHA_LOAD_FAILED_DESC'),
-                variant: 'destructive',
-            });
         } finally {
             setLoading(false);
         }
-    }, [currentAccount, toast, getTable, t]);
+    }, [currentAccount, getTable, t]);
 
     useEffect(() => {
         if (currentAccount) {
@@ -188,11 +182,7 @@ export function GachaPage() {
             setResultDrawOpen(true);
         } catch (error) {
             console.error('Draw failed:', error);
-            toast({
-                title: t('GACHA_DRAW_FAILED'),
-                description: t('GACHA_DRAW_FAILED_DESC'),
-                variant: 'destructive',
-            });
+            reportApiError(error, { title: t('GACHA_DRAW_FAILED') });
         } finally {
             setLoading(false);
             setSelectedButtonId(null);
@@ -227,11 +217,6 @@ export function GachaPage() {
             }
         } catch (error) {
             console.error('Failed to load lottery detail:', error);
-            toast({
-                title: t('BATTLE_LOAD_FAILED'),
-                description: t('GACHA_DETAIL_FAILED_DESC'),
-                variant: 'destructive',
-            });
         } finally {
             setLoadingDetail(false);
         }

@@ -30,6 +30,7 @@ import { ortegaApi } from '@/api/ortega-client';
 import { backgroundTaskApi } from '@/api/background-task-service';
 import { createJobHubConnection } from '@/api/signalr-client';
 import { toast } from '@/hooks/use-toast';
+import { reportApiError } from '@/lib/api-error-reporter';
 import { BattleFieldCharacterGroupType } from '@/api/generated/battleFieldCharacterGroupType';
 import { useMasterTable } from '@/hooks/useMasterData';
 import { TowerBattleQuestMB } from '@/api/generated/towerBattleQuestMB';
@@ -263,7 +264,7 @@ export function TowerPage() {
             fetchUserData(true);
         } catch (error) {
             console.error('Tower battle failed:', error);
-            toast({ title: t('BATTLE_CHALLENGE_ERROR'), description: t('BATTLE_SERVER_ERROR'), variant: 'destructive' });
+            reportApiError(error, { title: t('BATTLE_CHALLENGE_ERROR') });
         }
     };
 
@@ -278,7 +279,7 @@ export function TowerPage() {
             fetchUserData(true);
         } catch (error) {
             console.error('Tower quick failed:', error);
-            toast({ title: t('BATTLE_CHALLENGE_LOSS'), description: t('TOWER_QUICK_FAILED_DESC'), variant: 'destructive' });
+            reportApiError(error, { title: t('BATTLE_CHALLENGE_LOSS') });
         }
     };
 

@@ -26,6 +26,7 @@ import {
     CreateRoomParams,
 } from '@/api/localRaidSignalRService';
 import { useToast } from '@/hooks/use-toast';
+import { reportApiError } from '@/lib/api-error-reporter';
 import { LocalRaidQuestInfo } from '@/api/generated';
 import { RoomCard } from '@/components/localRaid/RoomCard';
 import { CreateRoomDialog } from '@/components/localRaid/CreateRoomDialog';
@@ -116,7 +117,7 @@ export function LocalRaidLobbyDialog({
                         }
                     } catch (e) {
                         console.error('Failed to fetch battle result:', e);
-                        toast({ title: t('LOCAL_RAID_BATTLE_END'), description: t('LOCAL_RAID_RESULT_FAILED') });
+                        reportApiError(e, { title: t('LOCAL_RAID_BATTLE_END') });
                     }
                 },
                 onError: (error: LocalRaidError) => {

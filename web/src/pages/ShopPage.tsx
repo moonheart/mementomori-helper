@@ -46,6 +46,7 @@ import { ortegaApi } from '@/api/ortega-client';
 import { settingsApi } from '@/api/settings-service';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useToast } from '@/hooks/use-toast';
+import { reportApiError } from '@/lib/api-error-reporter';
 import { useAccountStore } from '@/store/accountStore';
 import { useMasterStore } from '@/store/masterStore';
 import { TradeShopTabInfo } from '@/api/generated/tradeShopTabInfo';
@@ -172,11 +173,6 @@ export function ShopPage() {
             }
         } catch (error) {
             console.error('Failed to load shop data:', error);
-            toast({
-                title: t('BATTLE_LOAD_FAILED'),
-                description: t('SHOP_LOAD_FAILED_DESC'),
-                variant: 'destructive',
-            });
         } finally {
             setLoading(false);
         }
@@ -378,11 +374,8 @@ export function ShopPage() {
             loadData();
         } catch (error) {
             console.error('Buy item failed:', error);
-            toast({
-                title: t('SHOP_BUY_FAILED'),
-                description: t('SHOP_BUY_FAILED_DESC'),
-                variant: 'destructive',
-            });
+            // 原因/错误码由全局提示补全, 这里只补业务标题
+            reportApiError(error, { title: t('SHOP_BUY_FAILED') });
         }
     };
 
@@ -642,11 +635,7 @@ export function ShopPage() {
             loadData();
         } catch (error) {
             console.error('Buy sphere failed:', error);
-            toast({
-                title: t('SHOP_BUY_FAILED'),
-                description: t('SHOP_BUY_FAILED_DESC'),
-                variant: 'destructive',
-            });
+            reportApiError(error, { title: t('SHOP_BUY_FAILED') });
         }
     };
 

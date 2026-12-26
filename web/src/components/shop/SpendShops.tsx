@@ -12,6 +12,7 @@ import { useItemName } from '@/hooks/useItemName';
 import { toast } from '@/hooks/use-toast';
 import { getItemIconUrl, getUserItemCount } from '@/lib/itemUtils';
 import { parseOrtegaError } from '@/lib/errorHandler';
+import { reportApiError } from '@/lib/api-error-reporter';
 import { ItemType } from '@/api/generated/itemType';
 import type { UserItem } from '@/api/generated/userItem';
 
@@ -105,7 +106,7 @@ export function LegendLeagueIconShop() {
             setPending(null);
             load();
         } catch (e) {
-            toast({ title: t('SPEND_FAILED'), description: parseOrtegaError(e).message, variant: 'destructive' });
+            reportApiError(e, { title: t('SPEND_FAILED') });
         } finally {
             setBuying(false);
         }
@@ -229,7 +230,7 @@ export function StarsGuidanceShop() {
             setPending(null);
             load();
         } catch (e) {
-            toast({ title: t('SPEND_FAILED'), description: parseOrtegaError(e).message, variant: 'destructive' });
+            reportApiError(e, { title: t('SPEND_FAILED') });
         } finally {
             setBusy(false);
         }

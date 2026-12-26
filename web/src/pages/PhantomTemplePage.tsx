@@ -40,6 +40,7 @@ import { clsx } from 'clsx';
 import { LocalRaidLobbyDialog } from '@/components/localRaid';
 import { ortegaApi } from '@/api/ortega-client';
 import { toast } from '@/hooks/use-toast';
+import { reportApiError } from '@/lib/api-error-reporter';
 
 // 获取属性颜色
 function getElementColor(elementType: ElementType): string {
@@ -141,7 +142,7 @@ export function PhantomTemplePage() {
             }
         } catch (e) {
             console.error('Failed to fetch battle result old:', e);
-            toast({ title: t('TEMPLE_BATTLE_DETAIL_FAILED'), variant: 'destructive' });
+            reportApiError(e, { title: t('TEMPLE_BATTLE_DETAIL_FAILED') });
         } finally {
             // no-op
         }

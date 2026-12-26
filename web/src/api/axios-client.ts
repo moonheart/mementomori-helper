@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { useAccountStore } from '@/store/accountStore';
 import { parseOrtegaError } from '@/lib/errorHandler';
+import { markRequestSucceeded, reportApiError } from '@/lib/api-error-reporter';
 import { API_BASE, BASE_PATH } from '@/lib/base-path';
 
 const apiClient = axios.create({
@@ -55,7 +56,11 @@ apiClient.interceptors.request.use(
 
 // Response interceptor
 apiClient.interceptors.response.use(
-    (response) => response,
+    (response) => {
+        // 该接口恢复正常, 允许下次失败时再提示
+        markRequestSucceeded(response.config);
+        return response;
+    },
     (error) => {
         // Handle 401 - redirect to account management page
         if (error.response?.status === 401) {
@@ -74,6 +79,9 @@ apiClient.interceptors.response.use(
             // 将解析后的错误信息附加到 error 对象上
             error.ortegaError = parsedError;
         }
+
+        // 统一提示: 真实错误文案 + 错误码含义 (会话失效时附带重新登录按钮)
+        reportApiError(error);
 
         return Promise.reject(error);
     }

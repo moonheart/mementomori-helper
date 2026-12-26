@@ -37,6 +37,7 @@ import { QuestMB } from '@/api/generated/questMB';
 import { ChapterMB } from '@/api/generated/chapterMB';
 import { BackgroundTaskStatus } from '@/api/generated/backgroundTaskStatus';
 import { toast } from '@/hooks/use-toast';
+import { reportApiError } from '@/lib/api-error-reporter';
 import { QuestQuickExecuteType } from '@/api/generated/questQuickExecuteType';
 import { BattleFieldCharacterGroupType } from '@/api/generated/battleFieldCharacterGroupType';
 import type { HubConnection } from '@microsoft/signalr';
@@ -79,11 +80,6 @@ export function BattlePage() {
             }
         } catch (error) {
             console.error('Failed to load user data:', error);
-            toast({
-                title: t('BATTLE_LOAD_FAILED'),
-                description: t('BATTLE_LOAD_FAILED_DESC'),
-                variant: 'destructive',
-            });
         } finally {
             setIsLoading(false);
         }
@@ -279,7 +275,7 @@ export function BattlePage() {
             loadUserData(); // 刷新数据
         } catch (error) {
             console.error('Claim reward failed:', error);
-            toast({ title: t('BATTLE_CLAIM_FAILED'), description: t('BATTLE_API_ERROR'), variant: 'destructive' });
+            reportApiError(error, { title: t('BATTLE_CLAIM_FAILED') });
         }
     };
 
@@ -295,7 +291,7 @@ export function BattlePage() {
             loadUserData();
         } catch (error) {
             console.error('Quick battle failed:', error);
-            toast({ title: t('BATTLE_QUICK_FAILED'), description: t('BATTLE_QUICK_FAILED_DESC'), variant: 'destructive' });
+            reportApiError(error, { title: t('BATTLE_QUICK_FAILED') });
         }
     };
 
@@ -313,7 +309,7 @@ export function BattlePage() {
             }
         } catch (error) {
             console.error('Boss battle failed:', error);
-            toast({ title: t('BATTLE_CHALLENGE_ERROR'), description: t('BATTLE_SERVER_ERROR'), variant: 'destructive' });
+            reportApiError(error, { title: t('BATTLE_CHALLENGE_ERROR') });
         }
     };
 

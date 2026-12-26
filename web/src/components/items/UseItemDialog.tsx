@@ -14,6 +14,7 @@ import { Loader2 } from 'lucide-react';
 import { UserItemDtoInfo, UserItem, ItemMB } from '@/api/generated';
 import { ortegaApi } from '@/api/ortega-client';
 import { useToast } from '@/hooks/use-toast';
+import { reportApiError } from '@/lib/api-error-reporter';
 import { useMasterStore } from '@/store/masterStore';
 import { getItemName } from '@/lib/itemUtils';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -79,11 +80,7 @@ export function UseItemDialog({ open, onOpenChange, item, itemName, onSuccess }:
             onSuccess?.();
         } catch (error) {
             console.error('Failed to use item:', error);
-            toast({
-                variant: 'destructive',
-                title: t('ACCOUNT_ERROR'),
-                description: t('ITEMS_USE_FAILED'),
-            });
+            reportApiError(error, { title: t('ITEMS_USE_FAILED') });
         } finally {
             setIsUsing(false);
         }

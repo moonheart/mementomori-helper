@@ -8,7 +8,6 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useAccountStore } from '@/store/accountStore';
 import { getUserItemCount } from '@/lib/itemUtils';
-import { parseOrtegaError } from '@/lib/errorHandler';
 import { rpcClient } from '@/api/rpc-client';
 import {
     Sparkles,
@@ -26,6 +25,7 @@ import {
 import { ortegaApi } from '@/api/ortega-client';
 import { bountyQuestService } from '@/api/bounty-quest-service';
 import { toast } from '@/hooks/use-toast';
+import { reportApiError } from '@/lib/api-error-reporter';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useItemName } from '@/hooks/useItemName';
 import { useMasterTable } from '@/hooks/useMasterData';
@@ -178,7 +178,6 @@ export function WishingFountainPage() {
             setQuests(processed);
         } catch (error) {
             console.error('Failed to fetch bounty quests:', error);
-            toast({ title: t('WF_FETCH_FAILED_TITLE'), description: t('WF_FETCH_FAILED_DESC'), variant: 'destructive' });
         } finally {
             if (!silent) setLoading(false);
         }
@@ -228,7 +227,7 @@ export function WishingFountainPage() {
             fetchQuests(true);
         } catch (error) {
             console.error('Failed to claim rewards:', error);
-            toast({ title: t('WF_REWARD_FAILED_TITLE'), description: t('WF_REWARD_FAILED_DESC'), variant: 'destructive' });
+            reportApiError(error, { title: t('WF_REWARD_FAILED_TITLE') });
         }
     };
 
@@ -281,7 +280,7 @@ export function WishingFountainPage() {
             setQuickId(null);
             fetchQuests(true);
         } catch (error) {
-            toast({ title: t('WF_QUICK_FAILED'), description: parseOrtegaError(error).message, variant: 'destructive' });
+            reportApiError(error, { title: t('WF_QUICK_FAILED') });
         } finally {
             setQuicking(false);
         }
@@ -295,7 +294,7 @@ export function WishingFountainPage() {
             fetchQuests(true);
         } catch (error) {
             console.error('Failed to remake quests:', error);
-            toast({ title: t('WF_REMAKE_FAILED_TITLE'), description: t('WF_REMAKE_FAILED_DESC'), variant: 'destructive' });
+            reportApiError(error, { title: t('WF_REMAKE_FAILED_TITLE') });
         }
     };
 

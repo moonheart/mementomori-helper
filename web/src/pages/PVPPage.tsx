@@ -8,6 +8,7 @@ import { ortegaApi } from '@/api/ortega-client';
 import { useMasterTable } from '@/hooks/useMasterData';
 import { useTranslation } from '@/hooks/useTranslation';
 import { toast } from '@/hooks/use-toast';
+import { reportApiError } from '@/lib/api-error-reporter';
 import { PvpBattleLogs } from '@/components/pvp/PvpBattleLogs';
 import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -66,12 +67,8 @@ export function PVPPage() {
                 topRankerList: legendRes.topRankerList || []
             });
         } catch (error) {
+            // 错误文案由 axios 拦截器统一提示, 这里只记录
             console.error('Failed to fetch PVP data:', error);
-            toast({
-                title: t('PVP_FETCH_FAILED'),
-                description: t('PVP_CONNECT_FAILED'),
-                variant: 'destructive'
-            });
         } finally {
             if (!silent) setLoading(false);
         }
@@ -105,11 +102,7 @@ export function PVPPage() {
             fetchPvpData(true);
         } catch (error) {
             console.error('PVP challenge failed:', error);
-            toast({
-                title: t('BATTLE_CHALLENGE_ERROR'),
-                description: t('PVP_REQUEST_FAILED'),
-                variant: 'destructive'
-            });
+            reportApiError(error, { title: t('BATTLE_CHALLENGE_ERROR') });
         }
     };
 
@@ -134,11 +127,7 @@ export function PVPPage() {
             fetchPvpData(true);
         } catch (error) {
             console.error('Legend PVP challenge failed:', error);
-            toast({
-                title: t('BATTLE_CHALLENGE_ERROR'),
-                description: t('PVP_REQUEST_FAILED'),
-                variant: 'destructive'
-            });
+            reportApiError(error, { title: t('BATTLE_CHALLENGE_ERROR') });
         }
     };
 
