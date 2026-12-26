@@ -93,6 +93,9 @@ public partial class MementoNetworkManager : IDisposable
 
         MoriHttpClientHandler = new MeMoriHttpClientHandler {AppVersion = _authOption.Value.AppVersion};
         _httpClient = new HttpClient(MoriHttpClientHandler);
+        // Prefer HTTP/2 (issue #138: some ELB/WAF rules reject the default HTTP/1.1 Schannel ClientHello shape)
+        _httpClient.DefaultRequestVersion = System.Net.HttpVersion.Version20;
+        _httpClient.DefaultVersionPolicy = System.Net.Http.HttpVersionPolicy.RequestVersionOrLower;
         if (!Debugger.IsAttached) _httpClient.Timeout = TimeSpan.FromSeconds(10);
         _unityHttpClient = new HttpClient();
         if (!Debugger.IsAttached) _unityHttpClient.Timeout = TimeSpan.FromSeconds(30);
