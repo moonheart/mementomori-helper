@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
 import { useTranslation } from '@/hooks/useTranslation';
+import { GuildJoinPanel } from '@/components/guild/GuildJoinPanel';
 import { useToast } from '@/hooks/use-toast';
 import { useAccountStore } from '@/store/accountStore';
 import { ortegaApi } from '@/api/ortega-client';
@@ -113,12 +114,16 @@ export function GuildPage() {
         return <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>;
     }
 
-    if (noGuild || !base) {
+    if (noGuild) {
+        return <GuildJoinPanel onJoined={load} />;
+    }
+
+    if (!base) {
         return (
             <Card className="border-dashed">
                 <CardContent className="flex flex-col items-center justify-center py-16 text-center">
                     <Users className="h-16 w-16 mb-4 text-muted-foreground opacity-20" />
-                    <h3 className="text-lg font-semibold mb-2">{t(noGuild ? 'GUILD_NOT_IN_GUILD' : 'GUILD_LOAD_FAILED')}</h3>
+                    <h3 className="text-lg font-semibold mb-2">{t('GUILD_LOAD_FAILED')}</h3>
                     <Button variant="outline" onClick={load}><RefreshCw className="mr-2 h-4 w-4" />{t('GUILD_RELOAD')}</Button>
                 </CardContent>
             </Card>
