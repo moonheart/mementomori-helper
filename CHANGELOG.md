@@ -12,6 +12,66 @@ All notable changes to this project are documented here.
 
 - In development.
 
+## [2.3.0] - 2026-12-27
+
+Compared with v2.2.2.
+
+### 中文
+
+#### 新功能
+
+- **活动门户**：首页「活动」图标现在可点击打开，直接查看当前开放的活动列表、红点提示、剩余时间与未开放倒计时，并可跳转到对应功能。
+- **版画拼图任务**：从活动门户点击即可打开，支持查看 3×3 拼图进度、行列连线宝箱、版画分页、任务进度并直接领取奖励。
+- **限时签到奖励**：首页「活动签到奖励」图标和活动门户入口均可点击打开，支持领取每日奖励与累计登录特别奖励。
+- **每周特报**：首页「每周特报」图标现在可点击打开，查看各属性培育第一名（点击可看该属性 Top 20 战力排行与个人排名）、古竞技场 / 巅峰竞技场（连胜、使用率、精彩战斗）、主线冒险统计，以及在每周市集直接领取免费奖励或购买商品。
+- **查找并加入公会**：尚未加入公会时，「公会」页面支持浏览推荐公会、公会排行、按公会 ID 搜索，并可直接加入或发送申请。
+- **公会讨伐战统一开关**：新增统一开关，可同时控制每日和每小时任务是否跳过公会讨伐战。
+- **Web UI 改版**：新增主题切换、分页设置、定时任务编辑器与日志停靠栏。
+- **新版本提醒**：首页自动检查 GitHub 最新发布，有新版本时显示更新提示横幅。
+- **使用好友码**：新增「使用好友码」操作。
+
+#### 改进
+
+- 跟进游戏版本至 **5.5.0**。
+- 自动任务在活动期间也会识别仅放在活动门户里的「版画拼图任务」和「限时签到奖励」，避免漏领。
+- 幻影神殿（时空洞窟）选关奖励权重改为按当前关卡实时计算，并修正无密码开房行为与官方客户端一致。
+- 补齐多项与旧版一致的功能与界面选项（迷宫、公会、手动操作、竞技场筛选、遗物排序、装备/战报/商店等）。
+- 更新 README 与新版界面截图。
+
+#### 修复
+
+- 提升多账号同时运行时的网络连接稳定性（减少连接异常与会话掉线）。
+- 统一前端错误提示，报错信息更清晰易排查。
+- 修复多项界面交互、战报清理与时间显示问题。
+
+### English
+
+#### New
+
+- **Event Portal**: the Event icon on the dashboard is now clickable, showing active events, red badges, remaining/upcoming countdowns, and quick jumps.
+- **Panel Mission**: open directly from the Event Portal to view the 3×3 puzzle grid, 6 row/column bingo chests, sheet tabs, mission progress, and claim rewards.
+- **Limited Login Bonus**: open from either the dashboard icon or the Event Portal banner to claim daily rewards and the cumulative login bonus.
+- **Weekly Topics**: the Weekly Topics icon on the dashboard is now clickable, showing the top character per element (click to view the Top 20 ranking and your rank), Battle/Legend League stats and highlights, Main Quest stats, and the Weekly Market for claiming/buying items.
+- **Find & Join Guild**: when not in a guild, the Guild page now lets you browse recommended guilds, view guild rankings, search by guild ID, and join or apply directly.
+- **Guild Raid switch**: a single switch to stop Guild Raid in both daily and hourly jobs.
+- **Web UI refresh**: added theme toggle, tabbed settings, schedule editor, and log dock.
+- **Update banner**: checks GitHub releases on the dashboard and notifies you when a new version is available.
+- **Use friend code**: added an action to redeem a friend code.
+
+#### Improvements
+
+- Updated compatibility to game version **5.5.0**.
+- Automated tasks now also pick up Panel Missions and Limited Login Bonuses that only appear inside the Event Portal.
+- Temple of Illusions (Local Raid) now normalizes reward weights dynamically from the current quests and matches the official client when hosting an open room.
+- Improved feature and UI parity with the legacy version across Cave, Guild, manual actions, PvP filters, relic sorting, and equipment/battle-log/shop controls.
+- Refreshed README and screenshots for the React UI.
+
+#### Fixes
+
+- Improved network stability when running multiple accounts (fewer connection failures and unexpected logouts).
+- Unified error reporting in the Web UI with clearer messages.
+- Fixed multiple UI interaction, battle log cleanup, and timestamp issues.
+
 ## [2.2.2] - 2026-11-01
 
 Compared with v2.2.1.
