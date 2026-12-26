@@ -36,7 +36,7 @@ public partial class AccountManager
     /// </summary>
     public async Task<AccountContext> GetOrCreateAsync(long userId)
     {
-        return await _activeAccounts.GetOrAdd(userId, id =>
+        var lazy = _activeAccounts.GetOrAdd(userId, id =>
         {
             return new Lazy<Task<AccountContext>>(async () =>
             {
@@ -137,7 +137,18 @@ public partial class AccountManager
                 };
                 return context;
             });
-        }).Value;
+        });
+
+        try
+        {
+            return await lazy.Value;
+        }
+        catch
+        {
+            // 移除失败的 Lazy，避免未知 userId 或瞬时 DB 异常永久污染缓存
+            _activeAccounts.TryRemove(new KeyValuePair<long, Lazy<Task<AccountContext>>>(userId, lazy));
+            throw;
+        }
     }
 
     /// <summary>
@@ -151,11 +162,10 @@ public partial class AccountManager
         // 填充内存中的登录状态
         foreach (var dto in dtos)
         {
-            if (_activeAccounts.TryGetValue(dto.UserId, out var lazyContext) && lazyContext.IsValueCreated)
+            if (_activeAccounts.TryGetValue(dto.UserId, out var lazyContext) &&
+                lazyContext.IsValueCreated &&
+                lazyContext.Value.IsCompletedSuccessfully)
             {
-                // 注意：这里可能需要从已创建的 context 中获取实际状态，
-                // 但为了简单，我们假设只要在 activeAccounts 中且已登录就是 true
-                // 实际上 UpdateLoginStatus 会同步更新这些 DTO
                 dto.IsLoggedIn = lazyContext.Value.Result.AccountInfo.IsLoggedIn;
             }
         }
@@ -190,8 +200,10 @@ public partial class AccountManager
     /// </summary>
     public async Task DeleteAccountAsync(long userId)
     {
-        // 从数据库删除
+        // 从数据库删除账号及关联设置、战报
         await _fsql.Delete<AccountEntity>().Where(a => a.UserId == userId).ExecuteAffrowsAsync();
+        await _fsql.Delete<PlayerSettingEntity>().Where(s => s.UserId == userId).ExecuteAffrowsAsync();
+        await _fsql.Delete<BattleLogEntity>().Where(b => b.UserId == userId).ExecuteAffrowsAsync();
         
         // 从活跃缓存中移除并释放资源
         if (_activeAccounts.TryRemove(userId, out var lazyContext))
@@ -221,7 +233,9 @@ public partial class AccountManager
         }
 
         // 2. 更新内存中活跃上下文的状态
-        if (_activeAccounts.TryGetValue(userId, out var lazyContext) && lazyContext.IsValueCreated)
+        if (_activeAccounts.TryGetValue(userId, out var lazyContext) &&
+            lazyContext.IsValueCreated &&
+            lazyContext.Value.IsCompletedSuccessfully)
         {
             var accountInfo = lazyContext.Value.Result.AccountInfo;
             accountInfo.IsLoggedIn = isLoggedIn;

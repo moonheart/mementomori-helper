@@ -84,6 +84,11 @@ public partial class NetworkManager : IDisposable
     // Synchronized data
     public UserSyncData UserSyncData { get; private set; } = new();
 
+    public void ReplaceUserSyncData(UserSyncData userSyncData)
+    {
+        UserSyncData = userSyncData ?? new UserSyncData();
+    }
+
     [AutoConstructorInitializer]
     private void InitializeInternal()
     {
@@ -99,10 +104,12 @@ public partial class NetworkManager : IDisposable
             AppVersion = _versionService.AppVersion
         };
 
-        // 创建 HTTP 客户端
+        // 创建 HTTP 客户端 (优先 HTTP/2，避免部分 ELB/WAF 拒绝默认 HTTP/1.1 Schannel ClientHello，issue #138)
         _httpClient = new HttpClient(MoriHttpClientHandler)
         {
-            Timeout = TimeSpan.FromSeconds(30)
+            Timeout = TimeSpan.FromSeconds(30),
+            DefaultRequestVersion = System.Net.HttpVersion.Version20,
+            DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrLower
         };
 
         // 创建 Unity HTTP 客户端（用于某些特殊请求）
@@ -222,7 +229,19 @@ public partial class NetworkManager : IDisposable
 
         SetGameApiHost(response.ApiHost);
         _grpcChannel?.Dispose();
-        _grpcChannel = GrpcChannel.ForAddress(new Uri($"https://{response.MagicOnionHost}:{response.MagicOnionPort}"));
+        _grpcChannel = GrpcChannel.ForAddress(
+            new Uri($"https://{response.MagicOnionHost}:{response.MagicOnionPort}"),
+            new GrpcChannelOptions
+            {
+                HttpHandler = new SocketsHttpHandler
+                {
+                    EnableMultipleHttp2Connections = true,
+                    SslOptions = new System.Net.Security.SslClientAuthenticationOptions
+                    {
+                        AllowTlsResume = false
+                    }
+                }
+            });
 
         _logger.LogInformation("MagicOnion channel set: {Host}:{Port}", response.MagicOnionHost, response.MagicOnionPort);
     }
@@ -298,7 +317,9 @@ public partial class NetworkManager : IDisposable
             // 序列化请求
             var requestBytes = MessagePackSerializer.Serialize(request);
 
-        // 重试标签（用于自动更新后重试）
+        // 重试标签（用于自动更新后重试，限制次数避免探测失败时死循环）
+        var updateRetryCount = 0;
+        const int maxUpdateRetries = 2;
         RETRY_AFTER_UPDATE:
             try
             {
@@ -324,14 +345,22 @@ public partial class NetworkManager : IDisposable
                         var error = MessagePackSerializer.Deserialize<ApiErrorResponse>(errorStream);
 
                         // 特殊处理：需要客户端更新
-                        if (error.ErrorCode == ErrorCode.CommonRequireClientUpdate)
+                        if (error.ErrorCode == ErrorCode.CommonRequireClientUpdate && updateRetryCount < maxUpdateRetries)
                         {
-                            _logger.LogWarning("Client update required, attempting auto-update via VersionService...");
+                            updateRetryCount++;
+                            var previousVersion = MoriHttpClientHandler.AppVersion;
+                            _logger.LogWarning("Client update required (retry {Retry}/{Max}), attempting auto-update via VersionService...",
+                                updateRetryCount, maxUpdateRetries);
                             await _versionService.RefreshVersionAsync();
                             MoriHttpClientHandler.AppVersion = _versionService.AppVersion;
 
-                            // 更新请求中的字节（如果有必要，虽然 GetDataUriRequest 没传版本，但以防万一）
-                            goto RETRY_AFTER_UPDATE; // 更新后重试
+                            if (!string.Equals(previousVersion, MoriHttpClientHandler.AppVersion, StringComparison.Ordinal))
+                            {
+                                goto RETRY_AFTER_UPDATE;
+                            }
+
+                            _logger.LogError("AppVersion did not change after refresh ({Version}); aborting retry to avoid infinite loop",
+                                previousVersion);
                         }
 
                         // 特殊错误日志
@@ -366,13 +395,19 @@ public partial class NetworkManager : IDisposable
                 await using var stream = await response.Content.ReadAsStreamAsync();
                 var result = MessagePackSerializer.Deserialize<TResp>(stream);
 
-                // 处理 UserSyncData（增量合并）
+                // 处理 UserSyncData (GetUserDataResponse 全量替换，避免切换世界时串号污染；其他响应增量合并)
                 if (result is IUserSyncApiResponse userSyncResponse)
                 {
                     if (userSyncResponse.UserSyncData != null)
                     {
-                        // 使用 UserItemEditorMergeUserSyncData 进行增量合并
-                        UserSyncData.UserItemEditorMergeUserSyncData(userSyncResponse.UserSyncData);
+                        if (result is GetUserDataResponse)
+                        {
+                            UserSyncData = userSyncResponse.UserSyncData;
+                        }
+                        else
+                        {
+                            UserSyncData.UserItemEditorMergeUserSyncData(userSyncResponse.UserSyncData);
+                        }
                     }
                     userDataCallback?.Invoke(userSyncResponse.UserSyncData);
                 }
@@ -391,7 +426,17 @@ public partial class NetworkManager : IDisposable
         }
         finally
         {
-            _requestSemaphore.Release();
+            if (!_disposed)
+            {
+                try
+                {
+                    _requestSemaphore.Release();
+                }
+                catch (ObjectDisposedException)
+                {
+                    // Disposed during application shutdown
+                }
+            }
         }
     }
 
@@ -428,8 +473,12 @@ public partial class NetworkManager : IDisposable
         throw new InvalidOperationException($"No API attribute found for type {type.Name}");
     }
 
+    private volatile bool _disposed;
+
     public void Dispose()
     {
+        if (_disposed) return;
+        _disposed = true;
         _cts.Cancel();
         _cts.Dispose();
         _requestSemaphore?.Dispose();

@@ -1,10 +1,12 @@
+using System.Net.Security;
+
 namespace MementoMori.Api.Infrastructure;
 
 /// <summary>
 /// Memento Mori HTTP 客户端处理器
 /// 管理 Ortega 协议的特殊 Header
 /// </summary>
-public class MeMoriHttpClientHandler : HttpClientHandler
+public class MeMoriHttpClientHandler : DelegatingHandler
 {
     private readonly Dictionary<string, string> _managedHeaders = new();
     private readonly SemaphoreSlim _semaphoreSlim = new(1, 1);
@@ -25,13 +27,24 @@ public class MeMoriHttpClientHandler : HttpClientHandler
 
     public string OrtegaUuid => _managedHeaders.GetValueOrDefault("ortegauuid", string.Empty);
 
-    public MeMoriHttpClientHandler()
+    public MeMoriHttpClientHandler() : base(CreateInnerHandler())
     {
         _managedHeaders["ortegaaccesstoken"] = "";
         _managedHeaders["ortegadevicetype"] = "2"; // Android
         SetOrtegaUuid(Guid.NewGuid().ToString("N"), false);
         _managedHeaders["accept-encoding"] = "gzip";
         _managedHeaders["user-agent"] = "BestHTTP/2 v2.3.0";
+    }
+
+    private static SocketsHttpHandler CreateInnerHandler()
+    {
+        return new SocketsHttpHandler
+        {
+            SslOptions = new SslClientAuthenticationOptions
+            {
+                AllowTlsResume = false
+            }
+        };
     }
 
     public void SetAccessToken(string token)

@@ -177,13 +177,14 @@ public partial class JobManagerService
     }
 
     /// <summary>
-    /// 注销指定用户的所有任务
+    /// 注销指定用户的所有任务 (含自动恢复 ResumeJob)
     /// </summary>
     public async Task UnregisterJobsAsync(long userId)
     {
         var scheduler = await _schedulerFactory.GetScheduler();
         var jobKeys = await scheduler.GetJobKeys(Quartz.Impl.Matchers.GroupMatcher<JobKey>.GroupEquals(userId.ToString()));
         await scheduler.DeleteJobs(jobKeys);
+        await scheduler.DeleteJob(new JobKey($"ResumeJob-{userId}", "resume"));
         _logger.LogInformation("Unregistered all jobs for user {UserId}", userId);
     }
 

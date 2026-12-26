@@ -11,6 +11,9 @@ namespace MementoMori.Api.Infrastructure;
 /// </summary>
 public class LocalRaidHub : Hub
 {
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<long, int> UserConnectionCounts = new();
+    private static readonly SemaphoreSlim ConnectionLock = new(1, 1);
+
     private readonly LocalRaidSessionManager _sessionManager;
     private readonly ILogger<LocalRaidHub> _logger;
 
@@ -40,22 +43,33 @@ public class LocalRaidHub : Hub
         var userId = GetUserId();
         if (userId.HasValue)
         {
-            _logger.LogInformation("LocalRaidHub: User {UserId} connected, ConnectionId: {ConnectionId}", 
-                userId, Context.ConnectionId);
-            
-            // 将用户加入其个人组，便于定向推送
-            await Groups.AddToGroupAsync(Context.ConnectionId, userId.Value.ToString());
-            
-            // 自动创建 MagicOnion 会话
+            int count;
+            await ConnectionLock.WaitAsync();
             try
             {
+                count = UserConnectionCounts.AddOrUpdate(userId.Value, 1, (_, c) => c + 1);
+            }
+            finally
+            {
+                ConnectionLock.Release();
+            }
+
+            _logger.LogInformation("LocalRaidHub: User {UserId} connected, ConnectionId: {ConnectionId} (active tabs: {Count})",
+                userId, Context.ConnectionId, count);
+
+            try
+            {
+                // 将用户加入其个人组，便于定向推送
+                await Groups.AddToGroupAsync(Context.ConnectionId, userId.Value.ToString());
+
+                // 自动创建 MagicOnion 会话
                 var session = await _sessionManager.GetOrCreateSessionAsync(userId.Value);
-                _logger.LogInformation("LocalRaidHub: Session created for user {UserId}, IsConnected: {IsConnected}", 
+                _logger.LogInformation("LocalRaidHub: Session created for user {UserId}, IsConnected: {IsConnected}",
                     userId, session.IsConnected);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "LocalRaidHub: Failed to create session for user {UserId}", userId);
+                _logger.LogError(ex, "LocalRaidHub: Failed to initialize connection/session for user {UserId}", userId);
             }
         }
         await base.OnConnectedAsync();
@@ -66,10 +80,23 @@ public class LocalRaidHub : Hub
         var userId = GetUserId();
         if (userId.HasValue)
         {
-            _logger.LogInformation("LocalRaidHub: User {UserId} disconnected", userId);
-            
-            // 用户断开连接时，移除会话
-            await _sessionManager.RemoveSessionAsync(userId.Value);
+            await ConnectionLock.WaitAsync();
+            try
+            {
+                var remaining = UserConnectionCounts.AddOrUpdate(userId.Value, 0, (_, c) => Math.Max(0, c - 1));
+                _logger.LogInformation("LocalRaidHub: User {UserId} disconnected (remaining tabs: {Count})", userId, remaining);
+
+                // 仅当该用户所有标签页都断开时才原子移除 MagicOnion 会话
+                if (remaining == 0)
+                {
+                    UserConnectionCounts.TryRemove(userId.Value, out _);
+                    await _sessionManager.RemoveSessionAsync(userId.Value);
+                }
+            }
+            finally
+            {
+                ConnectionLock.Release();
+            }
         }
         await base.OnDisconnectedAsync(exception);
     }

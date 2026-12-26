@@ -270,8 +270,12 @@ public partial class LegacyConfigImporter
 
         if (gameConfig.Shop != null)
             await SaveAsync(userId, SettingKeys.Shop, Normalize(gameConfig.Shop), result);
-        if (gameConfig.DungeonBattle != null)
-            await SaveAsync(userId, SettingKeys.DungeonBattle, MapDungeon(gameConfig.DungeonBattle, result), result);
+        if (gameConfig.DungeonBattle != null || gameConfig.DungeonBattleRelicSort is { Count: > 0 })
+            await SaveAsync(
+                userId,
+                SettingKeys.DungeonBattle,
+                MapDungeon(gameConfig.DungeonBattle ?? new LegacyDungeonBattle(), gameConfig.DungeonBattleRelicSort, result),
+                result);
         if (gameConfig.Items != null)
             await SaveAsync(userId, SettingKeys.Items, Normalize(gameConfig.Items), result);
         if (gameConfig.BountyQuestAuto != null)
@@ -580,17 +584,22 @@ public partial class LegacyConfigImporter
             model.DisabledDailyActions.Remove(EquipmentReinforcementAction);
         }
 
+        // 旧版没有 AutoBuyShopItem 开关，只要配置了商品就默认自动运行；迁移时开启以避免静默禁用
+        model.AutoBuyShopItem = true;
+
         return model;
     }
 
     private static GameConfig.DungeonBattleConfig MapDungeon(
         LegacyDungeonBattle legacy,
+        List<GameConfig.DungeonBattleRelicSortInfo>? relicSort,
         LegacyImportResult result)
     {
         var json = JsonConvert.SerializeObject(legacy);
         var model = JsonConvert.DeserializeObject<GameConfig.DungeonBattleConfig>(json)
                     ?? new GameConfig.DungeonBattleConfig();
         model.ShopTargetItems ??= new List<GameConfig.ShopDiscountItem>();
+        model.RelicSort = relicSort?.ToList() ?? new List<GameConfig.DungeonBattleRelicSortInfo>();
 
         if (legacy.ShopDiscountPercent is > 0)
         {
@@ -620,16 +629,19 @@ public partial class LegacyConfigImporter
                     FilterStrategy = CharacterFilterStrategy.Character
                 });
             }
+            else if (filter.FilterStrategy == LegacyCharacterFilterStrategy.PropertyMoreThanSelf)
+            {
+                option.CharacterFilters.Add(new CharacterFilter
+                {
+                    CharacterId = filter.CharacterId,
+                    FilterStrategy = CharacterFilterStrategy.PropertyMoreThanSelf,
+                    BattleParameterType = filter.BattleParameterType
+                });
+            }
             else
             {
                 AddDropped(result,
                     $"{label}: 过滤器策略 {filter.FilterStrategy} 新版本不支持 (characterId={filter.CharacterId})");
-            }
-
-            if (filter.BattleParameterType != 0)
-            {
-                AddDropped(result,
-                    $"{label}: BattleParameterType={filter.BattleParameterType} 新版本不支持 (characterId={filter.CharacterId})");
             }
         }
 
@@ -639,11 +651,6 @@ public partial class LegacyConfigImporter
     private static void ReportLegacyOnlyFields(LegacyRoot legacy, LegacyImportResult result)
     {
         var gameConfig = legacy.GameConfig;
-
-        if (gameConfig.DungeonBattleRelicSort is {Count: > 0})
-        {
-            AddDropped(result, $"DungeonBattleRelicSort ({gameConfig.DungeonBattleRelicSort.Count} 条) 新版本不支持");
-        }
 
         if (gameConfig.DungeonBattle?.ShopDiscountPercent is > 0)
         {

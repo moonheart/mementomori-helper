@@ -35,9 +35,18 @@ public partial class MasterDataService : BackgroundService
         }
     }
 
+    public bool InitialSyncSucceeded { get; private set; }
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         _logger.LogInformation("MasterDataService is starting.");
+
+        // 仅当 Program.cs 启动同步已成功时才先等 1 小时；若启动同步失败则立即重试
+        if (InitialSyncSucceeded)
+        {
+            _logger.LogInformation("Next sync in 1 hour...");
+            await Task.Delay(TimeSpan.FromHours(1), stoppingToken);
+        }
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -51,7 +60,6 @@ public partial class MasterDataService : BackgroundService
                 _logger.LogError(ex, "Error occurred while syncing master data");
             }
 
-            // 3. 等待 1 小时
             _logger.LogInformation("Next sync in 1 hour...");
             await Task.Delay(TimeSpan.FromHours(1), stoppingToken);
         }
@@ -124,6 +132,7 @@ public partial class MasterDataService : BackgroundService
             _logger.LogInformation("Master sync completed. Updated: {Updated}, Skipped: {Skipped}", updatedCount, skippedCount);
 
             Masters.LoadAllMasters();
+            InitialSyncSucceeded = true;
 
             // 语言包可能刚被覆盖, 让本地化缓存下次请求重新读文件
             if (updatedCount > 0) LocalizationService.Invalidate();

@@ -165,9 +165,32 @@ public class LocalRaidSession : IDisposable
     public void Dispose()
     {
         _cts.Cancel();
-        _cts.Dispose();
-        Client?.ClearLocalRaidReceiver();
-        Client?.DisposeAsync();
+        var client = Client;
+        Client = null;
+        client?.ClearLocalRaidReceiver();
+        if (client != null)
+        {
+            var cts = _cts;
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await client.DisposeAsync();
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogDebug(ex, "Error disposing MagicOnion client for user {UserId}", UserId);
+                }
+                finally
+                {
+                    cts.Dispose();
+                }
+            });
+        }
+        else
+        {
+            _cts.Dispose();
+        }
         _logger.LogInformation("LocalRaid session disposed for user {UserId}", UserId);
     }
 }

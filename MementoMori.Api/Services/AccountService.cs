@@ -72,6 +72,7 @@ public partial class AccountService
 
     public async Task DeleteAccountAsync(long userId)
     {
+        await _jobManager.UnregisterJobsAsync(userId);
         await _accountManager.DeleteAccountAsync(userId);
     }
 
@@ -144,7 +145,13 @@ public partial class AccountService
 
             // 4.2 获取用户数据（参考原始 Blazor 版本的 AuthLogin 流程）
             _logger.LogInformation("Fetching user data for user {UserId}", userId);
-            await nm.SendRequest<GetUserDataRequest, GetUserDataResponse>(new GetUserDataRequest());
+            await nm.SendRequest<GetUserDataRequest, GetUserDataResponse>(new GetUserDataRequest(), data =>
+            {
+                if (data != null)
+                {
+                    nm.ReplaceUserSyncData(data);
+                }
+            });
 
             // 5. 更新本地账号登录状态
             _accountManager.UpdateLoginStatus(userId, true, latestWorld.WorldId);
