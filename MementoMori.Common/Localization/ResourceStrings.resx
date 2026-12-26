@@ -587,6 +587,159 @@
   <data name="Confirm" xml:space="preserve">
       <value>Confirm</value>
   </data>
+  <data name="TabAutomation" xml:space="preserve">
+    <value>Automation</value>
+  </data>
+  <data name="TabBattle" xml:space="preserve">
+    <value>Battle</value>
+  </data>
+  <data name="TabGachaShop" xml:space="preserve">
+    <value>Gacha &amp; Shop</value>
+  </data>
+  <data name="NoAccount" xml:space="preserve">
+    <value>No account</value>
+  </data>
+  <data name="GroupGrowth" xml:space="preserve">
+    <value>Growth</value>
+  </data>
+  <data name="GroupDailyBattles" xml:space="preserve">
+    <value>Daily &amp; battles</value>
+  </data>
+  <data name="GroupGacha" xml:space="preserve">
+    <value>Gacha</value>
+  </data>
+  <data name="CronServerTimeHint" xml:space="preserve">
+    <value>Times are in game server time</value>
+  </data>
+  <data name="CronEveryHour" xml:space="preserve">
+    <value>Every hour</value>
+  </data>
+  <data name="CronEveryDay" xml:space="preserve">
+    <value>Every day</value>
+  </data>
+  <data name="CronEveryWeek" xml:space="preserve">
+    <value>Every week</value>
+  </data>
+  <data name="CronCustom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="CronAtMinute" xml:space="preserve">
+    <value>At minute</value>
+  </data>
+  <data name="CronAddTime" xml:space="preserve">
+    <value>Add time</value>
+  </data>
+  <data name="CronDay" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="CronHelp" xml:space="preserve">
+    <value>Cron help</value>
+  </data>
+  <data name="CronInvalid" xml:space="preserve">
+    <value>Not a valid Quartz cron (sec min hour day month weekday)</value>
+  </data>
+  <data name="CronInvalidShort" xml:space="preserve">
+    <value>Invalid schedule</value>
+  </data>
+  <data name="CronCustomSchedule" xml:space="preserve">
+    <value>Custom schedule</value>
+  </data>
+  <data name="CronDescFormat" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="CronTimeAt" xml:space="preserve">
+    <value>At {0}</value>
+  </data>
+  <data name="CronTimeEveryHourAt" xml:space="preserve">
+    <value>Every hour at :{0}</value>
+  </data>
+  <data name="CronTimeEveryNHoursAt" xml:space="preserve">
+    <value>Every {0} hours at :{1}</value>
+  </data>
+  <data name="CronTimeEveryNMin" xml:space="preserve">
+    <value>Every {0} min</value>
+  </data>
+  <data name="CronDaysEveryDay" xml:space="preserve">
+    <value>every day</value>
+  </data>
+  <data name="CronDaysWeekdays" xml:space="preserve">
+    <value>on weekdays</value>
+  </data>
+  <data name="CronDaysWeekends" xml:space="preserve">
+    <value>on weekends</value>
+  </data>
+  <data name="CronDaysEvery" xml:space="preserve">
+    <value>every {0}</value>
+  </data>
+  <data name="CronDaysMonthDay" xml:space="preserve">
+    <value>on day {0} of the month</value>
+  </data>
+  <data name="BattleRecent" xml:space="preserve">
+    <value>Recent battles</value>
+  </data>
+  <data name="BattleCounts" xml:space="preserve">
+    <value>{0} shown · {1} won · {2} lost</value>
+  </data>
+  <data name="BattleEmpty" xml:space="preserve">
+    <value>No battles recorded yet. Quest, tower and PvP fights show up here after they run.</value>
+  </data>
+  <data name="BattlePick" xml:space="preserve">
+    <value>Pick a battle on the left to see who did the damage and who died.</value>
+  </data>
+  <data name="BattleVictory" xml:space="preserve">
+    <value>Victory</value>
+  </data>
+  <data name="BattleDefeat" xml:space="preserve">
+    <value>Defeat</value>
+  </data>
+  <data name="BattleEndedOnTurn" xml:space="preserve">
+    <value>ended on turn {0}</value>
+  </data>
+  <data name="BattleOutOfTurns" xml:space="preserve">
+    <value>ran out of turns, counts as a loss</value>
+  </data>
+  <data name="BattleReplay" xml:space="preserve">
+    <value>Replay</value>
+  </data>
+  <data name="BattleDownload" xml:space="preserve">
+    <value>Download the log file</value>
+  </data>
+  <data name="BattleYourTeam" xml:space="preserve">
+    <value>Your team</value>
+  </data>
+  <data name="BattleEnemy" xml:space="preserve">
+    <value>Enemy</value>
+  </data>
+  <data name="BattleAliveDamage" xml:space="preserve">
+    <value>{0}/{1} alive · {2} total damage</value>
+  </data>
+  <data name="BattleUnit" xml:space="preserve">
+    <value>Unit</value>
+  </data>
+  <data name="BattleDamageDealt" xml:space="preserve">
+    <value>Damage dealt</value>
+  </data>
+  <data name="BattleTaken" xml:space="preserve">
+    <value>Taken</value>
+  </data>
+  <data name="BattleHealed" xml:space="preserve">
+    <value>Healed</value>
+  </data>
+  <data name="BattleHpLeft" xml:space="preserve">
+    <value>HP left</value>
+  </data>
+  <data name="BattleDead" xml:space="preserve">
+    <value>dead</value>
+  </data>
+  <data name="BattleMainQuest" xml:space="preserve">
+    <value>Main quest</value>
+  </data>
+  <data name="NoAccountHint" xml:space="preserve">
+    <value>No account yet. Add your game account to start (Transfer ID + password from the game's settings).</value>
+  </data>
+  <data name="AddAccount" xml:space="preserve">
+    <value>Add account</value>
+  </data>
   <data name="ActionAchievementReward" xml:space="preserve">
       <value>Claim achievement rewards</value>
   </data>
@@ -901,6 +1054,48 @@
   </data>
   <data name="BountyTargetItems" xml:space="preserve">
       <value>Target items: {0}</value>
+  </data>
+  <data name="DungeonUnequipping" xml:space="preserve">
+    <value>Cave event: taking gear off {0} characters before entering</value>
+  </data>
+  <data name="DungeonReequipped" xml:space="preserve">
+    <value>Cave event: gear back on {0} characters</value>
+  </data>
+  <data name="DungeonAllDown" xml:space="preserve">
+    <value>Cave: every character is down and no recovery items are left to use</value>
+  </data>
+  <data name="DungeonBought" xml:space="preserve">
+    <value>Cave shop: bought {0} ×{1}</value>
+  </data>
+  <data name="DungeonGuestJoined" xml:space="preserve">
+    <value>Cave: {0} joined the party</value>
+  </data>
+  <data name="ActionLegendInheritance" xml:space="preserve">
+    <value>Legend gear inheritance</value>
+  </data>
+  <data name="ActionMatchlessInheritance" xml:space="preserve">
+    <value>Matchless gear inheritance</value>
+  </data>
+  <data name="InheritNothing" xml:space="preserve">
+    <value>{0}: no unequipped S gear at level 1 to pass on</value>
+  </data>
+  <data name="InheritNoTarget" xml:space="preserve">
+    <value>No D gear of the same slot to receive {0}</value>
+  </data>
+  <data name="InheritDone" xml:space="preserve">
+    <value>Inherited {0} => {1}</value>
+  </data>
+  <data name="InheritFinished" xml:space="preserve">
+    <value>{0}: {1} piece(s) inherited</value>
+  </data>
+  <data name="ActionBountyQuestRemake" xml:space="preserve">
+    <value>Reroll bounty quests</value>
+  </data>
+  <data name="BountyRemakeNothing" xml:space="preserve">
+    <value>Bounty quests: nothing left undispatched to reroll</value>
+  </data>
+  <data name="BountyRemakeDone" xml:space="preserve">
+    <value>Bounty quests rerolled</value>
   </data>
   <data name="DungeonAlreadyCleared" xml:space="preserve">
       <value>Dungeon already fully cleared.</value>

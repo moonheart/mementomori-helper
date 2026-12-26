@@ -111,6 +111,13 @@ namespace MementoMori.Ortega.Share
 			return ConvertDateTimeToTimeStamp(nextChangeDayDateTime);
 		}
 
+		public DateTime GetLocalNextChangeDayTime(DateTime localDateTime)
+		{
+			DateTime dateTime = localDateTime - TimeUtil.ChangeDayTime;
+			DateTime nextChangeDayDateTime = dateTime.Date.AddDays(1.0) + TimeUtil.ChangeDayTime;
+			return nextChangeDayDateTime;
+		}
+
 		public long GetLocalLastMondayTimeStamp()
 		{
 			DateTime baseDate = (GetLocalDateTime() - TimeUtil.ChangeDayTime).Date;

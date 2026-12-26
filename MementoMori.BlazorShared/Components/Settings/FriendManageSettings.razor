@@ -46,14 +46,14 @@
     protected override async Task AccountChanged()
     {
         var playerOpt = PlayersOptions.Value.GetOrAdd(NetworkManager.PlayerId, (id) => new PlayerOption() {PlayerId = id});
+        // 先同步三个开关的显示值, 再去拉好友列表 (网络请求慢/挂起时另两个开关不应一直停在关闭)
+        _autoRemoveFriend = playerOpt.FriendManage.AutoRemoveInactiveFriend;
+        _autoAcceptNewFriend = playerOpt.FriendManage.AutoAcceptFriendRequest;
+        _autoApplyFriend = playerOpt.FriendManage.AutoSendFriendRequest;
         if (NetworkManager.PlayerId > 0)
         {
             await autoDeleteChanged(playerOpt.FriendManage.AutoRemoveInactiveFriend);
         }
-
-        _autoRemoveFriend = playerOpt.FriendManage.AutoRemoveInactiveFriend;
-        _autoAcceptNewFriend = playerOpt.FriendManage.AutoAcceptFriendRequest;
-        _autoApplyFriend = playerOpt.FriendManage.AutoSendFriendRequest;
     }
 
 
@@ -62,7 +62,9 @@
         PlayersOptions.Update(opt =>
         {
             var playerOpt = opt.GetOrAdd(NetworkManager.PlayerId, (id) => new PlayerOption() {PlayerId = id});
-            playerOpt.FriendManage.AutoRemoveWhitelist = _friendWhiteList.Select(d => d.Id).ToList();
+            // 好友列表没加载过 (自动移除关闭) 时不要把已有白名单清空
+            if (_friendList.Count > 0)
+                playerOpt.FriendManage.AutoRemoveWhitelist = _friendWhiteList.Select(d => d.Id).ToList();
             playerOpt.FriendManage.AutoRemoveInactiveFriend = _autoRemoveFriend;
             playerOpt.FriendManage.AutoAcceptFriendRequest = _autoAcceptNewFriend;
             playerOpt.FriendManage.AutoSendFriendRequest = _autoApplyFriend;
@@ -101,6 +103,7 @@
                         _friendList.Add(new FriendInfo() {Id = l, Name = "Unknown", IsWhiteList = true});
                     }
                 }
+                _friendWhiteList = _friendList.Where(d => d.IsWhiteList).ToList();
             }
         }
         catch (Exception e)

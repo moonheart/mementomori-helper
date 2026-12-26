@@ -98,4 +98,6 @@ export enum CommonSeType {
     MiningQuestSpecialAttackCollection = 21003,
     MiningQuestResultTitleAppear = 21004,
     MiningQuestResultItemAppear = 21005,
+    EmberCollectionPointReached = 22001,
+    GachaRecycleTradeCountEffect = 23001,
 }

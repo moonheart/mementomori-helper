@@ -71,6 +71,10 @@ namespace MementoMori.Ortega.Share.Enums
 		[Description("自身がミッション達成済みでポイント受取可能な場合")]
 		ReceivableUnionMissionPoint,
 		[Description("受け取り可能な累計ポイント報酬が存在する場合")]
-		ReceivableUnionMissionReward
+		ReceivableUnionMissionReward,
+		[Description("種火収集が機能解放済み、かつ、種火収集ダイアログへ未遷移の場合")]
+		NotVisitEmberCollection,
+		[Description("受け取り可能な種火収集の無料報酬が存在する場合")]
+		ReceivableEmberCollectionReward,
 	}
 }

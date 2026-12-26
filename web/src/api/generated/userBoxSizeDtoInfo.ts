@@ -6,4 +6,5 @@
 export class UserBoxSizeDtoInfo {
     characterBoxSizeId: number;
     playerId: number;
+    ticketFrameCount: number;
 }

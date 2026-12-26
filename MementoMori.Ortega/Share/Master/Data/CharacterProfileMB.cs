@@ -87,10 +87,42 @@ namespace MementoMori.Ortega.Share.Master.Data
         [PropertyOrder(3)]
         public int Weight { get; }
 
+        [PropertyOrder(20)]
+        [Description("身長リスト")]
+        public IReadOnlyList<int> Heights { get; }
+
+        [PropertyOrder(21)]
+        [Description("体重リスト")]
+        public IReadOnlyList<int> Weights { get; }
+
+        [PropertyOrder(22)]
+        [Description("誕生日リスト")]
+        public IReadOnlyList<int> Birthdays { get; }
+
+        [PropertyOrder(23)]
+        [Description("血液型リスト")]
+        public IReadOnlyList<int> BloodTypes { get; }
+
+        [PropertyOrder(24)]
+        [Description("CV(JP)キーリスト")]
+        public IReadOnlyList<string> CharacterVoiceJPKeys { get; }
+
+        [PropertyOrder(25)]
+        [Description("CV(US)キーリスト")]
+        public IReadOnlyList<string> CharacterVoiceUSKeys { get; }
+
+        [PropertyOrder(26)]
+        [Description("複数キャラ表示フラグ")]
+        public bool IsMultipleCharacterDisplay { get; }
+
+        [PropertyOrder(27)]
+        [Description("切替タブ名キーリスト")]
+        public IReadOnlyList<string> SwitchButtonNameKeys { get; }
+
         [SerializationConstructor]
         public CharacterProfileMB(long id, bool? isIgnore, string memo, int birthday, CharacterBloodType bloodType, string characterVoiceJPKey, string characterVoiceUSKey, long equipmentCompositeId,
             int height, string descriptionKey, string vocalJPKey, string vocalUSKey, string lamentJPKey, string lamentUSKey, int weight, TranslatedText movieJpUrl, TranslatedText movieUsUrl,
-            string gachaResultMessage2Key, string lyricsJPKey, string lyricsUSKey, IReadOnlyList<string> searchKeywordsJP)
+            string gachaResultMessage2Key, string lyricsJPKey, string lyricsUSKey, IReadOnlyList<string> searchKeywordsJP, IReadOnlyList<int> heights, IReadOnlyList<int> weights, IReadOnlyList<int> birthdays, IReadOnlyList<int> bloodTypes, IReadOnlyList<string> characterVoiceJPKeys, IReadOnlyList<string> characterVoiceUSKeys, bool isMultipleCharacterDisplay, IReadOnlyList<string> switchButtonNameKeys)
             : base(id, isIgnore, memo)
         {
             Birthday = birthday;
@@ -111,6 +143,14 @@ namespace MementoMori.Ortega.Share.Master.Data
             LyricsJPKey = lyricsJPKey;
             LyricsUSKey = lyricsUSKey;
             SearchKeywordsJP = searchKeywordsJP;
+            Heights = heights;
+            Weights = weights;
+            Birthdays = birthdays;
+            BloodTypes = bloodTypes;
+            CharacterVoiceJPKeys = characterVoiceJPKeys;
+            CharacterVoiceUSKeys = characterVoiceUSKeys;
+            IsMultipleCharacterDisplay = isMultipleCharacterDisplay;
+            SwitchButtonNameKeys = switchButtonNameKeys;
         }
 
         public CharacterProfileMB() : base(0L, null, null)

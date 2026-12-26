@@ -30,4 +30,6 @@ public class ShopBannerInfo
 
     [Description("コピーボタンを表示フラグ")]
     public bool IsDisplayCopyButton { get; set; }
+
+    public WebStoreDescriptionDialogDisplayType WebStoreDescriptionDialogDisplayType { get; set; }
 }

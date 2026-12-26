@@ -292,6 +292,10 @@ public static class Masters
 
     public static UnionMissionTotalPointRewardTable UnionMissionTotalPointRewardTable { get; } = new();
 
+    public static EmberCollectionTable EmberCollectionTable { get; } = new();
+
+    public static FeatureRedirectSettingsTable FeatureRedirectSettingsTable { get; } = new();
+
     public static ITable[] GetAllTables()
     {
         return new ITable[]
@@ -438,7 +442,9 @@ public static class Masters
             UnionMissionTable,
             UnionMissionRankingRewardTable,
             UnionMissionRepeatPersonalRewardTable,
-            UnionMissionTotalPointRewardTable
+            UnionMissionTotalPointRewardTable,
+            EmberCollectionTable,
+            FeatureRedirectSettingsTable
         };
     }
 

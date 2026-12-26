@@ -245,6 +245,8 @@ namespace MementoMori.Ortega.Share
 		BattleAutoPrivilegeRemain,
 		[Description("高速周回の最大値を超えました。")]
 		BattleAutoOverQuickMaxCount,
+		[Description("高速バトルチケットで高速周回できません")]
+		BattleAutoInvalidBattleTicketQuick,
 		[Description("ユーザーのボスバトルデータがありません")]
 		BattleBossUserBattleBossDtoNotFound = 111000,
 		[Description("ユーザーのステータスデータがありません")]
@@ -563,6 +565,8 @@ namespace MementoMori.Ortega.Share
 		CharacterRankUpPrioritySettingInvalid,
 		[Description("最も優先度の高いキャラクターが含まれています。")]
 		CharacterShardReversionHighestPrioritySelected,
+		[Description("一括進化の対象外のキャラクターが含まれています。")]
+		CharacterRankUpBulkExcludedCharacterIncluded,
 		[Description("バトル結果が見つかりません。")]
 		LocalRaidBattleResultNotFound = 172000,
 		[Description("幻影の神殿がまだ解放されてありません。")]
@@ -647,6 +651,8 @@ namespace MementoMori.Ortega.Share
 		GuildRaidNotOpenGuildRaid,
 		[Description("受取可能な報酬を全て受取済みです。")]
 		GuildRaidNotExistReceivableReward,
+		[Description("練習機能は利用不可です。")]
+		GuildRaidTrialNotAvailable,
 		[Description("ガチャ開催中です。")]
 		GachaAlreadyBeenOpened = 200110,
 		[Description("既にその聖遺物が選択されています。")]
@@ -687,6 +693,22 @@ namespace MementoMori.Ortega.Share
 		GachaNotSelectedPickupCharacter,
 		[Description("不正なセレクトリスト種別です。")]
 		GachaInvalidSelectListType,
+		[Description("リサイクルガチャではありません。")]
+		GachaNotRecycleGacha,
+		[Description("リサイクルガチャの解放条件を満たしていません。")]
+		GachaRecycleNotOpen,
+		[Description("交換キャラクターが指定されていません。")]
+		GachaEmptyRecycleTradeCharacter,
+		[Description("リサイクルPtの交換回数が不正です。")]
+		GachaInvalidRecycleTradeCount,
+		[Description("リサイクルPtの交換回数が上限を超えています。")]
+		GachaOverLimitRecycleTradeCount,
+		[Description("リサイクルPtと交換できないキャラクターです。")]
+		GachaInvalidRecycleTradeCharacter,
+		[Description("リサイクルPtの交換回数の購入数が不正です。")]
+		GachaInvalidRecycleBuyCount,
+		[Description("Pt交換の条件を満たしていないキャラです。")]
+		GachaNotEnoughRecycleTradeCondition,
 		[Description("ユーザーのステータスデータが存在しません。")]
 		GachaUserStatusDtoNotFound = 200500,
 		[Description("ユーザーの放置バトルデータが存在しません。")]
@@ -697,6 +719,8 @@ namespace MementoMori.Ortega.Share
 		GachaUserGachaSelectListDtoNotFound,
 		[Description("ユーザーのスペシャルセレクトガチャ開催期間データが存在しません。")]
 		GachaUserGachaPeriodDtoNotFound,
+		[Description("ユーザーのリサイクルガチャのPt交換データが存在しません。")]
+		GachaUserGachaRecycleDtoNotFound,
 		[Description("バトルログが見つかりません。")]
 		BattleCommonBattleLogNotFound = 220000,
 		[Description("バトル詳細ログが見つかりません。")]
@@ -1187,6 +1211,14 @@ namespace MementoMori.Ortega.Share
 		ChatNotFoundClearPartyInfo,
 		[Description("バトル情報が存在しません。")]
 		ChatNotFoundBattleLogInfo,
+		[Description("ギルド勧誘チャットのインターバル中です。")]
+		ChatRecruitGuildMemberInterval,
+		[Description("ギルド勧誘チャットが見つかりません。")]
+		ChatRecruitGuildMemberNotFound,
+		[Description("ギルドメンバーの募集期間が終了しました。")]
+		ChatRecruitGuildMemberExpired,
+		[Description("募集していたギルドが解散しました。")]
+		ChatRecruitGuildMemberGuildDisbanded,
 		[Description("未受け取りのプレゼントは削除できません。")]
 		PresentDeleteNotReceivedPresent = 282001,
 		[Description("削除済みのプレゼントは受け取れません。")]
@@ -1837,6 +1869,96 @@ namespace MementoMori.Ortega.Share
 		MiningQuestNotReceivedDailyReward,
 		[Description("マイニングクエストイベントが開放されていません。")]
 		MiningQuestEventNotOpen,
+		[Description("ギルドノートのユーザーデータが見つかりません。")]
+		GuildNoteNotFoundGuildNoteDto = 570000,
+		[Description("ギルドノートの最大件数を超えました。")]
+		GuildNoteOverMaxCount = 571000,
+		[Description("タイトルが入力されていません。")]
+		GuildNoteEmptyTitle,
+		[Description("タイトルの文字数が上限を超えています。")]
+		GuildNoteOverMaxLengthTitle,
+		[Description("本文が入力されていません。")]
+		GuildNoteEmptyContent,
+		[Description("本文の文字数が上限を超えています。")]
+		GuildNoteOverMaxLengthContent,
+		[Description("存在しないギルドノートです。")]
+		GuildNoteNotBelongToGuild,
+		[Description("権限が足りていません。")]
+		GuildNoteHasNoPermission,
+		[Description("カテゴリータイプが不正です。")]
+		GuildNoteInvalidGuildNoteCategoryType,
+		[Description("ギルドノートのリストが不正です。")]
+		GuildNoteInvalidGuildNoteList,
+		[Description("ギルドノートのリストを更新してください。")]
+		GuildNoteNeedRefresh,
+		[Description("ギルドノートを操作中です。")]
+		GuildNoteOperationInProgress,
+		[Description("ギルドストックが不足しています。")]
+		UnionMissionEntryNotEnoughGuildFame = 581000,
+		[Description("団結ミッションに既にエントリーしています。")]
+		UnionMissionDuplicateEntry,
+		[Description("団結ミッションのエントリー期間外です。")]
+		UnionMissionNotInEntryPeriod,
+		[Description("プレイヤーがギルドに所属していません。")]
+		UnionMissionNotBelongToGuild,
+		[Description("イベント期間が終了しました。")]
+		UnionMissionEventNotHeld,
+		[Description("存在しないミッションパネルです。")]
+		UnionMissionPanelNotFound,
+		[Description("既に他のミッションを受注中です。")]
+		UnionMissionAlreadyAcceptedOtherMission,
+		[Description("このミッションパネルは受注できません。")]
+		UnionMissionPanelNotAcceptable,
+		[Description("本日の受注回数の残りがありません。")]
+		UnionMissionNoRemainingAcceptCount,
+		[Description("自分が受注しているミッションではありません。")]
+		UnionMissionNotAcceptedByYou,
+		[Description("権限が不足しています。")]
+		UnionMissionHasNoPermission,
+		[Description("まだクールタイム中です。")]
+		UnionMissionStillInCoolTime,
+		[Description("ミッションが達成状態ではありません。")]
+		UnionMissionNotCompleted,
+		[Description("チケットで選択できないミッションです。")]
+		UnionMissionNotSelectableByTicket,
+		[Description("受注回数購入数が不正です。")]
+		UnionMissionInvalidBuyCount,
+		[Description("受け取り可能な累計ポイント報酬がありません。")]
+		UnionMissionNoReceivableTotalPointReward,
+		[Description("累計ポイント報酬の達成条件を満たしていません。")]
+		UnionMissionTotalPointRewardConditionNotMet,
+		[Description("累計ポイント報酬は既に受け取り済みです。")]
+		UnionMissionTotalPointRewardAlreadyReceived,
+		[Description("一日に購入できる受注回数の上限を超えました。")]
+		UnionMissionOverBuyAcceptCount,
+		[Description("既に他のプレイヤーがミッション受注済みのため、受注できません。")]
+		UnionMissionSharedPanelAlreadyAcceptedOnAccept,
+		[Description("既に他のプレイヤーがミッション更新済みのため、受注できません。")]
+		UnionMissionSharedPanelAlreadyUpdatedOnAccept,
+		[Description("既に他のプレイヤーがミッション受注済みのため、更新できません。")]
+		UnionMissionSharedPanelAlreadyAcceptedOnRefresh,
+		[Description("既に他のプレイヤーがミッション更新済みのため、更新できません。")]
+		UnionMissionSharedPanelAlreadyUpdatedOnRefresh,
+		[Description("期限切れのミッションです。")]
+		UnionMissionMissionExpired,
+		[Description("既にクールタイムが完了しています。")]
+		UnionMissionCoolTimeAlreadyCompleted,
+		[Description("集計・マッチング処理時間中は利用できません。")]
+		UnionMissionInBatchTime,
+		[Description("所属ギルドがマッチング済みではありません。")]
+		UnionMissionNotMatched,
+		[Description("団結ミッションのブロックギルドデータが見つかりません。")]
+		UnionMissionNotFoundBlockGuildData,
+		[Description("団結ミッションの対象ワールドではありません。")]
+		UnionMissionNotInMatchingWorld,
+		[Description("種火収集が解放されていません。")]
+		EmberCollectionNotOpen = 591001,
+		[Description("種火収集の報酬受取条件を満たしていません。")]
+		EmberCollectionRewardConditionNotMet,
+		[Description("種火収集の報酬は既に受取済みです。")]
+		EmberCollectionRewardAlreadyReceived,
+		[Description("種火収集の報酬設定が不正です。")]
+		EmberCollectionInvalidReward,
 		[Description("存在しないTreasureChestです。")]
 		ItemOpenTreasureChestIdNotFound = 602004,
 		[Description("存在しないTreasureChestです。")]
@@ -1881,6 +2003,10 @@ namespace MementoMori.Ortega.Share
 		ItemOpenEquipmentSetMaterialBoxNotSupportedLevel,
 		[Description("アダマントボックスが期限外です")]
 		ItemOpenEquipmentSetMaterialBoxNotOpen,
+		[Description("一括使用の心片回帰が解放されていません。")]
+		ItemBulkUseItemShardReversionNotOpen,
+		[Description("心片回帰できない宝箱です。")]
+		ItemOpenTreasureChestShardReversionNotSupported,
 		[Description("LocalRaidで解散に失敗した")]
 		MagicOnionLocalRaidDisbandRoomFailed = 900102,
 		[Description("LocalRaidで他の部屋に参加しているので参加に失敗した")]
@@ -2218,6 +2344,8 @@ namespace MementoMori.Ortega.Share
 		[Description("不正なトークン価格です。")]
 		GmoInvalidTokenPrice,
 		[Description("支払いが完了していません。")]
-		GmoNotPaid
+		GmoNotPaid,
+		[Description("Gmo PayTypeが存在しません。")]
+		GmoNotFoundPayType,
 	}
 }

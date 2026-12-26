@@ -23,6 +23,10 @@ namespace MementoMori.Ortega.Share.Data.ApiInterface.Gacha
 
         public bool IsFreeChangeRelicGacha { get; set; }
 
+        public RecyclePointInfo RecyclePointInfo { get; set; }
+
+        public List<long> DisplayFeatureRedirectSettingsIdList { get; set; }
+
         public UserSyncData UserSyncData { get; set; }
     }
 }

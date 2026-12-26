@@ -38,4 +38,6 @@ export enum NotificationType {
     NotVisitUnionMissionOnDay = 31,
     ReceivableUnionMissionPoint = 32,
     ReceivableUnionMissionReward = 33,
+    NotVisitEmberCollection = 34,
+    ReceivableEmberCollectionReward = 35,
 }

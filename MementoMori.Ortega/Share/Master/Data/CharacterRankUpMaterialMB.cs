@@ -2,6 +2,7 @@
 using MementoMori.Ortega.Share.Enums;
 using MementoMori.Ortega.Share.Master.Attributes;
 using MessagePack;
+using MementoMori.Ortega.Share.Data.Item;
 
 namespace MementoMori.Ortega.Share.Master.Data
 {
@@ -41,8 +42,17 @@ namespace MementoMori.Ortega.Share.Master.Data
 			set;
 		}
 
-		[Description("ランクアップを完了すると適用されるランク")]
+		[Nest(false, 0)]
 		[PropertyOrder(6)]
+		[Description("Material3")]
+		public UserItem MaterialRankItem
+		{
+			get;
+			set;
+		}
+
+		[Description("ランクアップを完了すると適用されるランク")]
+		[PropertyOrder(7)]
 		public CharacterRarityFlags RankUpResultRarityFlags
 		{
 			get;
@@ -58,7 +68,7 @@ namespace MementoMori.Ortega.Share.Master.Data
 		}
 
 		[SerializationConstructor]
-		public CharacterRankUpMaterialMB(long id, bool? isIgnore, string memo, ElementClassificationType elementClassification, RankUpType upType, CharacterRarityFlags rankFlags, CharacterRarityFlags materialRankFlags, CharacterRarityFlags materialRankSecondFlags, CharacterRarityFlags rankUpResultRarityFlags)
+		public CharacterRankUpMaterialMB(long id, bool? isIgnore, string memo, ElementClassificationType elementClassification, RankUpType upType, CharacterRarityFlags rankFlags, CharacterRarityFlags materialRankFlags, CharacterRarityFlags materialRankSecondFlags, UserItem materialRankItem, CharacterRarityFlags rankUpResultRarityFlags)
 			:base(id, isIgnore, memo)
 		{
 			ElementClassification = elementClassification;
@@ -66,6 +76,7 @@ namespace MementoMori.Ortega.Share.Master.Data
 			RankFlags = rankFlags;
 			MaterialRankFlags = materialRankFlags;
 			MaterialRankSecondFlags = materialRankSecondFlags;
+			MaterialRankItem = materialRankItem;
 			RankUpResultRarityFlags = rankUpResultRarityFlags;
 		}
 

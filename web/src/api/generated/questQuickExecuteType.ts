@@ -6,4 +6,5 @@
 export enum QuestQuickExecuteType {
     Currency = 0,
     Privilege = 1,
+    Ticket = 2,
 }

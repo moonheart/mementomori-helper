@@ -49,6 +49,7 @@ import { UserVipGiftDtoInfo } from "./userVipGiftDtoInfo";
 import { ChatSettingData } from "./chatSettingData";
 import { ChatShopItem } from "./chatShopItem";
 import { CharacterIconEffect } from "./characterIconEffect";
+import { EmberCollectionSyncData } from "./emberCollectionSyncData";
 
 export class UserSyncData {
     blockPlayerIdList: number[];
@@ -132,4 +133,5 @@ export class UserSyncData {
     chatSettingData: ChatSettingData;
     chatEmoticonList: ChatShopItem[];
     characterIconEffectList: CharacterIconEffect[];
+    emberCollectionSyncData: EmberCollectionSyncData;
 }

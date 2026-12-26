@@ -63,6 +63,8 @@ namespace MementoMori.Ortega.Share.Enums.Battle.Skill
 		ReceiveDamageStandardDown,
 		[Description("被持続ダメージ減少")]
 		ReceiveTransientDamageDown,
+		[Description("属性ボーナス被ダメージ減少")]
+		ReceiveElementBonusDown,
 		[Description("命中率増加")]
 		HitRateUp = 1500,
 		[Description("回避率増加")]
@@ -293,6 +295,10 @@ namespace MementoMori.Ortega.Share.Enums.Battle.Skill
 		ReceiveDamageStandardUp,
 		[Description("被持続ダメージ増加")]
 		ReceiveTransientDamageUp = 5028,
+		[Description("属性ボーナス与ダメージ減少")]
+		ElementBonusDown,
+		[Description("属性ボーナス被ダメージ増加")]
+		ReceiveElementBonusUp,
 		[Description("命中率減少")]
 		HitRateDown = 5500,
 		[Description("回避率減少")]

@@ -9,6 +9,8 @@ import { ShopProductContractPrivilege } from "./shopProductContractPrivilege";
 import { ShopProductCurrency } from "./shopProductCurrency";
 import { ShopProductCurrencyMission } from "./shopProductCurrencyMission";
 import { ShopProductDefault } from "./shopProductDefault";
+import { ShopProductEmberCollection } from "./shopProductEmberCollection";
+import { ShopProductEmberPack } from "./shopProductEmberPack";
 import { ShopProductFirstChargeBonus } from "./shopProductFirstChargeBonus";
 import { ShopProductGrowthPack } from "./shopProductGrowthPack";
 import { ShopProductGuerrillaPack } from "./shopProductGuerrillaPack";
@@ -25,6 +27,8 @@ export class ShopProductInfo {
     shopProductCurrency: ShopProductCurrency;
     shopProductCurrencyMission: ShopProductCurrencyMission;
     shopProductDefault: ShopProductDefault;
+    shopProductEmberCollection: ShopProductEmberCollection;
+    shopProductEmberPack: ShopProductEmberPack;
     shopProductFirstChargeBonus: ShopProductFirstChargeBonus;
     shopProductGrowthPack: ShopProductGrowthPack;
     shopProductGuerrillaPack: ShopProductGuerrillaPack;

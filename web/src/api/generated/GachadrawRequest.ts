@@ -7,4 +7,5 @@ import { ApiRequestBase } from "./apiRequestBase";
 
 export class GachaDrawRequest extends ApiRequestBase {
     gachaButtonId: number;
+    isAutoShardReversion: boolean;
 }

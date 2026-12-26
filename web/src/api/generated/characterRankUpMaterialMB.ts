@@ -6,6 +6,7 @@
 import { MasterBookBase } from "./masterBookBase";
 import { ElementClassificationType } from "./elementClassificationType";
 import { CharacterRarityFlags } from "./characterRarityFlags";
+import { UserItem } from "./userItem";
 import { RankUpType } from "./rankUpType";
 
 export class CharacterRankUpMaterialMB extends MasterBookBase {
@@ -13,6 +14,7 @@ export class CharacterRankUpMaterialMB extends MasterBookBase {
     materialRankFlags: CharacterRarityFlags;
     materialRankSecondFlags: CharacterRarityFlags;
     rankFlags: CharacterRarityFlags;
+    materialRankItem: UserItem;
     rankUpResultRarityFlags: CharacterRarityFlags;
     upType: RankUpType;
 }

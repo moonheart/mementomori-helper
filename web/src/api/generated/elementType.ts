@@ -11,4 +11,5 @@ export enum ElementType {
     Yellow = 4,
     Light = 5,
     Dark = 6,
+    Star = 7,
 }

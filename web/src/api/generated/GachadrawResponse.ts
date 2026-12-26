@@ -23,5 +23,6 @@ export class GachaDrawResponse extends ApiResponseBase implements IUserSyncApiRe
     isFreeChangeRelicGacha: boolean;
     isGetFirstBonusRelicGacha: boolean;
     isGetSecondBonusRelicGacha: boolean;
+    characterShardReversionItemList: UserItem[];
     userSyncData: UserSyncData;
 }

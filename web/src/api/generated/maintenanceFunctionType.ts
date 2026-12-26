@@ -55,4 +55,8 @@ export enum MaintenanceFunctionType {
     WebStoreAuPay = 48,
     WebStoreSoftBankPay = 49,
     UnionMission = 50,
+    EmberCollection = 51,
+    WebStoreMerPay = 52,
+    WebStoreAeonPay = 53,
+    WebStoreAtokara = 54,
 }

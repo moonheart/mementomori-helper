@@ -12,4 +12,6 @@ export enum GachaTitleColorType {
     BlueGray = 5,
     BluePurple = 6,
     Red = 7,
+    BlueGreen = 8,
+    Slate = 9,
 }

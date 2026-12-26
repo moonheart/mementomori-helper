@@ -10,6 +10,8 @@ namespace MementoMori.Ortega.Share.Enums
 		[Description("属性")]
 		Element,
 		[Description("聖天使の神託")]
-		HolyAngel
+		HolyAngel,
+		[Description("リサイクル")]
+		Recycle,
 	}
 }

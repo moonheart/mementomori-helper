@@ -1,0 +1,125 @@
+name: Publish v1 Build
+
+# v1: 旧 Blazor WebUI/MAUI 发版三件套, 恢复 v1.14.2 时代 CI。
+# 只由 v1.* 标签触发 (标签必须打在包含本文件的 master 提交上);
+# v2/master 发版见 publish-dev.yml。job 上的 if 仅为防 workflow_dispatch 误触。
+on:
+  push:
+    tags:
+      - "v1.*.*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  # 旧 Blazor WebUI (MementoMori.WebUI.csproj)
+  # WebUI 仍是 net9.0, 用 global.json 的 SDK 10 构建 net9 目标 (本地实测可发布)
+  publish-v1:
+    if: ${{ startsWith(github.ref_name, 'v1.') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        rid: [ win-x64, linux-x64, linux-arm64, linux-arm, osx-x64, osx-arm64 ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Publish ${{ matrix.rid }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          dotnet publish ./MementoMori.WebUI/MementoMori.WebUI.csproj -f net9.0 -c Release -r ${{ matrix.rid }} -o publish-${{ matrix.rid }} --sc -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:Version=$VERSION
+      - name: Archive Release ${{ matrix.rid }}
+        uses: thedoctor0/zip-release@0.7.1
+        with:
+          type: 'zip'
+          filename: 'publish-${{ matrix.rid }}.zip'
+          path: './publish-${{ matrix.rid }}/'
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          files: |
+            ./publish-${{ matrix.rid }}.zip
+
+  # 旧 MAUI Android (Maui 项目自 v1.14.2 以来未变)
+  # Maui 是 net9.0-android, 必须用 SDK 9 + maui workload 9, 并在 global.json 里锁定 SDK 9:
+  # runner 上多版本 SDK 共存, dotnet-version 只保证装上 9, 不锁 global.json 会选最新 SDK 11 并报 NETSDK1202
+  publish-maui-android:
+    if: ${{ startsWith(github.ref_name, 'v1.') }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+      - name: Pin .NET 9 SDK in global.json
+        run: |
+          '{"sdk":{"version":"9.0.100","rollForward":"latestFeature"}}' | Set-Content -Encoding utf8 global.json
+          dotnet --version
+      - name: Install MAUI workload
+        run: dotnet workload install maui
+      - name: Write keystore
+        run: |
+          $pfx_cert_byte = [System.Convert]::FromBase64String("${{ secrets.KEYSTORE_BASE64_ENCODED }}")
+          [IO.File]::WriteAllBytes("MementoMori.Maui/mementomori-helper.keystore", $pfx_cert_byte)
+      # ApplicationVersion 用 run_number+1000 (在 shell 里算, GitHub 表达式不支持算术): 本工作流计数从 1 起, 不加基数会低于旧统一工作流的 472 导致无法覆盖升级
+      - name: Build Android
+        run: |
+          $versionCode = ${{ github.run_number }} + 1000
+          dotnet publish .\MementoMori.Maui\MementoMori.Maui.csproj -c Release -f net9.0-android -p:AndroidSigningStorePass=env:KEYSTORE_PASSWORD -p:AndroidSigningKeyPass=env:KEYSTORE_PASSWORD -p:ApplicationDisplayVersion=$((echo ${{ github.ref_name }}) -replace '^v','') -p:ApplicationVersion=$versionCode -o publish-android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          files: |
+            ./publish-android/io.github.moonheart.mementomorihelper-Signed.apk
+
+  # 旧 WebUI Docker (Dockerfile 已处理 global.json 的 SDK 10 锁定)
+  publish-docker-v1:
+    if: ${{ startsWith(github.ref_name, 'v1.') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Docker meta
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: |
+            moonheartmoon/mementomori-webui
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+            type=sha
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Set Version in csproj
+        run: sed -i "s/<Version>.*<\/Version>/<Version>$(echo ${{ github.ref_name }} | sed 's@v@@g')<\/Version>/g" ./MementoMori.WebUI/MementoMori.WebUI.csproj
+        if: startsWith(github.ref, 'refs/tags/')
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          context: .
+          platforms: linux/amd64,linux/arm64
+          file: ./MementoMori.WebUI/Dockerfile

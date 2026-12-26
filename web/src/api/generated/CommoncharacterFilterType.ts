@@ -11,8 +11,9 @@ export enum CommonCharacterFilterType {
     ElementYellow = 4,
     ElementLight = 5,
     ElementDark = 6,
-    JobWarrior = 7,
-    JobSniper = 8,
-    JobSorcerer = 9,
-    Monologue = 10,
+    ElementStar = 7,
+    JobWarrior = 8,
+    JobSniper = 9,
+    JobSorcerer = 10,
+    Monologue = 11,
 }

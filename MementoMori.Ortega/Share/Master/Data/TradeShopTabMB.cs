@@ -6,6 +6,7 @@ using MementoMori.Ortega.Share.Enums;
 using MementoMori.Ortega.Share.Master.Attributes;
 using MementoMori.Ortega.Share.Utils;
 using MessagePack;
+using MementoMori.Ortega.Share.Data.Item;
 
 namespace MementoMori.Ortega.Share.Master.Data
 {
@@ -22,7 +23,7 @@ namespace MementoMori.Ortega.Share.Master.Data
         public TradeShopAutoUpdateType AutoUpdateType { get; }
 
         [Nest(false, 0)]
-        [PropertyOrder(18)]
+        [PropertyOrder(19)]
         [Description("消費アイテムリスト(表示用)")]
         public IReadOnlyList<ConsumeItemInfo> ConsumeItemInfos { get; }
 
@@ -44,7 +45,7 @@ namespace MementoMori.Ortega.Share.Master.Data
         public long DecorationSpecialId { get; }
 
         [DateTimeString]
-        [PropertyOrder(17)]
+        [PropertyOrder(18)]
         [Description("強制更新日時(JST)")]
         public string ForceResetTimeFixJST { get; }
 
@@ -68,7 +69,12 @@ namespace MementoMori.Ortega.Share.Master.Data
         [Description("手動更新に必要なダイヤ数")]
         public int ManualUpdateCurrencyCount { get; }
 
-        [PropertyOrder(19)]
+        [Nest(false, 0)]
+        [PropertyOrder(17)]
+        [Description("手動更新に必要なダイヤの代わりに消費することで更新可能なアイテム")]
+        public UserItem ManualUpdateItem { get; }
+
+        [PropertyOrder(21)]
         [Description("コンテンツ実行タイプ")]
         public OpenCommandType OpenCommandType { get; }
 
@@ -80,7 +86,7 @@ namespace MementoMori.Ortega.Share.Master.Data
         [Description("タブ名")]
         public string TabNameKey { get; }
 
-        [PropertyOrder(18)]
+        [PropertyOrder(20)]
         [Description("店舗景品数")]
         public int TradeShopItemCount { get; }
 
@@ -90,7 +96,7 @@ namespace MementoMori.Ortega.Share.Master.Data
 
 
 		[SerializationConstructor]
-		public TradeShopTabMB(long id, bool? isIgnore, string memo, OpenCommandType openCommandType, long iconId, long decorationId, long decorationSpecialId, string decorationColor, string forceResetTimeFixJst, string tabNameKey, int sortOrder, bool isHide, bool isHideNotOpen, TradeShopType tradeShopType, TradeShopAutoUpdateType autoUpdateType, IReadOnlyList<long> autoUpdateTimes, bool isManualUpdate, int manualUpdateCurrencyCount, IReadOnlyList<ConsumeItemInfo> consumeItemInfos, int tradeShopItemCount, CustomTextLayout customTextLayout, string endTime, string startTime)
+		public TradeShopTabMB(long id, bool? isIgnore, string memo, OpenCommandType openCommandType, long iconId, long decorationId, long decorationSpecialId, string decorationColor, string forceResetTimeFixJst, string tabNameKey, int sortOrder, bool isHide, bool isHideNotOpen, TradeShopType tradeShopType, TradeShopAutoUpdateType autoUpdateType, IReadOnlyList<long> autoUpdateTimes, bool isManualUpdate, int manualUpdateCurrencyCount, UserItem manualUpdateItem, IReadOnlyList<ConsumeItemInfo> consumeItemInfos, int tradeShopItemCount, CustomTextLayout customTextLayout, string endTime, string startTime)
 			:base(id, isIgnore, memo)
 		{ 
 			this.OpenCommandType = openCommandType;
@@ -108,6 +114,7 @@ namespace MementoMori.Ortega.Share.Master.Data
 			this.AutoUpdateTimes = autoUpdateTimes;
 			this.IsManualUpdate = isManualUpdate;
 			this.ManualUpdateCurrencyCount = manualUpdateCurrencyCount;
+			this.ManualUpdateItem = manualUpdateItem;
 			this.ConsumeItemInfos = consumeItemInfos;
 			this.TradeShopItemCount = tradeShopItemCount;
 			this.CustomTextLayout = customTextLayout;
@@ -118,7 +125,7 @@ namespace MementoMori.Ortega.Share.Master.Data
 		public TradeShopTabMB() :base(0L, false, ""){}
 
 		[Description("終了日時")]
-		[PropertyOrder(20)]
+		[PropertyOrder(23)]
 		public string EndTime
 		{
 			get;
@@ -126,7 +133,7 @@ namespace MementoMori.Ortega.Share.Master.Data
 		}
 
 		[Description("開始日時")]
-		[PropertyOrder(19)]
+		[PropertyOrder(22)]
 		public string StartTime
 		{
 			get;

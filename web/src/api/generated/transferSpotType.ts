@@ -31,6 +31,7 @@ export enum TransferSpotType {
     GuerrillaPack = 140,
     StoreIcon = 150,
     Character = 160,
+    ShardReversion = 161,
     Chat = 170,
     Guild = 180,
     GuildRaid = 181,
@@ -53,5 +54,8 @@ export enum TransferSpotType {
     RentalRaid = 340,
     WebStoreDescription = 350,
     MiningQuest = 360,
+    GachaRecycle = 370,
+    EmberCollection = 380,
+    ItemBoxConsumption = 390,
     Friend = 4,
 }

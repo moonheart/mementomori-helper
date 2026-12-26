@@ -6,6 +6,7 @@
 import { IUserItem } from "./iUserItem";
 import { CharacterRarityFlags } from "./characterRarityFlags";
 import { ItemType } from "./itemType";
+import { ItemSideResult } from "./itemSideResult";
 
 export class GachaResultItem implements IUserItem {
     characterRarityFlags: CharacterRarityFlags;
@@ -13,8 +14,10 @@ export class GachaResultItem implements IUserItem {
     gachaLotteryItemListId: number;
     guid: string;
     isCeilingItem: boolean;
+    isFirstGachaLotteryItem: boolean;
     itemCount: number;
     itemId: number;
     itemType: ItemType;
     isSentPresentBox: boolean;
+    itemSideResult: ItemSideResult;
 }

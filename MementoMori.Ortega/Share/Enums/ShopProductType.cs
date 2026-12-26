@@ -10,6 +10,8 @@ namespace MementoMori.Ortega.Share.Enums
 		Currency,
 		[Description("VIP情報")]
 		VipInfo,
+		[Description("種火収集")]
+		EmberCollection,
 		[Description("魔女の贈り物")]
 		GrowthPack = 4,
 		[Description("盟約特権")]
@@ -24,8 +26,8 @@ namespace MementoMori.Ortega.Share.Enums
 		ChargeBonus,
 		[Description("ゲリラパック")]
 		GuerrillaPack,
-		[Description("ミッションパス")]
-		MissionPass,
+		[Description("種火パック")]
+		EmberPack,
 		[Description("Webストア")]
 		WebStore,
 		[Description("WEBストア誘導パネル")]

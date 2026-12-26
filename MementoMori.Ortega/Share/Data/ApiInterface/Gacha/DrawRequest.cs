@@ -7,5 +7,6 @@ namespace MementoMori.Ortega.Share.Data.ApiInterface.Gacha
 	public class DrawRequest : ApiRequestBase
 	{
 		public long GachaButtonId { get; set; }
+		public bool IsAutoShardReversion { get; set; }
 	}
 }

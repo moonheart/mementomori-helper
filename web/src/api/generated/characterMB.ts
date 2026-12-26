@@ -30,4 +30,5 @@ export class CharacterMB extends MasterBookBase implements IHasJstStartEndTime {
     requireFragmentCount: number;
     endTimeFixJST: string;
     startTimeFixJST: string;
+    isCollaborationCharacter: boolean;
 }

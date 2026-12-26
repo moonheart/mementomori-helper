@@ -11,5 +11,6 @@ export enum RewardMostElementType {
     Yellow = 4,
     Light = 5,
     Dark = 6,
-    Even = 7,
+    Star = 7,
+    Even = 8,
 }

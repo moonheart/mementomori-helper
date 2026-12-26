@@ -78,7 +78,7 @@
                                 }
 
                                 var equipmentMb = Masters.EquipmentTable.GetById(equipmentDtoInfo.EquipmentId);
-                                var changedSetEquipmentCount = ViewModel.UserSyncData.GetChangedSetEquipmentCount(_selectedCharactor.Guid, equipmentMb.EquipmentSetId, slotType);
+                                var changedSetEquipmentCount = equipmentMb == null ? 0 : ViewModel.UserSyncData.GetChangedSetEquipmentCount(_selectedCharactor.Guid, equipmentMb.EquipmentSetId, slotType);
 
                                 <MudTabPanel Text="@slotName">
                                     <EquipmentInfo EquipmentDtoInfo="equipmentDtoInfo" ChangedSetEquipmentCount="changedSetEquipmentCount"></EquipmentInfo>

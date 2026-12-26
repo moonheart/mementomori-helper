@@ -10,6 +10,7 @@ import { GachaDestinyLogInfo } from "./gachaDestinyLogInfo";
 import { GachaElementInfo } from "./gachaElementInfo";
 import { GachaSelectListType } from "./gachaSelectListType";
 import { GachaStarsGuidanceLogInfo } from "./gachaStarsGuidanceLogInfo";
+import { RecyclePointInfo } from "./recyclePointInfo";
 import { UserSyncData } from "./userSyncData";
 
 export class GachaGetListResponse extends ApiResponseBase implements IUserSyncApiResponse {
@@ -21,5 +22,7 @@ export class GachaGetListResponse extends ApiResponseBase implements IUserSyncAp
     isGetFirstBonusRelicGacha: boolean;
     isGetSecondBonusRelicGacha: boolean;
     isFreeChangeRelicGacha: boolean;
+    recyclePointInfo: RecyclePointInfo;
+    displayFeatureRedirectSettingsIdList: number[];
     userSyncData: UserSyncData;
 }

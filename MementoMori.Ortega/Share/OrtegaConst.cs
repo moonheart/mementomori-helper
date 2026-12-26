@@ -26,6 +26,8 @@ namespace MementoMori.Ortega.Share
 
             public static List<TreasureChestLotteryType> BulkUseEnabledTreasureChestLotteryTypes { get; }
 
+            public static List<long> AutoShardReversionEnabledTreasureChestIds { get; }
+
             public static long SphereSynthesisWaningLevel { get; }
 
             static Item()
@@ -76,6 +78,18 @@ namespace MementoMori.Ortega.Share
             public static List<long> SelectListDefault { get; }
 
             public static long FirstPlatinumGachaCaseId { get; }
+
+            public static long ConsumeCharacterFragmentCountPerTradeSR { get; }
+            
+            public static long ConsumeCharacterFragmentCountPerTradeR { get; }
+            
+            public static long GiveRecyclePointCountPerTrade { get; }
+            
+            public static long RecyclePointLimitTradeCountDefault { get; }
+            
+            public static long RecyclePointTradeCountPerBuy { get; }
+            
+            public static long Gacha100RequiredTicketCount { get; }
 
             public static long FirstPlatinumGacha10ButtonId { get; }
 
@@ -1135,6 +1149,8 @@ namespace MementoMori.Ortega.Share
             public static Dictionary<CharacterRarityFlags, long> MaxCharacterLevel { get; }
 
             public static CharacterRarityFlags RankResetReceiveCharacterRarityFlags { get; }
+
+            public static CharacterRarityFlags RankUpStarElemManualEvoMinRarity;
 
             public static Dictionary<ElementType, List<long>> RankUpPrioritySettingDefault { get; }
 
@@ -2332,6 +2348,32 @@ namespace MementoMori.Ortega.Share
             public static int MaxGridCellCount { get; } = 35;
 
             public static int FloorRewardMaxCount { get; } = 4;
+        }
+
+        public static class StarMaterial
+        {
+            public static long CharacterRankUpItemId { get; }
+
+            public static long EquipmentRankUpItemId { get; }
+        }
+
+        public static class FunctionTicket
+        {
+            public static long RecyclePointTradeCountIncreaseTicketItemId { get; }
+
+            public static long BattleAutoQuickTicketItemId { get; }
+
+            public static long BountyQuestUpdateTicketItemId { get; }
+
+            public static long EquipmentRefineLock2TicketItemId { get; }
+
+            public static long RegularShopUpdateTicketItemId { get; }
+
+            public static long CharacterBoxExpansionTicketItemId { get; }
+
+            public static long CharacterBoxExpansionFrameCountPerTicket { get; }
+
+            public static long LevelLinkExpansionTicketItemId { get; }
         }
     }
 }

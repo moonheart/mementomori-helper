@@ -145,6 +145,10 @@ import type {
     DungeonBattleSkipDungeonBattleResponse,
     DungeonBattleUseRecoveryItemRequest,
     DungeonBattleUseRecoveryItemResponse,
+    EmberCollectionEmberCollectionGetInfoRequest,
+    EmberCollectionEmberCollectionGetInfoResponse,
+    EmberCollectionEmberCollectionReceiveRewardRequest,
+    EmberCollectionEmberCollectionReceiveRewardResponse,
     EquipmentCastManyRequest,
     EquipmentCastManyResponse,
     EquipmentCastRequest,
@@ -155,6 +159,8 @@ import type {
     EquipmentChangeSphereResponse,
     EquipmentComposeManySphereRequest,
     EquipmentComposeManySphereResponse,
+    EquipmentExchangeStarMaterialRequest,
+    EquipmentExchangeStarMaterialResponse,
     EquipmentInheritanceEquipmentRequest,
     EquipmentInheritanceEquipmentResponse,
     EquipmentReinforcementRequest,
@@ -199,10 +205,14 @@ import type {
     FriendUpdateBlockListResponse,
     FriendUseFriendCodeRequest,
     FriendUseFriendCodeResponse,
+    GachaBuyRecyclePointTradeCountRequest,
+    GachaBuyRecyclePointTradeCountResponse,
     GachaChangeGachaRelicRequest,
     GachaChangeGachaRelicResponse,
     GachaDrawRequest,
     GachaDrawResponse,
+    GachaExchangeRecyclePointRequest,
+    GachaExchangeRecyclePointResponse,
     GachaGetListRequest,
     GachaGetListResponse,
     GachaGetLotteryItemListRequest,
@@ -347,6 +357,8 @@ import type {
     NoticeGetMyPageNoticeInfoListResponse,
     NoticeGetNoticeInfoListRequest,
     NoticeGetNoticeInfoListResponse,
+    PictureBookGetCharacterPictureBookInfoRequest,
+    PictureBookGetCharacterPictureBookInfoResponse,
     PopularityVoteGetInfoRequest,
     PopularityVoteGetInfoResponse,
     PopularityVoteRewardVoteItemRequest,
@@ -447,6 +459,8 @@ import type {
     UserGetUserDataResponse,
     UserLoginPlayerRequest,
     UserLoginPlayerResponse,
+    UserMessageRequest,
+    UserMessageResponse,
     UserSaveUsedDeckRequest,
     UserSaveUsedDeckResponse,
     VipGetDailyGiftRequest,
@@ -744,6 +758,14 @@ export interface OrtegaRpcMap {
         request: DungeonBattleUseRecoveryItemRequest;
         response: DungeonBattleUseRecoveryItemResponse;
     };
+    "emberCollection/getInfo": {
+        request: EmberCollectionEmberCollectionGetInfoRequest;
+        response: EmberCollectionEmberCollectionGetInfoResponse;
+    };
+    "emberCollection/receiveReward": {
+        request: EmberCollectionEmberCollectionReceiveRewardRequest;
+        response: EmberCollectionEmberCollectionReceiveRewardResponse;
+    };
     "equipment/cast": {
         request: EquipmentCastRequest;
         response: EquipmentCastResponse;
@@ -763,6 +785,10 @@ export interface OrtegaRpcMap {
     "equipment/composeManySphere": {
         request: EquipmentComposeManySphereRequest;
         response: EquipmentComposeManySphereResponse;
+    };
+    "equipment/exchangeStarMaterial": {
+        request: EquipmentExchangeStarMaterialRequest;
+        response: EquipmentExchangeStarMaterialResponse;
     };
     "equipment/inheritanceEquipment": {
         request: EquipmentInheritanceEquipmentRequest;
@@ -852,6 +878,10 @@ export interface OrtegaRpcMap {
         request: FriendUseFriendCodeRequest;
         response: FriendUseFriendCodeResponse;
     };
+    "gacha/buyRecyclePointTradeCount": {
+        request: GachaBuyRecyclePointTradeCountRequest;
+        response: GachaBuyRecyclePointTradeCountResponse;
+    };
     "gacha/changeGachaRelic": {
         request: GachaChangeGachaRelicRequest;
         response: GachaChangeGachaRelicResponse;
@@ -859,6 +889,10 @@ export interface OrtegaRpcMap {
     "gacha/draw": {
         request: GachaDrawRequest;
         response: GachaDrawResponse;
+    };
+    "gacha/exchangeRecyclePoint": {
+        request: GachaExchangeRecyclePointRequest;
+        response: GachaExchangeRecyclePointResponse;
     };
     "gacha/getList": {
         request: GachaGetListRequest;
@@ -1148,6 +1182,10 @@ export interface OrtegaRpcMap {
         request: NoticeGetNoticeInfoListRequest;
         response: NoticeGetNoticeInfoListResponse;
     };
+    "pictureBook/getCharacterPictureBookInfo": {
+        request: PictureBookGetCharacterPictureBookInfoRequest;
+        response: PictureBookGetCharacterPictureBookInfoResponse;
+    };
     "popularityVote/getInfo": {
         request: PopularityVoteGetInfoRequest;
         response: PopularityVoteGetInfoResponse;
@@ -1347,6 +1385,10 @@ export interface OrtegaRpcMap {
     "user/loginPlayer": {
         request: UserLoginPlayerRequest;
         response: UserLoginPlayerResponse;
+    };
+    "user/message": {
+        request: UserMessageRequest;
+        response: UserMessageResponse;
     };
     "user/saveUsedDeck": {
         request: UserSaveUsedDeckRequest;

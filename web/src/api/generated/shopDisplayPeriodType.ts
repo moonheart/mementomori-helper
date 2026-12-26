@@ -9,4 +9,5 @@ export enum ShopDisplayPeriodType {
     GameStart = 2,
     ComeBack = 3,
     MeetCreatePlayerCondition = 4,
+    EmberCollection = 5,
 }

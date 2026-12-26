@@ -15,6 +15,8 @@ namespace MementoMori.Ortega.Share.Data.DtoInfo
 
         public int BuyFrameCount { get; set; }
 
+        public int TicketFrameCount { get; set; }
+
         public bool IsPartyMode { get; set; }
 
         public UserLevelLinkDtoInfo()

@@ -48,6 +48,13 @@ namespace MementoMori.Ortega.Share.Master.Table
 			throw new NotImplementedException();
 		}
 
+		public EquipmentMB GetByExclusiveEffectId(long exclusiveEffectId)
+		{
+			int num = 0;
+			num++;
+			throw new NullReferenceException();
+		}
+
 		public EquipmentTable()
 		{
 		}

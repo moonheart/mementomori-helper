@@ -237,6 +237,14 @@ export const ortegaApi = {
         useRecoveryItem: (request: OrtegaRpcMap["dungeonBattle/useRecoveryItem"]["request"]) =>
             rpcClient.call<OrtegaRpcMap["dungeonBattle/useRecoveryItem"]["response"]>("dungeonBattle/useRecoveryItem", request),
     },
+    emberCollection: {
+        /** emberCollection/getInfo */
+        getInfo: (request: OrtegaRpcMap["emberCollection/getInfo"]["request"]) =>
+            rpcClient.call<OrtegaRpcMap["emberCollection/getInfo"]["response"]>("emberCollection/getInfo", request),
+        /** emberCollection/receiveReward */
+        receiveReward: (request: OrtegaRpcMap["emberCollection/receiveReward"]["request"]) =>
+            rpcClient.call<OrtegaRpcMap["emberCollection/receiveReward"]["response"]>("emberCollection/receiveReward", request),
+    },
     equipment: {
         /** equipment/cast */
         cast: (request: OrtegaRpcMap["equipment/cast"]["request"]) =>
@@ -253,6 +261,9 @@ export const ortegaApi = {
         /** equipment/composeManySphere */
         composeManySphere: (request: OrtegaRpcMap["equipment/composeManySphere"]["request"]) =>
             rpcClient.call<OrtegaRpcMap["equipment/composeManySphere"]["response"]>("equipment/composeManySphere", request),
+        /** equipment/exchangeStarMaterial */
+        exchangeStarMaterial: (request: OrtegaRpcMap["equipment/exchangeStarMaterial"]["request"]) =>
+            rpcClient.call<OrtegaRpcMap["equipment/exchangeStarMaterial"]["response"]>("equipment/exchangeStarMaterial", request),
         /** equipment/inheritanceEquipment */
         inheritanceEquipment: (request: OrtegaRpcMap["equipment/inheritanceEquipment"]["request"]) =>
             rpcClient.call<OrtegaRpcMap["equipment/inheritanceEquipment"]["response"]>("equipment/inheritanceEquipment", request),
@@ -325,12 +336,18 @@ export const ortegaApi = {
             rpcClient.call<OrtegaRpcMap["friend/useFriendCode"]["response"]>("friend/useFriendCode", request),
     },
     gacha: {
+        /** gacha/buyRecyclePointTradeCount */
+        buyRecyclePointTradeCount: (request: OrtegaRpcMap["gacha/buyRecyclePointTradeCount"]["request"]) =>
+            rpcClient.call<OrtegaRpcMap["gacha/buyRecyclePointTradeCount"]["response"]>("gacha/buyRecyclePointTradeCount", request),
         /** gacha/changeGachaRelic */
         changeGachaRelic: (request: OrtegaRpcMap["gacha/changeGachaRelic"]["request"]) =>
             rpcClient.call<OrtegaRpcMap["gacha/changeGachaRelic"]["response"]>("gacha/changeGachaRelic", request),
         /** gacha/draw */
         draw: (request: OrtegaRpcMap["gacha/draw"]["request"]) =>
             rpcClient.call<OrtegaRpcMap["gacha/draw"]["response"]>("gacha/draw", request),
+        /** gacha/exchangeRecyclePoint */
+        exchangeRecyclePoint: (request: OrtegaRpcMap["gacha/exchangeRecyclePoint"]["request"]) =>
+            rpcClient.call<OrtegaRpcMap["gacha/exchangeRecyclePoint"]["response"]>("gacha/exchangeRecyclePoint", request),
         /** gacha/getList */
         getList: (request: OrtegaRpcMap["gacha/getList"]["request"]) =>
             rpcClient.call<OrtegaRpcMap["gacha/getList"]["response"]>("gacha/getList", request),
@@ -580,6 +597,11 @@ export const ortegaApi = {
         getNoticeInfoList: (request: OrtegaRpcMap["notice/getNoticeInfoList"]["request"]) =>
             rpcClient.call<OrtegaRpcMap["notice/getNoticeInfoList"]["response"]>("notice/getNoticeInfoList", request),
     },
+    pictureBook: {
+        /** pictureBook/getCharacterPictureBookInfo */
+        getCharacterPictureBookInfo: (request: OrtegaRpcMap["pictureBook/getCharacterPictureBookInfo"]["request"]) =>
+            rpcClient.call<OrtegaRpcMap["pictureBook/getCharacterPictureBookInfo"]["response"]>("pictureBook/getCharacterPictureBookInfo", request),
+    },
     popularityVote: {
         /** popularityVote/getInfo */
         getInfo: (request: OrtegaRpcMap["popularityVote/getInfo"]["request"]) =>
@@ -751,6 +773,9 @@ export const ortegaApi = {
         /** user/loginPlayer */
         loginPlayer: (request: OrtegaRpcMap["user/loginPlayer"]["request"]) =>
             rpcClient.call<OrtegaRpcMap["user/loginPlayer"]["response"]>("user/loginPlayer", request),
+        /** user/message */
+        message: (request: OrtegaRpcMap["user/message"]["request"]) =>
+            rpcClient.call<OrtegaRpcMap["user/message"]["response"]>("user/message", request),
         /** user/saveUsedDeck */
         saveUsedDeck: (request: OrtegaRpcMap["user/saveUsedDeck"]["request"]) =>
             rpcClient.call<OrtegaRpcMap["user/saveUsedDeck"]["response"]>("user/saveUsedDeck", request),

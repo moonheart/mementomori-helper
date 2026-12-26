@@ -32,6 +32,13 @@ namespace MementoMori.Ortega.Share.Data.Shop
         [Description("買い切り一般商品用データ")]
 		public ShopProductDefault ShopProductDefault { get; set; }
 
+
+		[Description("種火収集パック用データ")]
+		public ShopProductEmberCollection ShopProductEmberCollection { get; set; }
+
+		[Description("種火パック用データ")]
+		public ShopProductEmberPack ShopProductEmberPack { get; set; }
+
         [Description("初課金ボーナス用データ")]
 		public ShopProductFirstChargeBonus ShopProductFirstChargeBonus { get; set; }
 

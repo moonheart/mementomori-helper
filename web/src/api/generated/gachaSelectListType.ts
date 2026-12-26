@@ -10,4 +10,5 @@ export enum GachaSelectListType {
     StarsGuidance = 3,
     SelectablePickUp = 4,
     SpecialSelectablePickUp = 5,
+    StarElementTypePickUp = 6,
 }

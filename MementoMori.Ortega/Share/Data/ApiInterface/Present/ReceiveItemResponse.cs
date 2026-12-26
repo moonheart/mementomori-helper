@@ -15,6 +15,8 @@ namespace MementoMori.Ortega.Share.Data.ApiInterface.Present
 
         public List<WebStoreSdkInfo> WebStoreSdkInfoList { get; set; }
 
+        public List<PresentResultItem> PresentResultItems { get; set; }
+
         public UserSyncData UserSyncData { get; set; }
 
         public ReceiveItemResponse()

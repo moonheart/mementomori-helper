@@ -26,4 +26,12 @@ export class CharacterProfileMB extends MasterBookBase {
     vocalUSKey: string;
     searchKeywordsJP: string[];
     weight: number;
+    heights: number[];
+    weights: number[];
+    birthdays: number[];
+    bloodTypes: number[];
+    characterVoiceJPKeys: string[];
+    characterVoiceUSKeys: string[];
+    isMultipleCharacterDisplay: boolean;
+    switchButtonNameKeys: string[];
 }

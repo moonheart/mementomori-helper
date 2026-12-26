@@ -6,4 +6,5 @@
 export enum ChangeItemType {
     Sell = 0,
     GoldExchange = 1,
+    RecyclePointTradeCountIncreaseTicket = 2,
 }

@@ -39,6 +39,8 @@ namespace MementoMori.Ortega.Share.Enums
 		WebStoreGuidance,
 		[Description("Webストア説明ダイアログ")]
 		WebStoreGuidanceFreeProduct,
+		[Description("Webストア説明ダイアログ")]
+		WebStoreGuidanceGetWebCrystal,
 		[Description("キャラ画面（所持キャラタブ）")]
 		CharacterList = 701,
 		[Description("キャラ画面（進化タブ）")]
@@ -106,6 +108,8 @@ namespace MementoMori.Ortega.Share.Enums
 		[Description("レンタルレイド")]
 		RentalRaid = 2801,
 		[Description("湖底の絵画集め")]
-		MiningQuest = 2901
+		MiningQuest = 2901,
+		[Description("細片交換")]
+		RecyclePoint = 3001,
 	}
 }

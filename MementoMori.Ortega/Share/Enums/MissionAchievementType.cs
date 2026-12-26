@@ -205,6 +205,8 @@ namespace MementoMori.Ortega.Share.Enums
 		LocalRaidVictory1UnitLightType,
 		[Description("幻影の神殿で1人以上の冥属性のキャラで編成して戦闘に勝利（自身の編成のみ有効）")]
 		LocalRaidVictory1UnitDarkType,
+		[Description("幻影の神殿で1人以上の灯属性のキャラで編成して戦闘に勝利（自身の編成のみ有効）")]
+		LocalRaidVictory1UnitStarType,
 		[Description("幻影の神殿で2人以上の天属性か冥属性のキャラで編成して戦闘に勝利（自身の編成のみ有効）")]
 		LocalRaidVictory2UnitLightAndDarkType = 13010220,
 		[Description("幻影の神殿で2人以上の藍属性のキャラで編成して戦闘に勝利（自身の編成のみ有効）")]
@@ -219,6 +221,8 @@ namespace MementoMori.Ortega.Share.Enums
 		LocalRaidVictory2UnitLightType,
 		[Description("幻影の神殿で2人以上の冥属性のキャラで編成して戦闘に勝利（自身の編成のみ有効）")]
 		LocalRaidVictory2UnitDarkType,
+		[Description("幻影の神殿で2人以上の灯属性のキャラで編成して戦闘に勝利（自身の編成のみ有効）")]
+		LocalRaidVictory2UnitStarType,
 		[Description("幻影の神殿で3人以上の天属性か冥属性のキャラで編成して戦闘に勝利（自身の編成のみ有効）")]
 		LocalRaidVictory3UnitLightAndDarkType = 13010230,
 		[Description("幻影の神殿で3人以上の藍属性のキャラで編成して戦闘に勝利（自身の編成のみ有効）")]
@@ -233,6 +237,8 @@ namespace MementoMori.Ortega.Share.Enums
 		LocalRaidVictory3UnitLightType,
 		[Description("幻影の神殿で3人以上の冥属性のキャラで編成して戦闘に勝利（自身の編成のみ有効）")]
 		LocalRaidVictory3UnitDarkType,
+		[Description("幻影の神殿で3人以上の灯属性のキャラで編成して戦闘に勝利（自身の編成のみ有効）")]
+		LocalRaidVictory3UnitStarType,
 		[Description("幻影の神殿で4人以上の天属性か冥属性のキャラで編成して戦闘に勝利（自身の編成のみ有効）")]
 		LocalRaidVictory4UnitLightAndDarkType = 13010240,
 		[Description("幻影の神殿で4人以上の藍属性のキャラで編成して戦闘に勝利（自身の編成のみ有効）")]
@@ -247,6 +253,8 @@ namespace MementoMori.Ortega.Share.Enums
 		LocalRaidVictory4UnitLightType,
 		[Description("幻影の神殿で4人以上の冥属性のキャラで編成して戦闘に勝利（自身の編成のみ有効）")]
 		LocalRaidVictory4UnitDarkType,
+		[Description("幻影の神殿で4人以上の灯属性のキャラで編成して戦闘に勝利（自身の編成のみ有効）")]
+		LocalRaidVictory4UnitStarType,
 		[Description("幻影の神殿で5人以上の天属性か冥属性のキャラで編成して戦闘に勝利（自身の編成のみ有効）")]
 		LocalRaidVictory5UnitLightAndDarkType = 13010250,
 		[Description("幻影の神殿で5人以上の藍属性のキャラで編成して戦闘に勝利（自身の編成のみ有効）")]
@@ -261,6 +269,8 @@ namespace MementoMori.Ortega.Share.Enums
 		LocalRaidVictory5UnitLightType,
 		[Description("幻影の神殿で5人以上の冥属性のキャラで編成して戦闘に勝利（自身の編成のみ有効）")]
 		LocalRaidVictory5UnitDarkType,
+		[Description("幻影の神殿で5人以上の灯属性のキャラで編成して戦闘に勝利（自身の編成のみ有効）")]
+		LocalRaidVictory5UnitStarType,
 		[Description("祈りの泉クエスト受領回数")]
 		BountyQuestAllStartQuestCount = 14010100,
 		[Description("祈りの泉新キャラミッション")]
@@ -356,6 +366,8 @@ namespace MementoMori.Ortega.Share.Enums
 		[Description("湖底の絵画集め 最高スコア")]
 		MiningQuestMaxScore = 29010900,
 		[Description("湖底の絵画集め 階級")]
-		MiningQuestGrade = 29011000
+		MiningQuestGrade = 29011000,
+		[Description("細片交換回数")]
+		RecyclePointTradeCount = 30010100,
 	}
 }

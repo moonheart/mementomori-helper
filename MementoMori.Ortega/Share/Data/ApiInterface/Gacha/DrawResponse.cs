@@ -27,6 +27,8 @@ namespace MementoMori.Ortega.Share.Data.ApiInterface.Gacha
 
         public bool IsGetSecondBonusRelicGacha { get; set; }
 
+        public List<UserItem> CharacterShardReversionItemList { get; set; }
+
         public UserSyncData UserSyncData { get; set; }
     }
 }

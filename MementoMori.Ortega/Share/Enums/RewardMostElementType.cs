@@ -18,6 +18,8 @@ namespace MementoMori.Ortega.Share.Enums
 		Light,
 		[Description("冥（めい） ")]
 		Dark,
+		[Description("星")]
+		Star,
 		[Description("全違い")]
 		Even
 	}

@@ -12,6 +12,8 @@ namespace MementoMori.Ortega.Share.Enums
 		[Description("パーティレベル")]
 		PartyLevel,
 		[Description("UR以上専用武器レアリティ数")]
-		ExclusiveEquipmentURRarityCount
+		ExclusiveEquipmentURRarityCount,
+		[Description("最高到達キャラレベル(パーティレベルモード解放前)")]
+		MaxCharacterLevel = 5,
 	}
 }

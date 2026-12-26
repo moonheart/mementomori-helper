@@ -8,4 +8,5 @@ export enum OpenContentType {
     QuestClear = 1,
     PartyLevel = 2,
     ExclusiveEquipmentURRarityCount = 3,
+    MaxCharacterLevel = 5,
 }

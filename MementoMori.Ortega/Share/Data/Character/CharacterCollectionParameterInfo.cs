@@ -10,7 +10,7 @@ using MessagePack;
 namespace MementoMori.Ortega.Share.Data.Character
 {
 	[MessagePackObject(true)]
-	public class CharacterCollectionParameterInfo
+	public class CharacterCollectionParameterInfo : ICharacterParameterInfo
 	{
 		[Description("キャラー全てのベースパラメータ変化")]
 		public List<BaseParameterChangeInfo> AllCharacterBaseParameterChangeInfos { get; set; }
