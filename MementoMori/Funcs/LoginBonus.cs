@@ -1,4 +1,5 @@
-﻿using MementoMori.Ortega.Share.Data.ApiInterface.LoginBonus;
+﻿using MementoMori.Ortega.Share.Data.ApiInterface.EventPortal;
+using MementoMori.Ortega.Share.Data.ApiInterface.LoginBonus;
 
 namespace MementoMori.Funcs;
 
@@ -43,10 +44,43 @@ public partial class MementoMoriFuncs
 
             await GetMonthlyLoginBonusInfo();
 
-            var iconInfo = Mypage.MypageInfo.MypageIconInfos.FirstOrDefault(d => d.TransferDetailInfo.TransferSpotType == TransferSpotType.LimitedLoginBonus);
-            if (iconInfo != null)
+            var mypageIcons = Mypage.MypageInfo.MypageIconInfos;
+            var limitedLoginBonusIds = mypageIcons
+                .Where(d => d.TransferDetailInfo?.TransferSpotType == TransferSpotType.LimitedLoginBonus)
+                .Select(d => d.TransferDetailInfo.NumberInfo1)
+                .ToHashSet();
+
+            var portalSpots = mypageIcons
+                .Select(d => d.TransferDetailInfo?.TransferSpotType)
+                .Where(t => t is TransferSpotType.EventPortal or TransferSpotType.SubEventPortal)
+                .Select(t => t!.Value)
+                .Distinct()
+                .ToList();
+
+            foreach (var spot in portalSpots)
             {
-                var limitedLoginBonusId = iconInfo.TransferDetailInfo.NumberInfo1;
+                try
+                {
+                    var portal = await GetResponse<GetEventPortalRequest, GetEventPortalResponse>(new GetEventPortalRequest {TransferSpotType = spot});
+                    foreach (var banner in portal.InsideEventPortalBannerInfo ?? new())
+                    {
+                        if (banner.TransferDetailInfo?.TransferSpotType == TransferSpotType.LimitedLoginBonus)
+                            limitedLoginBonusIds.Add(banner.TransferDetailInfo.NumberInfo1);
+                    }
+                    foreach (var outside in portal.OutsideEventPortalBannerInfo ?? new())
+                    {
+                        if (outside.EventPortalBannerInfo?.TransferDetailInfo?.TransferSpotType == TransferSpotType.LimitedLoginBonus)
+                            limitedLoginBonusIds.Add(outside.EventPortalBannerInfo.TransferDetailInfo.NumberInfo1);
+                    }
+                }
+                catch
+                {
+                    // 门户拉取失败不影响已找到的限时登录奖励
+                }
+            }
+
+            foreach (var limitedLoginBonusId in limitedLoginBonusIds)
+            {
                 var limitedLoginBonusInfoResponse = await GetResponse<GetLimitedLoginBonusInfoRequest, GetLimitedLoginBonusInfoResponse>(new GetLimitedLoginBonusInfoRequest
                 {
                     LimitedLoginBonusId = limitedLoginBonusId

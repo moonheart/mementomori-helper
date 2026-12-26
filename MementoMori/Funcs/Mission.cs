@@ -1,4 +1,5 @@
-﻿using MementoMori.Ortega.Share.Data.ApiInterface.Guild;
+﻿using MementoMori.Ortega.Share.Data.ApiInterface.EventPortal;
+using MementoMori.Ortega.Share.Data.ApiInterface.Guild;
 using MementoMori.Ortega.Share.Data.ApiInterface.Mission;
 using MementoMori.Ortega.Share.Data.ApiInterface.Ranking;
 
@@ -19,8 +20,35 @@ public partial class MementoMoriFuncs
             if (guildTowerEventMb != null) missionGroupTypes.Add(MissionGroupType.GuildTower);
         }
 
-        var panelMission = Mypage.MypageInfo.MypageIconInfos.FirstOrDefault(d => d.TransferDetailInfo.TransferSpotType == TransferSpotType.PanelMission);
-        if (panelMission != null) missionGroupTypes.Add(MissionGroupType.Panel);
+        var mypageIcons = Mypage.MypageInfo.MypageIconInfos;
+        var hasPanelMission = mypageIcons.Any(d => d.TransferDetailInfo?.TransferSpotType == TransferSpotType.PanelMission);
+        if (!hasPanelMission)
+        {
+            var portalSpots = mypageIcons
+                .Select(d => d.TransferDetailInfo?.TransferSpotType)
+                .Where(t => t is TransferSpotType.EventPortal or TransferSpotType.SubEventPortal)
+                .Select(t => t!.Value)
+                .Distinct()
+                .ToList();
+            foreach (var spot in portalSpots)
+            {
+                try
+                {
+                    var portal = await GetResponse<GetEventPortalRequest, GetEventPortalResponse>(new GetEventPortalRequest {TransferSpotType = spot});
+                    if ((portal.InsideEventPortalBannerInfo ?? new()).Any(b => b.TransferDetailInfo?.TransferSpotType == TransferSpotType.PanelMission) ||
+                        (portal.OutsideEventPortalBannerInfo ?? new()).Any(b => b.EventPortalBannerInfo?.TransferDetailInfo?.TransferSpotType == TransferSpotType.PanelMission))
+                    {
+                        hasPanelMission = true;
+                        break;
+                    }
+                }
+                catch
+                {
+                    // 门户拉取失败不影响其他任务组
+                }
+            }
+        }
+        if (hasPanelMission) missionGroupTypes.Add(MissionGroupType.Panel);
         var response = await GetResponse<GetMissionInfoRequest, GetMissionInfoResponse>(new GetMissionInfoRequest {TargetMissionGroupList = missionGroupTypes});
         MissionInfoDict = response.MissionInfoDict;
     }
