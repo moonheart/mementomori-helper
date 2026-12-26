@@ -13,4 +13,5 @@ export class ItemOpenTreasureChestRequest extends ApiRequestBase {
     selectedItemType: ItemType;
     selectedItemId: number;
     selectedCharacterId: number;
+    isAutoShardReversion: boolean;
 }

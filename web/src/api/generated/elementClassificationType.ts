@@ -7,4 +7,5 @@ export enum ElementClassificationType {
     None = 0,
     DefaultElement = 1,
     SpecialElement = 2,
+    StarElement = 3,
 }

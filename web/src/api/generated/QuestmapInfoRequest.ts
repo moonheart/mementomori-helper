@@ -4,7 +4,9 @@
  */
 
 import { ApiRequestBase } from "./apiRequestBase";
+import { MovieEventType } from "./movieEventType";
 
 export class QuestMapInfoRequest extends ApiRequestBase {
     isUpdateOtherPlayerInfo: boolean;
+    movieEventType: MovieEventType;
 }

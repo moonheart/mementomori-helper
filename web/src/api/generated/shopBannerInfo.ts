@@ -6,6 +6,7 @@
 import { ShopBannerDisplayType } from "./shopBannerDisplayType";
 import { CustomTextSimpleLayoutInfo } from "./customTextSimpleLayoutInfo";
 import { TransferSpotType } from "./transferSpotType";
+import { WebStoreDescriptionDialogDisplayType } from "./webStoreDescriptionDialogDisplayType";
 
 export class ShopBannerInfo {
     shopBannerDisplayType: ShopBannerDisplayType;
@@ -16,4 +17,5 @@ export class ShopBannerInfo {
     transferSpotInfo: string;
     noticeGroupId: number;
     isDisplayCopyButton: boolean;
+    webStoreDescriptionDialogDisplayType: WebStoreDescriptionDialogDisplayType;
 }

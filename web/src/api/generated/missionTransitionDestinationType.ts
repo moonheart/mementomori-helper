@@ -21,6 +21,7 @@ export enum MissionTransitionDestinationType {
     Shop = 601,
     WebStoreGuidance = 602,
     WebStoreGuidanceFreeProduct = 603,
+    WebStoreGuidanceGetWebCrystal = 604,
     CharacterList = 701,
     CharacterRankUp = 702,
     LevelLink = 703,
@@ -55,4 +56,5 @@ export enum MissionTransitionDestinationType {
     PlayVideo = 2701,
     RentalRaid = 2801,
     MiningQuest = 2901,
+    RecyclePoint = 3001,
 }

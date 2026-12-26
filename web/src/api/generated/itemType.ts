@@ -57,9 +57,12 @@ export enum ItemType {
     EventExchangePlaceItem = 50,
     IconEffect = 51,
     SynchroCellUnlockItem = 52,
+    StarMaterial = 53,
     RealPrizeC = 54,
+    FunctionTicket = 55,
     MiningQuestEventRewardItem = 56,
     UnionMissionTicket = 57,
+    RecyclePoint = 58,
     StripeCoupon = 1001,
     WebCrystal = 2001,
 }

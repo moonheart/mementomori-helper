@@ -9,5 +9,6 @@ export class UserLevelLinkDtoInfo {
     partySubLevel: number;
     memberMaxCount: number;
     buyFrameCount: number;
+    ticketFrameCount: number;
     isPartyMode: boolean;
 }

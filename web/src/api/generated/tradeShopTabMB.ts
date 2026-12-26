@@ -8,6 +8,7 @@ import { IHasStartEndTime } from "./iHasStartEndTime";
 import { TradeShopAutoUpdateType } from "./tradeShopAutoUpdateType";
 import { ConsumeItemInfo } from "./consumeItemInfo";
 import { CustomTextLayout } from "./customTextLayout";
+import { UserItem } from "./userItem";
 import { OpenCommandType } from "./openCommandType";
 import { TradeShopType } from "./tradeShopType";
 
@@ -25,6 +26,7 @@ export class TradeShopTabMB extends MasterBookBase implements IHasStartEndTime {
     isHideNotOpen: boolean;
     isManualUpdate: boolean;
     manualUpdateCurrencyCount: number;
+    manualUpdateItem: UserItem;
     openCommandType: OpenCommandType;
     sortOrder: number;
     tabNameKey: string;

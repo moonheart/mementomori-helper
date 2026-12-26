@@ -10,8 +10,11 @@ export enum ShopPayType {
     SoftBankPay = 11,
     ApplePay = 27,
     AmazonPay = 38,
+    MerPay = 43,
     PayPay = 45,
-    AuPayNet = 49,
+    AuPayWebFlow = 49,
+    AeonPay = 58,
+    Atokara = 60,
     GooglePay = 200,
     StripeCreditCard = 300,
 }

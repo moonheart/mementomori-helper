@@ -7,4 +7,6 @@ export enum RankUpType {
     None = 0,
     ElementType = 1,
     SameName = 2,
+    DefaultElement = 3,
+    Item = 4,
 }

@@ -171,7 +171,7 @@ export function GachaPage() {
         setConfirmDrawOpen(false);
         setLoading(true);
         try {
-            const drawRes = await ortegaApi.gacha.draw({ gachaButtonId: selectedButtonId });
+            const drawRes = await ortegaApi.gacha.draw({ gachaButtonId: selectedButtonId, isAutoShardReversion: false });
             setDrawResult(drawRes);
             setGachaCaseInfos(drawRes.gachaCaseInfoList || []);
 

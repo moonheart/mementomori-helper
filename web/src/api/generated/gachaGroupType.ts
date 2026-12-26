@@ -7,4 +7,5 @@ export enum GachaGroupType {
     None = 0,
     Element = 1,
     HolyAngel = 2,
+    Recycle = 3,
 }
