@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { CheckCircle2, Circle, Zap, Trophy, Users, Swords, MapPin, Gift, Diamond, Coins, Heart, FlaskConical, Package, Loader2, ScrollText, MessageCircle } from 'lucide-react';
+import { CheckCircle2, Circle, Zap, Trophy, Users, Swords, MapPin, Gift, Diamond, Coins, Heart, FlaskConical, Package, Loader2, ScrollText, MessageCircle, Github } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { ortegaApi } from '@/api/ortega-client';
 import { UserSyncData } from '@/api/generated/userSyncData';
@@ -26,6 +26,8 @@ import { LeaderboardDialog } from '@/components/leaderboard/LeaderboardDialog';
 import { PresentBoxDialog } from '@/components/present/PresentBoxDialog';
 import { AutopilotOverview } from '@/components/autopilot/AutopilotOverview';
 import { untilReady } from '@/lib/retry';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { fetchAppUpdate, AppUpdateInfo } from '@/lib/app-update';
 
 export function DashboardPage() {
     const navigate = useNavigate();
@@ -39,6 +41,16 @@ export function DashboardPage() {
     const [bookSortOpen, setBookSortOpen] = useState(false);
     const [leaderboardOpen, setLeaderboardOpen] = useState(false);
     const [presentBoxOpen, setPresentBoxOpen] = useState(false);
+    const [appUpdate, setAppUpdate] = useState<AppUpdateInfo | null>(null);
+
+    // 本工具新版本检查 (老版首页的 GitHub 版本横幅); 查不到就静默不显示
+    useEffect(() => {
+        let cancelled = false;
+        fetchAppUpdate().then((info) => {
+            if (!cancelled) setAppUpdate(info);
+        });
+        return () => { cancelled = true; };
+    }, []);
 
     const getLanguageType = () => LanguageType[currentLanguage as keyof typeof LanguageType] ?? LanguageType.zhCN;
 
@@ -265,6 +277,25 @@ export function DashboardPage() {
 
     return (
         <div className="space-y-6">
+            {appUpdate?.updateAvailable && (
+                <Alert className="border-amber-500/50">
+                    <Github className="h-4 w-4" />
+                    <AlertTitle>
+                        {t('APP_UPDATE_AVAILABLE', [appUpdate.currentVersion, appUpdate.latestTag ?? appUpdate.latestVersion ?? ''])}
+                    </AlertTitle>
+                    <AlertDescription className="space-y-2">
+                        <Button variant="outline" size="sm" className="gap-1" asChild>
+                            <a href={appUpdate.htmlUrl ?? 'https://github.com/moonheart/mementomori-helper/releases'} target="_blank" rel="noreferrer">
+                                <Github className="h-4 w-4" />
+                                mementomori-helper
+                            </a>
+                        </Button>
+                        {appUpdate.body && (
+                            <div className="whitespace-pre-wrap max-h-64 overflow-y-auto">{appUpdate.body}</div>
+                        )}
+                    </AlertDescription>
+                </Alert>
+            )}
             <AutopilotOverview />
 
             {/* Resources Grid */}

@@ -1314,6 +1314,8 @@ export default {
     "ACTION_LegendInheritance": "圣装继承",
     "ACTION_MatchlessInheritance": "魔装继承",
     "ACTION_FriendMissionReward": "好友任务奖励",
+    "ACTION_UseFriendCode": "使用好友邀请码",
+    "APP_UPDATE_AVAILABLE": "当前版本 {0} 不是最新版本（{1}），点击下载最新版本。",
     "ACTION_PanelBingoReward": "面板宾果奖励",
     "ACTION_PopularityVoteReward": "人气投票奖励",
     "ACTION_RentalRaidShareReward": "租借讨伐分享奖励",

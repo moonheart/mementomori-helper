@@ -829,6 +829,8 @@ export default {
     "ACTION_MatchlessInheritance": "마장 계승",
     "ACTION_EquipmentSynchroMission": "장비 싱크로 미션 보상",
     "ACTION_FriendMissionReward": "친구 미션 보상",
+    "ACTION_UseFriendCode": "친구 코드 사용",
+    "APP_UPDATE_AVAILABLE": "현재 버전 {0}은(는) 최신 버전({1})이 아닙니다. 클릭하여 최신 버전을 다운로드하세요.",
     "ACTION_PanelBingoReward": "패널 빙고 보상",
     "ACTION_PopularityVoteReward": "인기 투표 보상",
     "ACTION_RentalRaidShareReward": "대여 토벌 공유 보상",

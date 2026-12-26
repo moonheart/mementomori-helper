@@ -828,6 +828,8 @@ export default {
     "ACTION_MatchlessInheritance": "魔裝繼承",
     "ACTION_EquipmentSynchroMission": "裝備同步任務獎勵",
     "ACTION_FriendMissionReward": "好友任務獎勵",
+    "ACTION_UseFriendCode": "使用好友邀請碼",
+    "APP_UPDATE_AVAILABLE": "目前版本 {0} 不是最新版本（{1}），點擊下載最新版本。",
     "ACTION_PanelBingoReward": "面板賓果獎勵",
     "ACTION_PopularityVoteReward": "人氣投票獎勵",
     "ACTION_RentalRaidShareReward": "租借討伐分享獎勵",

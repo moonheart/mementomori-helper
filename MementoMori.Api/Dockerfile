@@ -18,7 +18,9 @@ COPY MementoMori.Common/ MementoMori.Common/
 COPY MementoMori.Ortega/ MementoMori.Ortega/
 COPY MementoMori.Api/ MementoMori.Api/
 COPY --from=web /web/dist MementoMori.Api/wwwroot/
-RUN dotnet publish MementoMori.Api -c Release -o /app
+# 发版时注入版本号 (供 AppUpdateService 比对 GitHub 最新版); 未传则 AssemblyVersion=1.0.0.0 (未知版本, 不提示更新)
+ARG VERSION=
+RUN dotnet publish MementoMori.Api -c Release ${VERSION:+-p:Version=${VERSION#v}} -o /app
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 COPY --from=build /app /app

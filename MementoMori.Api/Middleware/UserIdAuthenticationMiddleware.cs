@@ -18,7 +18,8 @@ public class UserIdAuthenticationMiddleware
         "/api/localization",
         "/health",
         "/api/master",
-        "/api/assets" // <img> 发不了请求头; 只是公开的游戏图片
+        "/api/assets", // <img> 发不了请求头; 只是公开的游戏图片
+        "/api/appinfo" // 本工具版本检查; 公开信息, 不需要账号
     };
 
     public UserIdAuthenticationMiddleware(

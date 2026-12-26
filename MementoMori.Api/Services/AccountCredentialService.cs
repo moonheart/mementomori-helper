@@ -83,9 +83,9 @@ public partial class AccountCredentialService
     }
 
     /// <summary>
-    /// 获取 AuthToken
+    /// 获取 AuthToken (CreateUser 需要; UseFriendCodeHandler 建新号时共用)
     /// </summary>
-    private async Task<int> GetAuthTokenAsync()
+    internal async Task<int> GetAuthTokenAsync()
     {
         try
         {

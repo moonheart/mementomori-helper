@@ -1311,6 +1311,8 @@ export default {
     "ACTION_LegendInheritance": "Legend gear inheritance",
     "ACTION_MatchlessInheritance": "Matchless gear inheritance",
     "ACTION_FriendMissionReward": "Friend mission rewards",
+    "ACTION_UseFriendCode": "Use friend code",
+    "APP_UPDATE_AVAILABLE": "The current version {0} is not the latest version ({1}). Click to download the latest version.",
     "ACTION_PanelBingoReward": "Panel bingo rewards",
     "ACTION_PopularityVoteReward": "Popularity vote rewards",
     "ACTION_RentalRaidShareReward": "Rental raid share rewards",

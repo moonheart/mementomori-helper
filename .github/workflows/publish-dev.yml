@@ -147,4 +147,6 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           context: .
           file: ./MementoMori.Api/Dockerfile
+          build-args: |
+            VERSION=${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
           platforms: linux/amd64,linux/arm64

@@ -829,6 +829,8 @@ export default {
     "ACTION_MatchlessInheritance": "魔装継承",
     "ACTION_EquipmentSynchroMission": "装備シンクロミッション報酬",
     "ACTION_FriendMissionReward": "フレンドミッション報酬",
+    "ACTION_UseFriendCode": "フレンドコード使用",
+    "APP_UPDATE_AVAILABLE": "現在のバージョン {0} は最新バージョン（{1}）ではありません。クリックして最新バージョンをダウンロードしてください。",
     "ACTION_PanelBingoReward": "パネルビンゴ報酬",
     "ACTION_PopularityVoteReward": "人気投票報酬",
     "ACTION_RentalRaidShareReward": "レンタル討伐共有報酬",
