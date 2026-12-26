@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel;
 using MessagePack;
+using MementoMori.Ortega.Share.Enums;
 
 namespace MementoMori.Ortega.Share.Data.Shop
 {
@@ -11,5 +12,7 @@ namespace MementoMori.Ortega.Share.Data.Shop
 
 		[Description("お知らせグループId")]
 		public long NoticeGroupId { get; set; }
+
+		public WebStoreDescriptionDialogDisplayType WebStoreDescriptionDialogDisplayType { get; set; }
 	}
 }

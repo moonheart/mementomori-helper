@@ -111,12 +111,18 @@ namespace MementoMori.Ortega.Share.Enums
         IconEffect,
         [Description("シンクロハンマー")]
         SynchroCellUnlockItem,
+        [Description("星属性素材")]
+        StarMaterial,
         [Description("リアル景品(C)")]
         RealPrizeC = 54,
+        [Description("機能チケット")]
+        FunctionTicket,
         [Description("マイニングクエストイベント報酬アイテム")]
         MiningQuestEventRewardItem = 56,
         [Description("団結ミッションチケット")]
         UnionMissionTicket,
+        [Description("リサイクルPt")]
+        RecyclePoint,
         [Description("Stripeクーポン")]
         StripeCoupon = 1001,
         [Description("Webクリスタル")]

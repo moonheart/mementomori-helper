@@ -95,5 +95,7 @@ public enum SeType
     MiningQuestCollection,
     MiningQuestSpecialAttackCollection,
     MiningQuestResultTitleAppear,
-    MiningQuestResultItemAppear
+    MiningQuestResultItemAppear,
+    EmberCollectionPointReached = 22001,
+    GachaRecycleTradeCountEffect = 23001,
 }

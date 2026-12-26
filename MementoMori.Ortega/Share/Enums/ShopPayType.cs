@@ -15,10 +15,16 @@ public enum ShopPayType
     ApplePay = 27,
     [Description("AmazonPay")]
     AmazonPay = 38,
+    [Description("MerPay")]
+    MerPay = 43,
     [Description("PayPay")]
     PayPay = 45,
     [Description("au PAY（ネット支払い）ウェブ方式")]
-    AuPayNet = 49,
+    AuPayWebFlow = 49,
+    [Description("AEON Pay")]
+    AeonPay = 58,
+    [Description("アトカラ")]
+    Atokara = 60,
     [Description("GooglePay(Gmoにはないタイプ)")]
     GooglePay = 200,
     [Description("クレジットカード(Stripe)")]

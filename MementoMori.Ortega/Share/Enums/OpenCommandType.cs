@@ -181,10 +181,20 @@ namespace MementoMori.Ortega.Share.Enums
 		WebCrystal = 610,
 		[Description("マイニングクエスト")]
 		MiningQuest = 620,
+		[Description("高速バトルチケット使用")]
+		BattleAutoQuickTicket = 630,
 		[Description("武具強化Lv指定")]
 		EquipmentSpecifyReinforceLevel = 640,
 		[Description("団結ミッション")]
 		UnionMission = 650,
+		[Description("リサイクルガチャ")]
+		GachaRecycle = 660,
+		[Description("種火収集")]
+		EmberCollection = 670,
+		[Description("アイテム一括使用の心片回帰")]
+		BulkUseItemShardReversion = 680,
+		[Description("武具表示順切り替え")]
+		EquipmentSortOrderSwitch = 690,
 		[Description("武具固定")]
 		LockEquipment = 1000,
 		[Description("武具固定(ギルドバトル用)")]

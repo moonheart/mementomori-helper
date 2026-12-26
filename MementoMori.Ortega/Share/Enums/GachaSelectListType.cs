@@ -16,6 +16,8 @@ namespace MementoMori.Ortega.Share.Enums
 		[Description("選択ピックアップ")]
 		SelectablePickUp,
 		[Description("スペシャルセレクト")]
-		SpecialSelectablePickUp
+		SpecialSelectablePickUp,
+		[Description("スターライトガチャ")]
+		StarElementTypePickUp,
 	}
 }

@@ -9,6 +9,7 @@ using MementoMori.Ortega.Share.Data.Item;
 using MementoMori.Ortega.Share.Data.Shop;
 using MementoMori.Ortega.Share.Enums;
 using MessagePack;
+using MementoMori.Ortega.Share.Data.EmberCollection;
 
 namespace MementoMori.Ortega.Share.Data;
 
@@ -175,6 +176,8 @@ public class UserSyncData
     
     public List<CharacterIconEffect> CharacterIconEffectList { get; set; }
 
+    public EmberCollectionSyncData EmberCollectionSyncData { get; set; }
+
     public void UserItemEditorMergeUserSyncData(UserSyncData userSyncData)
     {
         if (userSyncData == null) return;
@@ -300,5 +303,6 @@ public class UserSyncData
         if (userSyncData.ChatSettingData != null) ChatSettingData = userSyncData.ChatSettingData;
         if (userSyncData.ChatEmoticonList.IsNotNullOrEmpty()) ChatEmoticonList = userSyncData.ChatEmoticonList;
         if (userSyncData.CharacterIconEffectList.IsNotNullOrEmpty()) CharacterIconEffectList = userSyncData.CharacterIconEffectList;
+        if (userSyncData.EmberCollectionSyncData != null) EmberCollectionSyncData = userSyncData.EmberCollectionSyncData;
     }
 }

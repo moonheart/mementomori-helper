@@ -17,6 +17,8 @@ public class GachaResultItem : IUserItem
 
     public bool IsCeilingItem { get; set; }
 
+    public bool IsFirstGachaLotteryItem { get; set; }
+
     public long ItemCount { get; set; }
 
     public long ItemId { get; set; }
@@ -24,6 +26,8 @@ public class GachaResultItem : IUserItem
     public ItemType ItemType { get; set; }
 
     public bool IsSentPresentBox { get; set; }
+
+    public ItemSideResult ItemSideResult { get; set; }
 
     public IUserItem GetUserItem()
     {

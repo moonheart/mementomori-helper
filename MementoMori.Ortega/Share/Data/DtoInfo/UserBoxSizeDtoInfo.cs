@@ -12,6 +12,8 @@ namespace MementoMori.Ortega.Share.Data.DtoInfo
         [Description("プレイヤーID")]
         public long PlayerId { get; set; }
 
+        public long TicketFrameCount { get; set; }
+
         public UserBoxSizeDtoInfo()
         {
         }

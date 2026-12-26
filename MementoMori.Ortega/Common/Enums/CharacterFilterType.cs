@@ -9,6 +9,7 @@
 		ElementYellow,
 		ElementLight,
 		ElementDark,
+		ElementStar,
 		JobWarrior,
 		JobSniper,
 		JobSorcerer,

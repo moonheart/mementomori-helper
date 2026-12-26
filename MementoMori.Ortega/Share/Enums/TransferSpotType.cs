@@ -59,6 +59,8 @@ namespace MementoMori.Ortega.Share.Enums
 		StoreIcon = 150,
 		[Description("キャラ")]
 		Character = 160,
+		[Description("心片回帰ダイアログ")]
+		ShardReversion,
 		[Description("チャット")]
 		Chat = 170,
 		[Description("ギルド")]
@@ -103,6 +105,12 @@ namespace MementoMori.Ortega.Share.Enums
 		WebStoreDescription = 350,
 		[Description("マイニングクエスト")]
 		MiningQuest = 360,
+		[Description("リサイクルガチャ筐体")]
+		GachaRecycle = 370,
+		[Description("種火収集")]
+		EmberCollection = 380,
+		[Description("アイテムボックス消費タブ")]
+		ItemBoxConsumption = 390,
 		[Description("フレンド")]
 		Friend = 4
 	}

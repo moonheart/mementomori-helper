@@ -81,10 +81,14 @@ namespace MementoMori.Ortega.Share.Master.Data
         [PropertyOrder(16)]
         public string StartTimeFixJST { get; }
 
+        [PropertyOrder(18)]
+        [Description("コラボキャラフラグ")]
+        public bool IsCollaborationCharacter { get; }
+
         [SerializationConstructor]
         public CharacterMB(long id, bool? isIgnore, string memo, IReadOnlyList<long> activeSkillIds, BaseParameter baseParameterCoefficient, int baseParameterGrossCoefficient,
             CharacterType characterType, ElementType elementType, BattleParameter initialBattleParameter, ItemRarityFlags itemRarityFlags, JobFlags jobFlags, string nameKey, string name2Key,
-            long normalSkillId, IReadOnlyList<long> passiveSkillIds, CharacterRarityFlags rarityFlags, long requireFragmentCount, string endTimeFixJST, string startTimeFixJST)
+            long normalSkillId, IReadOnlyList<long> passiveSkillIds, CharacterRarityFlags rarityFlags, long requireFragmentCount, string endTimeFixJST, string startTimeFixJST, bool isCollaborationCharacter = false)
             : base(id, isIgnore, memo)
         {
             this.ActiveSkillIds = activeSkillIds;
@@ -103,6 +107,7 @@ namespace MementoMori.Ortega.Share.Master.Data
             this.RequireFragmentCount = requireFragmentCount;
             this.EndTimeFixJST = endTimeFixJST;
             this.StartTimeFixJST = startTimeFixJST;
+            this.IsCollaborationCharacter = isCollaborationCharacter;
         }
 
         public CharacterMB() : base(0L, false, "")

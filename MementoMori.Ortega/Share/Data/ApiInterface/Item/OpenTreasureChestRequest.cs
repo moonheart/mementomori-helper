@@ -18,4 +18,6 @@ public class OpenTreasureChestRequest : ApiRequestBase
     public long SelectedItemId { get; set; }
 
     public long SelectedCharacterId { get; set; }
+
+    public bool IsAutoShardReversion { get; set; }
 }

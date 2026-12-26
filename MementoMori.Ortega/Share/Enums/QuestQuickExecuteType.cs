@@ -8,6 +8,8 @@ namespace MementoMori.Ortega.Share.Enums
 		[Description("仮想通貨で実行")]
 		Currency,
 		[Description("特典で実行")]
-		Privilege
+		Privilege,
+		[Description("チケットで実行")]
+		Ticket,
 	}
 }
