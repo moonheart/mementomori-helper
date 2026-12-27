@@ -8,3 +8,6 @@ export const BASE_URL = `${API_URL}/api/assets/convert`;
 
 /** 本地资源服务器基础URL (AddressableLocalAssets) */
 export const BASE_URL_LOCAL = `${API_URL}/api/assets/local`;
+
+/** 原始媒体资源服务器基础URL (Other/RawData) */
+export const BASE_URL_RAW = `${API_URL}/api/assets/raw`;

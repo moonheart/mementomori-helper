@@ -17,13 +17,14 @@ public partial class AssetsController : ControllerBase
     {
         ["convert"] = "https://list.moonheart.dev/d/public/mmtm/AddressableConvertAssets",
         ["local"] = "https://list.moonheart.dev/d/public/mmtm/AddressableLocalAssets",
+        ["raw"] = "https://list.moonheart.dev/d/public/mmtm/RawData",
     };
 
     private static readonly HttpClient Http = new() {Timeout = TimeSpan.FromSeconds(30)};
     private static readonly FileExtensionContentTypeProvider ContentTypes = new();
 
     // 只允许普通的资源路径, 防止 ../ 之类跑出缓存目录
-    [GeneratedRegex(@"^[A-Za-z0-9_\-/]+\.(png|jpg|jpeg|webp|json|atlas|txt)$")]
+    [GeneratedRegex(@"^[A-Za-z0-9_\-/]+\.(png|jpg|jpeg|webp|json|atlas|txt|wav|mp3|ogg|mp4)$")]
     private static partial Regex SafePath();
 
     [HttpGet("{source}/{**path}")]
@@ -43,6 +44,6 @@ public partial class AssetsController : ControllerBase
         }
 
         Response.Headers.CacheControl = "public, max-age=31536000, immutable";
-        return PhysicalFile(file, ContentTypes.TryGetContentType(file, out var type) ? type : "application/octet-stream");
+        return PhysicalFile(file, ContentTypes.TryGetContentType(file, out var type) ? type : "application/octet-stream", enableRangeProcessing: true);
     }
 }
