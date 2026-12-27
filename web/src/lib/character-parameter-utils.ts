@@ -706,7 +706,7 @@ function getBattleParameterDict(
                 mulParameters[type] += info.value ?? 0;
                 break;
             case ChangeParameterTypeEnum.CharacterLevelConstantMultiplicationAddition:
-                addParameters[type] += (info.value ?? 0) * characterLevel;
+                addParameters[type] += Math.trunc((info.value ?? 0) * characterLevel);
                 break;
             default:
                 break;
@@ -727,9 +727,11 @@ function createBattleParameter(
     const hpBonus = playerRankMb?.hpBonus ?? 0;
     const hpPercentBonus = playerRankMb?.hpPercentBonus ?? 0;
     const attackPowerBonus = playerRankMb?.attackPowerBonus ?? 0;
+    const attackPowerPercentBonus = playerRankMb?.attackPowerPercentBonus ?? 0;
     const defensePenetrationBonus = playerRankMb?.defensePenetrationBonus ?? 0;
     const damageEnhanceBonus = playerRankMb?.damageEnhanceBonus ?? 0;
     const hitBonus = playerRankMb?.hitBonus ?? 0;
+    const avoidanceBonus = playerRankMb?.avoidanceBonus ?? 0;
     const criticalBonus = playerRankMb?.criticalBonus ?? 0;
     const debuffHitBonus = playerRankMb?.debuffHitBonus ?? 0;
     const speedBonus = playerRankMb?.speedBonus ?? 0;
@@ -773,7 +775,7 @@ function createBattleParameter(
         ((defaultParameter.attackPower ?? 0)
             + (addParameterMap[BattleParameterTypeEnum.AttackPower] ?? 0)
             + getBaseParameterValue(baseParameter, mainParameterType))
-        * ((mulParameterMap[BattleParameterTypeEnum.AttackPower] ?? 0) + 10000.0) * 0.0001
+        * (attackPowerPercentBonus + (mulParameterMap[BattleParameterTypeEnum.AttackPower] ?? 0) + 10000.0) * 0.0001
     );
 
     battle.defense = Math.trunc(
@@ -815,7 +817,8 @@ function createBattleParameter(
     battle.avoidance = Math.trunc(
         ((baseParameter.energy ?? 0) * 0.5
             + (defaultParameter.avoidance ?? 0)
-            + (addParameterMap[BattleParameterTypeEnum.Avoidance] ?? 0))
+            + (addParameterMap[BattleParameterTypeEnum.Avoidance] ?? 0)
+            + avoidanceBonus)
         * ((mulParameterMap[BattleParameterTypeEnum.Avoidance] ?? 0) + 10000) * 0.0001
     );
 
@@ -846,10 +849,10 @@ function createBattleParameter(
         + (addParameterMap[BattleParameterTypeEnum.CriticalDamageEnhance] ?? 0)
         + criticalDamageEnhanceBonus;
 
-    battle.physicalCriticalDamageRelax = Math.trunc(defaultParameter.criticalDamageEnhance ?? 0)
+    battle.physicalCriticalDamageRelax = Math.trunc(defaultParameter.physicalCriticalDamageRelax ?? 0)
         + Math.trunc(addParameterMap[BattleParameterTypeEnum.PhysicalCriticalDamageRelax] ?? 0);
 
-    battle.magicCriticalDamageRelax = Math.trunc(defaultParameter.criticalDamageEnhance ?? 0)
+    battle.magicCriticalDamageRelax = Math.trunc(defaultParameter.magicCriticalDamageRelax ?? 0)
         + Math.trunc(addParameterMap[BattleParameterTypeEnum.MagicCriticalDamageRelax] ?? 0);
 
     battle.debuffHit = Math.trunc(
@@ -861,7 +864,8 @@ function createBattleParameter(
     );
 
     battle.debuffResist = Math.trunc(
-        (addParameterMap[BattleParameterTypeEnum.DebuffResist] ?? 0)
+        ((defaultParameter.debuffResist ?? 0)
+            + (addParameterMap[BattleParameterTypeEnum.DebuffResist] ?? 0))
         * ((mulParameterMap[BattleParameterTypeEnum.DebuffResist] ?? 0) + 10000) * 0.0001
     );
 
@@ -982,7 +986,7 @@ function cloneBattleParameter(parameter: BattleParameter): BattleParameter {
         defense: parameter.defense ?? 0,
         defensePenetration: parameter.defensePenetration ?? 0,
         hit: parameter.hit ?? 0,
-        hP: parameter.hP ?? 0,
+        hP: parameter.hP ?? (parameter as unknown as { hp?: number }).hp ?? 0,
         hpDrain: parameter.hpDrain ?? 0,
         magicCriticalDamageRelax: parameter.magicCriticalDamageRelax ?? 0,
         magicDamageRelax: parameter.magicDamageRelax ?? 0,

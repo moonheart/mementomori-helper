@@ -87,9 +87,8 @@ function getRarityData(rarity: CharacterRarityFlags) {
 }
 
 const PERCENT_KEYS: Array<keyof BattleParameter> = [
-    'critical', 'criticalResist', 'criticalDamageEnhance', 'physicalDamageRelax', 'magicDamageRelax',
-    'physicalCriticalDamageRelax', 'magicCriticalDamageRelax', 'damageEnhance', 'debuffHit',
-    'debuffResist', 'damageReflect', 'hpDrain',
+    'criticalDamageEnhance', 'physicalCriticalDamageRelax', 'magicCriticalDamageRelax',
+    'damageReflect', 'hpDrain',
 ];
 
 const BASE_PARAMETER_CONFIG: Array<{ type: BaseParameterType; labelKey: string; key: 'muscle' | 'energy' | 'intelligence' | 'health' }> = [
@@ -358,37 +357,55 @@ export function CharacterDetailDialog({ character, open, onOpenChange, lockEquip
 
     const potentialDetailGroups = useMemo(() => {
         const base = detailInfo?.baseParameter ?? character?.master?.baseParameterCoefficient;
-        const bp = detailInfo?.battleParameter;
-        if (!base || !bp) return [];
+        if (!base) return [];
+
+        const muscle = base.muscle ?? 0;
+        const energy = base.energy ?? 0;
+        const intelligence = base.intelligence ?? 0;
+        const health = base.health ?? 0;
+        const job = character?.job ?? JobFlags.None;
+        const isWarrior = (job & JobFlags.Warrior) !== 0;
+        const isSniper = (job & JobFlags.Sniper) !== 0;
+        const isSorcerer = (job & JobFlags.Sorcerer) !== 0;
 
         return [
             {
                 title: t('[BaseParameterTypeMuscle]'),
-                value: base.muscle ?? 0,
-                left: { label: t('[BattleParameterTypePhysicalDamageRelax]'), value: getBattleValue(bp, 'physicalDamageRelax') },
-                right: { label: t('[BattleParameterTypeAttackPower]'), value: getBattleValue(bp, 'attackPower') },
-                rightSub: { label: t('[BattleParameterTypeHit]'), value: getBattleValue(bp, 'hit') },
+                value: muscle,
+                left: { label: t('[BattleParameterTypePhysicalDamageRelax]'), value: muscle },
+                right: isWarrior
+                    ? { label: t('[BattleParameterTypeAttackPower]'), value: muscle }
+                    : { label: t('[BattleParameterTypeHit]'), value: Math.trunc(muscle * 0.5) },
+                rightSub: isWarrior
+                    ? { label: t('[BattleParameterTypeHit]'), value: Math.trunc(muscle * 0.5) }
+                    : undefined,
             },
             {
                 title: t('[BaseParameterTypeEnergy]'),
-                value: base.energy ?? 0,
-                left: { label: t('[BattleParameterTypeAvoidance]'), value: getBattleValue(bp, 'avoidance') },
-                right: { label: t('[BattleParameterTypeCritical]'), value: getBattleValue(bp, 'critical') },
+                value: energy,
+                left: { label: t('[BattleParameterTypeAvoidance]'), value: Math.trunc(energy * 0.5) },
+                right: { label: t('[BattleParameterTypeCritical]'), value: Math.trunc(energy * 0.5) },
+                rightSub: isSniper
+                    ? { label: t('[BattleParameterTypeAttackPower]'), value: energy }
+                    : undefined,
             },
             {
                 title: t('[BaseParameterTypeIntelligence]'),
-                value: base.intelligence ?? 0,
-                left: { label: t('[BattleParameterTypeMagicDamageRelax]'), value: getBattleValue(bp, 'magicDamageRelax') },
-                right: { label: t('[BattleParameterTypeDebuffHit]'), value: getBattleValue(bp, 'debuffHit') },
+                value: intelligence,
+                left: { label: t('[BattleParameterTypeMagicDamageRelax]'), value: intelligence },
+                right: { label: t('[BattleParameterTypeDebuffHit]'), value: Math.trunc(intelligence * 0.5) },
+                rightSub: isSorcerer
+                    ? { label: t('[BattleParameterTypeAttackPower]'), value: intelligence }
+                    : undefined,
             },
             {
                 title: t('[BaseParameterTypeHealth]'),
-                value: base.health ?? 0,
-                left: { label: t('[BattleParameterTypeHp]'), value: getBattleValue(bp, 'hP') },
-                right: { label: t('[BattleParameterTypeCriticalResist]'), value: getBattleValue(bp, 'criticalResist') },
+                value: health,
+                left: { label: t('[BattleParameterTypeHp]'), value: health * 10 },
+                right: { label: t('[BattleParameterTypeCriticalResist]'), value: Math.trunc(health * 0.5) },
             },
         ];
-    }, [character?.master?.baseParameterCoefficient, detailInfo?.baseParameter, detailInfo?.battleParameter, t]);
+    }, [character?.job, character?.master?.baseParameterCoefficient, detailInfo?.baseParameter, t]);
 
     const abilityBasicRows = useMemo(() => {
         const bp = detailInfo?.battleParameter;
