@@ -171,7 +171,7 @@ export function GuildPage() {
                 <div className="flex items-center gap-2">
                     <Button variant="outline" size="sm" onClick={() => setGvgMapOpen(true)}>
                         <Swords className="mr-1.5 h-4 w-4" />
-                        公会战地图
+                        {t('GVG_MAP_TITLE')}
                     </Button>
                     <Button variant="ghost" size="icon" onClick={load} disabled={loading}>
                         <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
@@ -318,7 +318,7 @@ export function GuildPage() {
                             {actionButton('GvgReward', t('ACTION_GvgReward'), <Gift className="mr-2 h-4 w-4" />, 'outline')}
                             <Button className="w-full" variant="outline" onClick={() => setGvgMapOpen(true)}>
                                 <Swords className="mr-2 h-4 w-4" />
-                                查看公会战地图
+                                {t('GVG_VIEW_MAP')}
                             </Button>
                         </CardContent>
                     </Card>

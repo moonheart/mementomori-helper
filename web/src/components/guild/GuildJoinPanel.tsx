@@ -13,12 +13,14 @@ import {
     SearchGuildResultInfo,
 } from '@/api/generated';
 import { useToast } from '@/hooks/use-toast';
+import { useLocalizationStore } from '@/store/localization-store';
 
 interface GuildJoinPanelProps {
     onJoined: () => void;
 }
 
 export function GuildJoinPanel({ onJoined }: GuildJoinPanelProps) {
+    const { t } = useLocalizationStore();
     const { toast } = useToast();
     const [loading, setLoading] = useState(true);
     const [applyingCount, setApplyingCount] = useState(0);
@@ -42,11 +44,11 @@ export function GuildJoinPanel({ onJoined }: GuildJoinPanelProps) {
             setApplyingCount(recRes.guildApplyingCount ?? rankRes.guildApplyingCount ?? 0);
         } catch (err) {
             console.error('Failed to load guild lists:', err);
-            toast({ variant: 'destructive', title: '加载公会列表失败' });
+            toast({ variant: 'destructive', title: t('GUILD_JOIN_LOAD_FAILED') });
         } finally {
             setLoading(false);
         }
-    }, [toast]);
+    }, [toast, t]);
 
     useEffect(() => {
         loadLists();
@@ -55,7 +57,7 @@ export function GuildJoinPanel({ onJoined }: GuildJoinPanelProps) {
     const handleSearch = async () => {
         const guildId = Number(searchInput.trim());
         if (!guildId || Number.isNaN(guildId)) {
-            toast({ variant: 'destructive', title: '请输入有效的公会 ID' });
+            toast({ variant: 'destructive', title: t('GUILD_JOIN_INVALID_ID') });
             return;
         }
         setSearching(true);
@@ -71,7 +73,7 @@ export function GuildJoinPanel({ onJoined }: GuildJoinPanelProps) {
             }
         } catch (err) {
             console.error('Failed to search guild:', err);
-            toast({ variant: 'destructive', title: '搜索公会失败' });
+            toast({ variant: 'destructive', title: t('GUILD_JOIN_SEARCH_FAILED') });
         } finally {
             setSearching(false);
         }
@@ -82,18 +84,18 @@ export function GuildJoinPanel({ onJoined }: GuildJoinPanelProps) {
         try {
             const res = await ortegaApi.guild.joinGuild({ guildId });
             if (res?.guildSyncData?.guildInfo?.guildId) {
-                toast({ title: '已加入公会' });
+                toast({ title: t('GUILD_JOIN_SUCCESS') });
                 onJoined();
                 return;
             }
-            toast({ title: '已发送加入申请' });
+            toast({ title: t('GUILD_JOIN_APPLIED') });
             await loadLists();
             if (searchResult?.guildInfo.guildId === guildId) {
                 setSearchResult({ ...searchResult, isApplying: true });
             }
         } catch (err) {
             console.error('Failed to join guild:', err);
-            toast({ variant: 'destructive', title: '加入/申请失败' });
+            toast({ variant: 'destructive', title: t('GUILD_JOIN_FAILED') });
         } finally {
             setJoiningId(null);
         }
@@ -116,7 +118,7 @@ export function GuildJoinPanel({ onJoined }: GuildJoinPanelProps) {
                         </Badge>
                     )}
                     <span className="font-semibold text-sm truncate">
-                        {info.guildOverView?.guildName || `公会 #${info.guildId}`}
+                        {info.guildOverView?.guildName || t('GUILD_JOIN_FALLBACK_NAME', [info.guildId])}
                     </span>
                     <Badge variant="outline" className="text-[11px]">
                         Lv.{info.guildLevel}
@@ -134,7 +136,9 @@ export function GuildJoinPanel({ onJoined }: GuildJoinPanelProps) {
                 </div>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
                     <span>ID: {info.guildId}</span>
-                    {info.leaderPlayerInfo?.playerName && <span>会长: {info.leaderPlayerInfo.playerName}</span>}
+                    {info.leaderPlayerInfo?.playerName && (
+                        <span>{t('GUILD_JOIN_LEADER', [info.leaderPlayerInfo.playerName])}</span>
+                    )}
                 </div>
                 {info.guildOverView?.guildDescription && (
                     <p className="text-xs text-muted-foreground line-clamp-2">
@@ -145,7 +149,7 @@ export function GuildJoinPanel({ onJoined }: GuildJoinPanelProps) {
             <div className="shrink-0">
                 {isApplying ? (
                     <Badge variant="outline" className="text-amber-600">
-                        已申请
+                        {t('GUILD_JOIN_STATUS_APPLIED')}
                     </Badge>
                 ) : (
                     <Button
@@ -154,7 +158,9 @@ export function GuildJoinPanel({ onJoined }: GuildJoinPanelProps) {
                         onClick={() => handleJoin(info.guildId)}
                     >
                         {joiningId === info.guildId && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
-                        {info.guildOverView?.isFreeJoin === false ? '申请加入' : '加入'}
+                        {info.guildOverView?.isFreeJoin === false
+                            ? t('GUILD_JOIN_BTN_APPLY')
+                            : t('GUILD_JOIN_BTN_JOIN')}
                     </Button>
                 )}
             </div>
@@ -166,10 +172,12 @@ export function GuildJoinPanel({ onJoined }: GuildJoinPanelProps) {
             <Card>
                 <CardHeader className="pb-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        <CardTitle className="text-lg">尚未加入公会</CardTitle>
+                        <CardTitle className="text-lg">{t('GUILD_JOIN_NOT_JOINED')}</CardTitle>
                         <div className="flex items-center gap-2">
                             {applyingCount > 0 && (
-                                <Badge variant="secondary">已申请: {applyingCount}</Badge>
+                                <Badge variant="secondary">
+                                    {t('GUILD_JOIN_STATUS_APPLIED_COUNT', [applyingCount])}
+                                </Badge>
                             )}
                             <Button variant="ghost" size="icon" onClick={loadLists} disabled={loading}>
                                 <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
@@ -180,29 +188,29 @@ export function GuildJoinPanel({ onJoined }: GuildJoinPanelProps) {
                 <CardContent className="space-y-3">
                     <div className="flex gap-2">
                         <Input
-                            placeholder="输入公会 ID 搜索"
+                            placeholder={t('GUILD_JOIN_SEARCH_PLACEHOLDER')}
                             value={searchInput}
                             onChange={(e) => setSearchInput(e.target.value)}
                             onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
                         />
                         <Button onClick={handleSearch} disabled={searching}>
                             {searching ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Search className="mr-1 h-4 w-4" />}
-                            搜索
+                            {t('GUILD_JOIN_BTN_SEARCH')}
                         </Button>
                     </div>
                     {searchResult && renderGuildRow(searchResult.guildInfo, searchResult.isApplying)}
                     {searchEmpty && (
-                        <div className="text-sm text-muted-foreground">未找到对应公会</div>
+                        <div className="text-sm text-muted-foreground">{t('GUILD_JOIN_SEARCH_EMPTY')}</div>
                     )}
                 </CardContent>
             </Card>
 
             <Tabs defaultValue="recommend">
                 <TabsList>
-                    <TabsTrigger value="recommend">推荐公会</TabsTrigger>
+                    <TabsTrigger value="recommend">{t('GUILD_JOIN_TAB_RECOMMEND')}</TabsTrigger>
                     <TabsTrigger value="ranking" className="gap-1">
                         <Trophy className="h-3.5 w-3.5" />
-                        公会排行
+                        {t('GUILD_JOIN_TAB_RANKING')}
                     </TabsTrigger>
                 </TabsList>
 
@@ -212,7 +220,9 @@ export function GuildJoinPanel({ onJoined }: GuildJoinPanelProps) {
                             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                         </div>
                     ) : recommendations.length === 0 ? (
-                        <div className="py-8 text-center text-sm text-muted-foreground">暂无推荐公会</div>
+                        <div className="py-8 text-center text-sm text-muted-foreground">
+                            {t('GUILD_JOIN_EMPTY_RECOMMEND')}
+                        </div>
                     ) : (
                         recommendations.map((rec) => renderGuildRow(rec.guildInfo, rec.isApplying))
                     )}
@@ -224,7 +234,9 @@ export function GuildJoinPanel({ onJoined }: GuildJoinPanelProps) {
                             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                         </div>
                     ) : rankings.length === 0 ? (
-                        <div className="py-8 text-center text-sm text-muted-foreground">暂无排行数据</div>
+                        <div className="py-8 text-center text-sm text-muted-foreground">
+                            {t('GUILD_JOIN_EMPTY_RANKING')}
+                        </div>
                     ) : (
                         rankings.map((rank) =>
                             renderGuildRow(rank.guildInfo, rank.isApplying, {

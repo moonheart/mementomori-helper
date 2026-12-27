@@ -62,7 +62,11 @@ const BINGO_LINES: Record<BingoType, number[]> = {
     [BingoType.RightColumn]: [2, 5, 8],
 };
 
-function formatCountdown(targetMs: number, nowMs: number): string | null {
+function formatCountdown(
+    targetMs: number,
+    nowMs: number,
+    t: (key: string, params?: unknown[]) => string
+): string | null {
     if (!targetMs || targetMs <= nowMs) return null;
     const totalSec = Math.floor((targetMs - nowMs) / 1000);
     const days = Math.floor(totalSec / 86400);
@@ -70,7 +74,7 @@ function formatCountdown(targetMs: number, nowMs: number): string | null {
     const minutes = Math.floor((totalSec % 3600) / 60);
     const seconds = totalSec % 60;
     const pad = (n: number) => String(n).padStart(2, '0');
-    return `${days}天${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+    return t('EVENT_COUNTDOWN_DAYS', [days, pad(hours), pad(minutes), pad(seconds)]);
 }
 
 function getStatusPriority(status: MissionStatusType): number {
@@ -134,11 +138,11 @@ export function PanelMissionDialog({
             setMissionInfo(info);
         } catch (err) {
             console.error('Failed to fetch panel mission info:', err);
-            setError('获取版画拼图任务失败');
+            setError(t('PANEL_MISSION_FETCH_FAILED'));
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [t]);
 
     useEffect(() => {
         if (!open) return;
@@ -225,11 +229,11 @@ export function PanelMissionDialog({
         setClaimingId(missionId);
         try {
             await ortegaApi.mission.rewardMission({ targetMissionIdList: [missionId] });
-            toast({ title: '领取成功' });
+            toast({ title: t('PANEL_MISSION_CLAIM_SUCCESS') });
             await fetchInfo();
         } catch (err) {
             console.error('Failed to claim panel mission:', err);
-            toast({ title: '领取失败', variant: 'destructive' });
+            toast({ title: t('PANEL_MISSION_CLAIM_FAILED'), variant: 'destructive' });
         } finally {
             setClaimingId(null);
         }
@@ -243,11 +247,11 @@ export function PanelMissionDialog({
                 sheetNo: activeSheet.sheetNo,
                 bingoType,
             });
-            toast({ title: '连线宝箱领取成功' });
+            toast({ title: t('PANEL_MISSION_BINGO_CLAIM_SUCCESS') });
             await fetchInfo();
         } catch (err) {
             console.error('Failed to claim bingo reward:', err);
-            toast({ title: '连线宝箱领取失败', variant: 'destructive' });
+            toast({ title: t('PANEL_MISSION_BINGO_CLAIM_FAILED'), variant: 'destructive' });
         } finally {
             setClaimingBingo(null);
         }
@@ -274,7 +278,13 @@ export function PanelMissionDialog({
                           ? 'cursor-pointer border-amber-500 bg-amber-500/15 text-amber-600 hover:bg-amber-500/25'
                           : 'border-border/60 bg-muted/30 text-muted-foreground/60'
                 }`}
-                title={claimed ? '已领取' : ready ? '点击领取连线宝箱' : '完成该行/列 3 个任务解锁'}
+                title={
+                    claimed
+                        ? t('PANEL_MISSION_CLAIMED')
+                        : ready
+                          ? t('PANEL_MISSION_BINGO_READY_TIP')
+                          : t('PANEL_MISSION_BINGO_LOCKED_TIP')
+                }
             >
                 {claimingBingo === bingoType ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -288,7 +298,7 @@ export function PanelMissionDialog({
     };
 
     const countdown = missionInfo?.missionExpirationTimeStamp
-        ? formatCountdown(missionInfo.missionExpirationTimeStamp, nowMs)
+        ? formatCountdown(missionInfo.missionExpirationTimeStamp, nowMs, t)
         : null;
 
     return (
@@ -297,12 +307,12 @@ export function PanelMissionDialog({
                 <DialogHeader className="shrink-0">
                     <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
                         <DialogTitle>
-                            {panelMb?.campaignTitleKey ? t(panelMb.campaignTitleKey) : '版画拼图任务'}
+                            {panelMb?.campaignTitleKey ? t(panelMb.campaignTitleKey) : t('PANEL_MISSION_TITLE')}
                         </DialogTitle>
                         {countdown && (
                             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                                 <CalendarClock className="h-3.5 w-3.5" />
-                                <span>剩余时间 {countdown}</span>
+                                <span>{t('PANEL_MISSION_REMAINING_TIME', [countdown])}</span>
                             </div>
                         )}
                     </div>
@@ -315,7 +325,7 @@ export function PanelMissionDialog({
                 ) : error ? (
                     <div className="py-10 text-center text-sm text-destructive">{error}</div>
                 ) : !activeSheet ? (
-                    <div className="py-10 text-center text-sm text-muted-foreground">当前没有开放的版画拼图任务</div>
+                    <div className="py-10 text-center text-sm text-muted-foreground">{t('PANEL_MISSION_EMPTY')}</div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-[340px_1fr] gap-5 min-h-0 flex-1 overflow-hidden">
                         {/* 左侧 3x3 拼图 + 6 个连线宝箱 */}
@@ -351,7 +361,7 @@ export function PanelMissionDialog({
                                                     <Check className="mt-0.5 h-3.5 w-3.5" />
                                                 ) : isReady ? (
                                                     <Badge variant="destructive" className="mt-0.5 h-4 px-1 text-[10px]">
-                                                        领取
+                                                        {t('PANEL_MISSION_CLAIM')}
                                                     </Badge>
                                                 ) : mb ? (
                                                     <span className="mt-0.5 text-[10px] text-muted-foreground">
@@ -389,7 +399,7 @@ export function PanelMissionDialog({
                                             className="flex-1 gap-1.5"
                                         >
                                             {!unlocked && <Lock className="h-3.5 w-3.5" />}
-                                            版画{sheet.sheetNo}
+                                            {t('PANEL_MISSION_SHEET', [sheet.sheetNo])}
                                         </Button>
                                     );
                                 })}
@@ -414,7 +424,7 @@ export function PanelMissionDialog({
                                         >
                                             <div className="min-w-0 flex-1 space-y-2">
                                                 <div className="text-sm font-medium leading-snug">
-                                                    {mb?.nameKey ? t(mb.nameKey) : `任务 #${m.id}`}
+                                                    {mb?.nameKey ? t(mb.nameKey) : t('PANEL_MISSION_FALLBACK_NAME', [m.id])}
                                                 </div>
                                                 <div className="flex items-center gap-2">
                                                     <Progress value={pct} className="h-2 flex-1" />
@@ -442,18 +452,18 @@ export function PanelMissionDialog({
                                                         {claimingId === m.id && (
                                                             <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
                                                         )}
-                                                        领取
+                                                        {t('PANEL_MISSION_CLAIM')}
                                                     </Button>
                                                 ) : isDone ? (
                                                     <Badge variant="outline" className="text-emerald-600">
-                                                        已领取
+                                                        {t('PANEL_MISSION_CLAIMED')}
                                                     </Badge>
                                                 ) : isLocked ? (
                                                     <Badge variant="outline" className="text-muted-foreground">
-                                                        未解锁
+                                                        {t('PANEL_MISSION_LOCKED')}
                                                     </Badge>
                                                 ) : (
-                                                    <Badge variant="secondary">进行中</Badge>
+                                                    <Badge variant="secondary">{t('PANEL_MISSION_IN_PROGRESS')}</Badge>
                                                 )}
                                             </div>
                                         </div>

@@ -26,7 +26,11 @@ interface LimitedLoginBonusDialogProps {
     limitedLoginBonusId?: number;
 }
 
-function formatCountdown(targetMs: number, nowMs: number): string | null {
+function formatCountdown(
+    targetMs: number,
+    nowMs: number,
+    t: (key: string, params?: unknown[]) => string
+): string | null {
     if (!targetMs || targetMs <= nowMs) return null;
     const totalSec = Math.floor((targetMs - nowMs) / 1000);
     const days = Math.floor(totalSec / 86400);
@@ -34,7 +38,7 @@ function formatCountdown(targetMs: number, nowMs: number): string | null {
     const minutes = Math.floor((totalSec % 3600) / 60);
     const seconds = totalSec % 60;
     const pad = (n: number) => String(n).padStart(2, '0');
-    return `${days}天${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+    return t('EVENT_COUNTDOWN_DAYS', [days, pad(hours), pad(minutes), pad(seconds)]);
 }
 
 export function LimitedLoginBonusDialog({
@@ -73,11 +77,11 @@ export function LimitedLoginBonusDialog({
             setInfo(resp);
         } catch (err) {
             console.error('Failed to fetch limited login bonus info:', err);
-            setError('获取限时签到信息失败');
+            setError(t('LIMITED_LOGIN_FETCH_FAILED'));
         } finally {
             setLoading(false);
         }
-    }, [limitedLoginBonusId]);
+    }, [limitedLoginBonusId, t]);
 
     useEffect(() => {
         if (!open || !limitedLoginBonusId) return;
@@ -101,11 +105,11 @@ export function LimitedLoginBonusDialog({
             const rewardText = (resp.rewardItemList ?? [])
                 .map((r) => `${getItemName(r.item.itemType, r.item.itemId)}×${r.item.itemCount.toLocaleString()}`)
                 .join(', ');
-            toast({ title: '领取成功', description: rewardText || undefined });
+            toast({ title: t('PANEL_MISSION_CLAIM_SUCCESS'), description: rewardText || undefined });
             await fetchInfo();
         } catch (err) {
             console.error('Failed to claim daily limited login bonus:', err);
-            toast({ title: '领取失败', variant: 'destructive' });
+            toast({ title: t('PANEL_MISSION_CLAIM_FAILED'), variant: 'destructive' });
         } finally {
             setClaimingDate(null);
         }
@@ -121,11 +125,11 @@ export function LimitedLoginBonusDialog({
             const rewardText = (resp.rewardItemList ?? [])
                 .map((r) => `${getItemName(r.item.itemType, r.item.itemId)}×${r.item.itemCount.toLocaleString()}`)
                 .join(', ');
-            toast({ title: '特别奖励领取成功', description: rewardText || undefined });
+            toast({ title: t('LIMITED_LOGIN_SPECIAL_CLAIM_SUCCESS'), description: rewardText || undefined });
             await fetchInfo();
         } catch (err) {
             console.error('Failed to claim special limited login bonus:', err);
-            toast({ title: '特别奖励领取失败', variant: 'destructive' });
+            toast({ title: t('LIMITED_LOGIN_SPECIAL_CLAIM_FAILED'), variant: 'destructive' });
         } finally {
             setClaimingSpecial(false);
         }
@@ -135,7 +139,7 @@ export function LimitedLoginBonusDialog({
     const receivedDates = new Set<number>(info?.receivedDateList ?? []);
     const totalLoginCount = info?.totalLoginCount ?? 0;
     const totalDays = dailyList.length || 1;
-    const countdown = info?.endLocalTimeStamp ? formatCountdown(info.endLocalTimeStamp, nowMs) : null;
+    const countdown = info?.endLocalTimeStamp ? formatCountdown(info.endLocalTimeStamp, nowMs, t) : null;
 
     const special = rewardListMb?.existSpecialReward ? rewardListMb.specialRewardItem : null;
     const specialReceived = info?.isReceivedSpecialReward ?? false;
@@ -147,12 +151,12 @@ export function LimitedLoginBonusDialog({
                 <DialogHeader>
                     <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
                         <DialogTitle>
-                            {bonusMb?.titleTextKey ? t(bonusMb.titleTextKey) : '活动签到奖励'}
+                            {bonusMb?.titleTextKey ? t(bonusMb.titleTextKey) : t('LIMITED_LOGIN_TITLE')}
                         </DialogTitle>
                         {countdown && (
                             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                                 <CalendarClock className="h-3.5 w-3.5" />
-                                <span>活动期间：{countdown}</span>
+                                <span>{t('LIMITED_LOGIN_PERIOD', [countdown])}</span>
                             </div>
                         )}
                     </div>
@@ -169,9 +173,9 @@ export function LimitedLoginBonusDialog({
                         {/* 进度条 */}
                         <div className="space-y-1.5">
                             <div className="flex items-center justify-between text-xs text-muted-foreground">
-                                <span>累计登录</span>
+                                <span>{t('LIMITED_LOGIN_TOTAL_DAYS_LABEL')}</span>
                                 <span className="tabular-nums font-medium text-foreground">
-                                    {totalLoginCount} / {special?.date ?? totalDays} 天
+                                    {t('LIMITED_LOGIN_DAYS_PROGRESS', [totalLoginCount, special?.date ?? totalDays])}
                                 </span>
                             </div>
                             <Progress
@@ -201,7 +205,7 @@ export function LimitedLoginBonusDialog({
                                         }`}
                                     >
                                         <span className="text-[11px] font-medium text-muted-foreground">
-                                            第{entry.date}天
+                                            {t('LIMITED_LOGIN_DAY', [entry.date])}
                                         </span>
                                         <div className="flex h-8 w-8 items-center justify-center rounded-md bg-background/70">
                                             {claimingDate === entry.date ? (
@@ -219,7 +223,7 @@ export function LimitedLoginBonusDialog({
                                         )}
                                         {canClaim && (
                                             <Badge variant="destructive" className="h-4 px-1.5 text-[10px]">
-                                                领取
+                                                {t('PANEL_MISSION_CLAIM')}
                                             </Badge>
                                         )}
                                     </button>
@@ -239,7 +243,7 @@ export function LimitedLoginBonusDialog({
                                 <div className="min-w-0 flex-1 space-y-0.5">
                                     <div className="flex items-center gap-2 text-sm font-medium">
                                         <Sparkles className="h-4 w-4 shrink-0 text-amber-500" />
-                                        <span>签到满 {special.date} 天可获得</span>
+                                        <span>{t('LIMITED_LOGIN_SPECIAL_GOAL', [special.date])}</span>
                                     </div>
                                     <div className="text-xs text-muted-foreground">
                                         {special.specialRewardItem
@@ -248,12 +252,12 @@ export function LimitedLoginBonusDialog({
                                                   special.specialRewardItem.itemId
                                               )} ×${special.specialRewardItem.itemCount.toLocaleString()}`
                                             : ''}
-                                        {` （累计天数：${totalLoginCount}/${special.date}天）`}
+                                        {t('LIMITED_LOGIN_SPECIAL_PROGRESS', [totalLoginCount, special.date])}
                                     </div>
                                 </div>
                                 {specialReceived ? (
                                     <Badge variant="outline" className="shrink-0 text-emerald-600">
-                                        已领取
+                                        {t('PANEL_MISSION_CLAIMED')}
                                     </Badge>
                                 ) : (
                                     <Button
@@ -263,7 +267,7 @@ export function LimitedLoginBonusDialog({
                                         className="shrink-0"
                                     >
                                         {claimingSpecial && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
-                                        领取
+                                        {t('PANEL_MISSION_CLAIM')}
                                     </Button>
                                 )}
                             </div>

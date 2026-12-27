@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Eye, Castle } from 'lucide-react';
 import { GlobalGvgGroupInfo, GlobalGvgGroupType, GlobalGvgGuildInfo } from '@/api/generated';
+import { useLocalizationStore } from '@/store/localization-store';
 
 interface GvgGroupsDialogProps {
     open: boolean;
@@ -19,14 +20,14 @@ interface GvgGroupsDialogProps {
     onSelectMatchingNumber: (matchingNumber: number) => void;
 }
 
-const GROUP_TYPE_LABELS: Record<GlobalGvgGroupType, string> = {
-    [GlobalGvgGroupType.All]: '全部',
-    [GlobalGvgGroupType.Bronze]: '精英级',
-    [GlobalGvgGroupType.Silver]: '专家级',
-    [GlobalGvgGroupType.Golden]: '大师级',
+const GROUP_TYPE_KEYS: Record<GlobalGvgGroupType, string> = {
+    [GlobalGvgGroupType.All]: 'GVG_GROUP_ALL',
+    [GlobalGvgGroupType.Bronze]: 'GVG_GROUP_BRONZE',
+    [GlobalGvgGroupType.Silver]: 'GVG_GROUP_SILVER',
+    [GlobalGvgGroupType.Golden]: 'GVG_GROUP_GOLDEN',
 };
 
-const SUB_GROUP_NAMES = ['A组', 'B组', 'C组', 'D组', 'E组', 'F组', 'G组', 'H组'];
+const SUB_GROUP_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 
 export function GvgGroupsDialog({
     open,
@@ -35,6 +36,7 @@ export function GvgGroupsDialog({
     currentMatchingNumber,
     onSelectMatchingNumber,
 }: GvgGroupsDialogProps) {
+    const { t } = useLocalizationStore();
     const groupTypes = useMemo(() => {
         const set = new Set<GlobalGvgGroupType>();
         for (const g of groups) set.add(g.globalGvgGroupType);
@@ -58,11 +60,11 @@ export function GvgGroupsDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-[760px] max-h-[85vh] flex flex-col">
                 <DialogHeader className="shrink-0">
-                    <DialogTitle>分组情报</DialogTitle>
+                    <DialogTitle>{t('GVG_GROUPS_TITLE')}</DialogTitle>
                 </DialogHeader>
 
                 {groups.length === 0 ? (
-                    <div className="py-10 text-center text-sm text-muted-foreground">暂无分组数据</div>
+                    <div className="py-10 text-center text-sm text-muted-foreground">{t('GVG_GROUPS_EMPTY')}</div>
                 ) : (
                     <div className="space-y-4 min-h-0 flex-1 overflow-y-auto pr-1">
                         {/* 级位 Tab */}
@@ -76,7 +78,7 @@ export function GvgGroupsDialog({
                             <TabsList>
                                 {groupTypes.map((gt) => (
                                     <TabsTrigger key={gt} value={String(gt)}>
-                                        {GROUP_TYPE_LABELS[gt] ?? `级位 ${gt}`}
+                                        {GROUP_TYPE_KEYS[gt] ? t(GROUP_TYPE_KEYS[gt]) : t('GVG_GROUP_TIER_FALLBACK', [gt])}
                                     </TabsTrigger>
                                 ))}
                             </TabsList>
@@ -93,10 +95,12 @@ export function GvgGroupsDialog({
                                         variant={isActive ? 'default' : 'outline'}
                                         onClick={() => setSelectedGroupIdx(idx)}
                                     >
-                                        {SUB_GROUP_NAMES[idx] ?? `组 ${idx + 1}`}
+                                        {SUB_GROUP_LETTERS[idx]
+                                            ? t('GVG_GROUP_SUB_NAME', [SUB_GROUP_LETTERS[idx]])
+                                            : t('GVG_GROUP_SUB_FALLBACK', [idx + 1])}
                                         {g.matchingNumber === currentMatchingNumber && (
                                             <Badge variant="secondary" className="ml-1.5 h-4 px-1 text-[10px]">
-                                                当前
+                                                {t('GVG_GROUP_CURRENT')}
                                             </Badge>
                                         )}
                                     </Button>
@@ -134,19 +138,19 @@ export function GvgGroupsDialog({
                                                     </div>
                                                     <div className="text-right shrink-0">
                                                         <div className="text-sm font-bold tabular-nums">
-                                                            总计 {guild.point} pt
+                                                            {t('GVG_GROUP_TOTAL_PT', [guild.point])}
                                                         </div>
                                                         <div className="text-[11px] text-muted-foreground tabular-nums">
-                                                            本日 {calcTodayPoint(guild)} pt
+                                                            {t('GVG_GROUP_TODAY_PT', [calcTodayPoint(guild)])}
                                                         </div>
                                                     </div>
                                                 </div>
 
                                                 <div className="flex items-center gap-3 text-xs text-muted-foreground">
                                                     <Castle className="h-3.5 w-3.5 shrink-0" />
-                                                    <span>大 ×{guild.castleCountLarge}</span>
-                                                    <span>中 ×{guild.castleCountMedium}</span>
-                                                    <span>小 ×{guild.castleCountSmall}</span>
+                                                    <span>{t('GVG_CASTLE_LARGE', [guild.castleCountLarge])}</span>
+                                                    <span>{t('GVG_CASTLE_MEDIUM', [guild.castleCountMedium])}</span>
+                                                    <span>{t('GVG_CASTLE_SMALL', [guild.castleCountSmall])}</span>
                                                 </div>
                                             </div>
                                         );
@@ -163,7 +167,7 @@ export function GvgGroupsDialog({
                                     }}
                                 >
                                     <Eye className="mr-1.5 h-4 w-4" />
-                                    观战
+                                    {t('GVG_BTN_SPECTATE')}
                                 </Button>
                             </div>
                         )}

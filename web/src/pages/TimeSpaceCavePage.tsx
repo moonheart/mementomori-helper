@@ -117,10 +117,10 @@ export function TimeSpaceCavePage() {
         setAutoRunning(true);
         try {
             await jobsApi.runAction(currentAccountId, 'DungeonBattle');
-            toast({ title: '自动时空洞窟执行完成' });
+            toast({ title: t('CAVE_AUTO_DONE') });
             await loadData();
         } catch (err) {
-            reportApiError(err, { title: '自动时空洞窟执行失败' });
+            reportApiError(err, { title: t('CAVE_AUTO_FAILED') });
         } finally {
             setAutoRunning(false);
         }
@@ -614,7 +614,7 @@ export function TimeSpaceCavePage() {
                             ) : (
                                 <Zap className="w-4 h-4 mr-1" />
                             )}
-                            {autoRunning ? '执行中...' : '自动洞窟'}
+                            {autoRunning ? t('CAVE_AUTO_RUNNING') : t('CAVE_AUTO_RUN')}
                         </Button>
                     </CardHeader>
                     <CardContent className="space-y-4">

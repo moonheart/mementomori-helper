@@ -29,13 +29,13 @@ interface WeeklyTopicsDialogProps {
     onOpenChange: (open: boolean) => void;
 }
 
-const ELEMENT_LABELS: Record<number, string> = {
-    [ElementType.Blue]: '忧蓝',
-    [ElementType.Red]: '业红',
-    [ElementType.Green]: '苍翠',
-    [ElementType.Yellow]: '流金',
-    [ElementType.Light]: '天光',
-    [ElementType.Dark]: '幽冥',
+const ELEMENT_KEYS: Record<number, string> = {
+    [ElementType.Blue]: '[ElementTypeBlue]',
+    [ElementType.Red]: '[ElementTypeRed]',
+    [ElementType.Green]: '[ElementTypeGreen]',
+    [ElementType.Yellow]: '[ElementTypeYellow]',
+    [ElementType.Light]: '[ElementTypeLight]',
+    [ElementType.Dark]: '[ElementTypeDark]',
 };
 
 const ELEMENT_BADGE_CLASS: Record<number, string> = {
@@ -47,7 +47,11 @@ const ELEMENT_BADGE_CLASS: Record<number, string> = {
     [ElementType.Dark]: 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30',
 };
 
-function formatCountdown(targetMs: number, nowMs: number): string | null {
+function formatCountdown(
+    targetMs: number,
+    nowMs: number,
+    t: (key: string, params?: unknown[]) => string
+): string | null {
     if (!targetMs || targetMs <= nowMs) return null;
     const totalSec = Math.floor((targetMs - nowMs) / 1000);
     const days = Math.floor(totalSec / 86400);
@@ -55,7 +59,7 @@ function formatCountdown(targetMs: number, nowMs: number): string | null {
     const minutes = Math.floor((totalSec % 3600) / 60);
     const seconds = totalSec % 60;
     const pad = (n: number) => String(n).padStart(2, '0');
-    return `${days}天${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+    return t('EVENT_COUNTDOWN_DAYS', [days, pad(hours), pad(minutes), pad(seconds)]);
 }
 
 function formatPower(n: number): string {
@@ -86,7 +90,7 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
             setRankingData(resp);
         } catch (err) {
             console.error('Failed to fetch character ranking:', err);
-            toast({ title: '获取属性排行失败', variant: 'destructive' });
+            toast({ title: t('WT_RANKING_FETCH_FAILED'), variant: 'destructive' });
         } finally {
             setRankingLoading(false);
         }
@@ -100,11 +104,11 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
             setData(resp);
         } catch (err) {
             console.error('Failed to fetch weekly topics:', err);
-            setError('获取每周特报失败');
+            setError(t('WT_FETCH_FAILED'));
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [t]);
 
     useEffect(() => {
         if (!open) return;
@@ -150,7 +154,7 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
                 tradeSphereCount: 0,
             });
             toast({
-                title: item.consumeItem1 ? '购买成功' : '领取成功',
+                title: item.consumeItem1 ? t('WT_BUY_SUCCESS') : t('WT_CLAIM_SUCCESS'),
                 description: item.giveItem
                     ? `${getItemName(item.giveItem.itemType, item.giveItem.itemId)} ×${item.giveItem.itemCount.toLocaleString()}`
                     : undefined,
@@ -158,7 +162,7 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
             await fetchInfo();
         } catch (err) {
             console.error('Failed to buy weekly topics shop item:', err);
-            toast({ title: '操作失败', variant: 'destructive' });
+            toast({ title: t('WT_ACTION_FAILED'), variant: 'destructive' });
         } finally {
             setBuyingId(null);
         }
@@ -193,7 +197,7 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
 
     const renderPvpSection = (pvp: WeeklyTopicsPvpData | undefined) => {
         if (!pvp) {
-            return <div className="py-6 text-center text-sm text-muted-foreground">暂无数据</div>;
+            return <div className="py-6 text-center text-sm text-muted-foreground">{t('WT_NO_DATA')}</div>;
         }
         return (
             <div className="grid grid-cols-1 md:grid-cols-[260px_1fr] gap-4">
@@ -202,7 +206,7 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
                         <div className="space-y-1.5">
                             <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                                 <Flame className="h-3.5 w-3.5 text-orange-500" />
-                                <span>连胜记录</span>
+                                <span>{t('WT_WIN_STREAK_RECORDS')}</span>
                             </div>
                             <div className="space-y-1">
                                 {pvp.winContinueCountRankingList.map((w) => (
@@ -217,21 +221,21 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
                                             <span className="truncate">{w.playerName}</span>
                                         </div>
                                         <span className="shrink-0 text-xs font-medium text-orange-600 dark:text-orange-400">
-                                            {w.winContinueCount}连胜
+                                            {t('WT_WIN_STREAK', [w.winContinueCount])}
                                         </span>
                                     </div>
                                 ))}
                             </div>
                         </div>
                     )}
-                    {renderUsageList('前30名角色使用率', pvp.rankerCharacterUsageRankingList)}
-                    {renderUsageList('全体角色使用率', pvp.totalCharacterUsageRankingList)}
+                    {renderUsageList(t('WT_TOP30_USAGE'), pvp.rankerCharacterUsageRankingList)}
+                    {renderUsageList(t('WT_TOTAL_USAGE'), pvp.totalCharacterUsageRankingList)}
                 </div>
 
                 <div className="space-y-2">
                     <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                         <Trophy className="h-3.5 w-3.5 text-amber-500" />
-                        <span>精彩战斗集锦</span>
+                        <span>{t('WT_HIGHLIGHTS')}</span>
                     </div>
                     {pvp.highlightPvpBattleDataList?.length ? (
                         pvp.highlightPvpBattleDataList.map((b, i) => (
@@ -259,13 +263,13 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
                                 </div>
                                 {b.endTurnCount > 0 && (
                                     <div className="text-[11px] text-muted-foreground">
-                                        战斗回合：{b.endTurnCount}
+                                        {t('WT_BATTLE_TURNS', [b.endTurnCount])}
                                     </div>
                                 )}
                             </div>
                         ))
                     ) : (
-                        <div className="py-6 text-center text-sm text-muted-foreground">暂无精彩战斗</div>
+                        <div className="py-6 text-center text-sm text-muted-foreground">{t('WT_NO_HIGHLIGHTS')}</div>
                     )}
                 </div>
             </div>
@@ -274,7 +278,7 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
 
     const shopItems = data?.shopData?.tradeShopItemList ?? [];
     const shopCountdown = data?.shopData?.expirationTimeStamp
-        ? formatCountdown(data.shopData.expirationTimeStamp, nowMs)
+        ? formatCountdown(data.shopData.expirationTimeStamp, nowMs, t)
         : null;
     const chapterEntries = Object.entries(data?.bossBattleData?.reachChapterCount ?? {})
         .map(([ch, cnt]) => ({ chapter: Number(ch), count: cnt }))
@@ -285,7 +289,7 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-[920px] max-h-[85vh] flex flex-col">
                 <DialogHeader className="shrink-0">
-                    <DialogTitle>{t('[MyPageButtonWeeklyTopicsLabel]') || '每周特报'}</DialogTitle>
+                    <DialogTitle>{t('[MyPageButtonWeeklyTopicsLabel]') || t('WT_TITLE')}</DialogTitle>
                 </DialogHeader>
 
                 {loading && !data ? (
@@ -299,10 +303,12 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
                         {/* 1. 各属性角色培育 */}
                         {data?.topCharacterDataList?.length ? (
                             <section className="space-y-2.5">
-                                <h3 className="text-sm font-semibold border-b pb-1.5">各属性角色培育</h3>
+                                <h3 className="text-sm font-semibold border-b pb-1.5">{t('WT_SECTION_TOP_CHARS')}</h3>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                                     {data.topCharacterDataList.map((tc, i) => {
-                                        const elLabel = ELEMENT_LABELS[tc.elementType] ?? `属性${tc.elementType}`;
+                                        const elLabel = ELEMENT_KEYS[tc.elementType]
+                                            ? t(ELEMENT_KEYS[tc.elementType])
+                                            : t('WT_ELEMENT_FALLBACK', [tc.elementType]);
                                         const elClass = ELEMENT_BADGE_CLASS[tc.elementType] ?? 'bg-muted text-foreground';
                                         const c = charMap.get(tc.characterId);
                                         return (
@@ -342,13 +348,13 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
                         <section className="space-y-2.5">
                             <Tabs defaultValue="battleLeague" className="w-full">
                                 <div className="flex items-center justify-between border-b pb-1.5">
-                                    <h3 className="text-sm font-semibold">竞技场</h3>
+                                    <h3 className="text-sm font-semibold">{t('WT_SECTION_ARENA')}</h3>
                                     <TabsList className="h-8">
                                         <TabsTrigger value="battleLeague" className="text-xs px-3 py-1">
-                                            古竞技场
+                                            {t('WT_TAB_BATTLE_LEAGUE')}
                                         </TabsTrigger>
                                         <TabsTrigger value="legendLeague" className="text-xs px-3 py-1">
-                                            巅峰竞技场
+                                            {t('WT_TAB_LEGEND_LEAGUE')}
                                         </TabsTrigger>
                                     </TabsList>
                                 </div>
@@ -364,13 +370,13 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
                         {/* 3. 主线冒险 */}
                         {data?.bossBattleData && (
                             <section className="space-y-2.5">
-                                <h3 className="text-sm font-semibold border-b pb-1.5">主线冒险</h3>
+                                <h3 className="text-sm font-semibold border-b pb-1.5">{t('WT_SECTION_MAIN_QUEST')}</h3>
                                 <div className="grid grid-cols-1 md:grid-cols-[260px_1fr] gap-4">
                                     <div className="space-y-4">
                                         {chapterEntries.length > 0 && (
                                             <div className="space-y-1.5">
                                                 <div className="text-xs font-medium text-muted-foreground">
-                                                    高章节通关人数
+                                                    {t('WT_HIGH_CHAPTER_CLEAR')}
                                                 </div>
                                                 <div className="grid grid-cols-2 gap-1.5">
                                                     {chapterEntries.map((ce) => (
@@ -378,19 +384,21 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
                                                             key={ce.chapter}
                                                             className="flex items-center justify-between rounded-md border bg-card px-2.5 py-1.5 text-xs"
                                                         >
-                                                            <span>{ce.chapter}章</span>
-                                                            <span className="font-semibold tabular-nums">{ce.count}人</span>
+                                                            <span>{t('WT_CHAPTER', [ce.chapter])}</span>
+                                                            <span className="font-semibold tabular-nums">
+                                                                {t('WT_PEOPLE_COUNT', [ce.count])}
+                                                            </span>
                                                         </div>
                                                     ))}
                                                 </div>
                                             </div>
                                         )}
                                         {renderUsageList(
-                                            '前线章节角色使用率',
+                                            t('WT_FRONTLINE_USAGE'),
                                             data.bossBattleData.frontLineCharacterUsageRankingList
                                         )}
                                         {renderUsageList(
-                                            '全体角色使用率',
+                                            t('WT_TOTAL_USAGE'),
                                             data.bossBattleData.totalCharacterUsageRankingList
                                         )}
                                     </div>
@@ -398,7 +406,7 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
                                     <div className="space-y-2">
                                         <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                                             <Trophy className="h-3.5 w-3.5 text-amber-500" />
-                                            <span>精彩战斗集锦</span>
+                                            <span>{t('WT_HIGHLIGHTS')}</span>
                                         </div>
                                         {data.bossBattleData.highlightBossBattleDataList?.length ? (
                                             data.bossBattleData.highlightBossBattleDataList.map((b, i) => (
@@ -414,13 +422,15 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
                                                             </div>
                                                         </div>
                                                         <Badge variant="secondary" className="shrink-0">
-                                                            关卡 #{b.questId}
+                                                            {t('WT_STAGE_NUM', [b.questId])}
                                                         </Badge>
                                                     </div>
                                                 </div>
                                             ))
                                         ) : (
-                                            <div className="py-6 text-center text-sm text-muted-foreground">暂无精彩战斗</div>
+                                            <div className="py-6 text-center text-sm text-muted-foreground">
+                                                {t('WT_NO_HIGHLIGHTS')}
+                                            </div>
                                         )}
                                     </div>
                                 </div>
@@ -433,12 +443,12 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
                                 <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-1.5">
                                     <div className="flex items-center gap-1.5">
                                         <ShoppingBag className="h-4 w-4 text-muted-foreground" />
-                                        <h3 className="text-sm font-semibold">每周市集</h3>
+                                        <h3 className="text-sm font-semibold">{t('WT_SECTION_SHOP')}</h3>
                                     </div>
                                     {shopCountdown && (
                                         <div className="flex items-center gap-1 text-xs text-muted-foreground">
                                             <CalendarClock className="h-3 w-3" />
-                                            <span>更新倒计时 {shopCountdown}</span>
+                                            <span>{t('WT_SHOP_COUNTDOWN', [shopCountdown])}</span>
                                         </div>
                                     )}
                                 </div>
@@ -466,7 +476,7 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
                                                             : '-'}
                                                     </div>
                                                     <div className="text-[11px] text-muted-foreground">
-                                                        限购 {remain}/{item.limitTradeCount}
+                                                        {t('WT_SHOP_LIMIT', [remain, item.limitTradeCount])}
                                                     </div>
                                                 </div>
 
@@ -485,7 +495,7 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
                                                         {buyingId === item.tradeShopItemId ? (
                                                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
                                                         ) : isFree ? (
-                                                            '领取'
+                                                            t('PANEL_MISSION_CLAIM')
                                                         ) : (
                                                             `${getItemName(item.consumeItem1.itemType, item.consumeItem1.itemId)} ${item.consumeItem1.itemCount.toLocaleString()}`
                                                         )}
@@ -506,7 +516,13 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
             <DialogContent className="sm:max-w-[540px] max-h-[80vh] flex flex-col">
                 <DialogHeader className="shrink-0">
                     <DialogTitle>
-                        {rankingElement !== null ? `${ELEMENT_LABELS[rankingElement] ?? `属性${rankingElement}`}属性 Top 20` : '属性排行'}
+                        {rankingElement !== null
+                            ? t('WT_ELEMENT_TOP20', [
+                                  ELEMENT_KEYS[rankingElement]
+                                      ? t(ELEMENT_KEYS[rankingElement])
+                                      : t('WT_ELEMENT_FALLBACK', [rankingElement]),
+                              ])
+                            : t('WT_ELEMENT_RANKING')}
                     </DialogTitle>
                 </DialogHeader>
                 {rankingLoading ? (
@@ -547,7 +563,7 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
                                         <div className="truncate font-medium">
                                             {getCharName(rankingData.myRankingData.characterId)}
                                         </div>
-                                        <div className="text-xs text-muted-foreground">我的排名</div>
+                                        <div className="text-xs text-muted-foreground">{t('WT_MY_RANK')}</div>
                                     </div>
                                 </div>
                                 <span className="flex items-center gap-1 shrink-0 text-xs font-semibold tabular-nums">

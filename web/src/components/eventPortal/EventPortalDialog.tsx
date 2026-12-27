@@ -28,12 +28,19 @@ interface EventPortalDialogProps {
     onOpenMonthlyLoginBonus?: () => void;
 }
 
-function formatTimeBadge(banner: EventPortalBannerInfo, now: number): { label: string; upcoming: boolean } | null {
+function formatTimeBadge(
+    banner: EventPortalBannerInfo,
+    now: number,
+    t: (key: string, params?: unknown[]) => string
+): { label: string; upcoming: boolean } | null {
     if (banner.startTimeStamp > now) {
         const diffMs = banner.startTimeStamp - now;
         const days = Math.ceil(diffMs / 86_400_000);
         return {
-            label: days >= 1 ? `${days} 天后开放` : `${Math.max(1, Math.ceil(diffMs / 3_600_000))} 小时后开放`,
+            label:
+                days >= 1
+                    ? t('EVENT_OPEN_IN_DAYS', [days])
+                    : t('EVENT_OPEN_IN_HOURS', [Math.max(1, Math.ceil(diffMs / 3_600_000))]),
             upcoming: true,
         };
     }
@@ -41,7 +48,10 @@ function formatTimeBadge(banner: EventPortalBannerInfo, now: number): { label: s
         const diffMs = banner.endTimeStamp - now;
         const days = Math.floor(diffMs / 86_400_000);
         return {
-            label: days >= 1 ? `剩余 ${days} 天` : `剩余 ${Math.max(1, Math.ceil(diffMs / 3_600_000))} 小时`,
+            label:
+                days >= 1
+                    ? t('EVENT_REMAINING_DAYS', [days])
+                    : t('EVENT_REMAINING_HOURS', [Math.max(1, Math.ceil(diffMs / 3_600_000))]),
             upcoming: false,
         };
     }
@@ -80,7 +90,7 @@ export function EventPortalDialog({
             .catch((err) => {
                 if (!cancelled) {
                     console.error('Failed to fetch event portal:', err);
-                    setError('获取活动信息失败');
+                    setError(t('EVENT_FETCH_FAILED'));
                 }
             })
             .finally(() => {
@@ -146,7 +156,7 @@ export function EventPortalDialog({
     };
 
     const renderBannerRow = (banner: EventPortalBannerInfo, titleOverride?: string) => {
-        const timeInfo = formatTimeBadge(banner, now);
+        const timeInfo = formatTimeBadge(banner, now, t);
         const isLocked = !banner.isOpen || (timeInfo?.upcoming ?? false);
         const label = titleOverride || (banner.iconStringKey ? t(banner.iconStringKey) : `#${banner.eventBannerId}`);
         const onClick = !isLocked ? getRouteTarget(banner.transferDetailInfo) : null;
@@ -186,7 +196,7 @@ export function EventPortalDialog({
     const insideBanners = [...(data?.insideEventPortalBannerInfo ?? [])].sort((a, b) => a.sortOrder - b.sortOrder);
     const outsideBanners = data?.outsideEventPortalBannerInfo ?? [];
     const gachaBanner = data?.gachaEventPortalBannerInfo ?? null;
-    const gachaTime = gachaBanner ? formatTimeBadge(gachaBanner, now) : null;
+    const gachaTime = gachaBanner ? formatTimeBadge(gachaBanner, now, t) : null;
 
     return (
         <>
@@ -259,7 +269,7 @@ export function EventPortalDialog({
                         )}
 
                         {insideBanners.length === 0 && outsideBanners.length === 0 && !gachaBanner && (
-                            <div className="py-6 text-center text-sm text-muted-foreground">暂无活动</div>
+                            <div className="py-6 text-center text-sm text-muted-foreground">{t('EVENT_EMPTY')}</div>
                         )}
                     </div>
                 )}

@@ -238,12 +238,12 @@ export function GvgMapDialog({
             console.error('Failed to load GvG map:', err);
             const msg =
                 (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
-                '加载公会战地图失败';
+                t('GVG_MAP_LOAD_FAILED');
             setError(msg);
         } finally {
             setLoading(false);
         }
-    }, [mode, matchingNumber]);
+    }, [mode, matchingNumber, t]);
 
     useEffect(() => {
         if (!open) return;
@@ -282,7 +282,7 @@ export function GvgMapDialog({
 
     const getGuildName = useCallback(
         (guildId: number) => {
-            if (!guildId) return '无人占领';
+            if (!guildId) return t('GVG_UNOCCUPIED');
             const gDict = transition?.guildNameDict ?? {};
             const nDict = transition?.npcGuildNameDict ?? {};
             if (gDict[guildId]) return gDict[guildId];
@@ -343,7 +343,7 @@ export function GvgMapDialog({
 
     const getCastleName = (id: number) => {
         const mb = castleMasterMap.get(id);
-        return mb?.nameKey ? t(mb.nameKey) : `城 #${id}`;
+        return mb?.nameKey ? t(mb.nameKey) : t('GVG_CASTLE_FALLBACK', [id]);
     };
 
     const loadScout = useCallback(async () => {
@@ -361,12 +361,12 @@ export function GvgMapDialog({
             console.error('Failed to scout castle:', err);
             const msg =
                 (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
-                '侦察情报获取失败';
+                t('GVG_SCOUT_FETCH_FAILED');
             setScoutError(msg);
         } finally {
             setScoutLoading(false);
         }
-    }, [mode, matchingNumber, selectedCastleId]);
+    }, [mode, matchingNumber, selectedCastleId, t]);
 
     // 切换城堡时重置侦察缓存；若当前就在侦察 Tab，则自动拉取新据点的侦察情报
     useEffect(() => {
@@ -409,14 +409,14 @@ export function GvgMapDialog({
                 <DialogHeader className="shrink-0">
                     <div className="flex flex-wrap items-center justify-between gap-3 pr-6">
                         <div className="flex items-center gap-3">
-                            <DialogTitle>公会战地图</DialogTitle>
+                            <DialogTitle>{t('GVG_MAP_TITLE')}</DialogTitle>
                             <Tabs value={mode} onValueChange={(v) => setMode(v as GvgMode)}>
                                 <TabsList className="h-8">
                                     <TabsTrigger value="local" className="text-xs px-3 py-1">
-                                        本地公会战
+                                        {t('GVG_MODE_LOCAL')}
                                     </TabsTrigger>
                                     <TabsTrigger value="global" className="text-xs px-3 py-1">
-                                        跨服公会战
+                                        {t('GVG_MODE_GLOBAL')}
                                     </TabsTrigger>
                                 </TabsList>
                             </Tabs>
@@ -427,23 +427,23 @@ export function GvgMapDialog({
                                 <>
                                     <Button size="sm" variant="outline" onClick={() => setGroupsOpen(true)}>
                                         <Globe className="mr-1 h-3.5 w-3.5" />
-                                        分组情报
+                                        {t('GVG_BTN_GROUPS')}
                                     </Button>
                                     <Button size="sm" variant="outline" onClick={() => setRankingOpen(true)}>
                                         <Trophy className="mr-1 h-3.5 w-3.5" />
-                                        战力排行
+                                        {t('GVG_BTN_RANKING')}
                                     </Button>
                                 </>
                             )}
                             {snapshot && (
                                 <Badge variant="outline" className="gap-1 text-xs">
                                     <Users className="h-3 w-3" />
-                                    在线 {snapshot.activePlayerCount}
+                                    {t('GVG_ONLINE_COUNT', [snapshot.activePlayerCount])}
                                 </Badge>
                             )}
                             <Button size="sm" variant="outline" onClick={loadMap} disabled={loading}>
                                 <RefreshCw className={`mr-1 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-                                刷新
+                                {t('GVG_BTN_REFRESH')}
                             </Button>
                         </div>
                     </div>
@@ -604,7 +604,7 @@ export function GvgMapDialog({
                                                     fontSize={28}
                                                     style={{ paintOrder: 'stroke', stroke: '#0f172a', strokeWidth: 8 }}
                                                 >
-                                                    {info ? `守${info.defensePartyCount} / 攻${info.attackPartyCount}` : '-'}
+                                                    {info ? t('GVG_MAP_COUNTS', [info.defensePartyCount, info.attackPartyCount]) : '-'}
                                                 </text>
                                             </g>
                                         );
@@ -625,7 +625,7 @@ export function GvgMapDialog({
                                         />
                                         <span className="font-medium max-w-[140px] truncate">{getGuildName(gid)}</span>
                                         <span className="text-muted-foreground tabular-nums">
-                                            {st.count}城{mode === 'global' ? ` · ${st.points}pt` : ''}
+                                            {t('GVG_CASTLE_COUNT', [st.count])}{mode === 'global' ? ` · ${st.points}pt` : ''}
                                         </span>
                                     </div>
                                 ))}
@@ -653,11 +653,11 @@ export function GvgMapDialog({
                                             ) : null}
                                         </div>
                                         <div className="text-xs text-muted-foreground">
-                                            占领：{selectedInfo ? getGuildName(selectedInfo.guildId) : '-'}
+                                            {t('GVG_OCCUPIED_BY', [selectedInfo ? getGuildName(selectedInfo.guildId) : '-'])}
                                         </div>
                                         {selectedInfo && selectedInfo.attackerGuildId > 0 && (
                                             <div className="text-xs text-red-500 font-medium">
-                                                交战中：{getGuildName(selectedInfo.attackerGuildId)}
+                                                {t('GVG_FIGHTING_WITH', [getGuildName(selectedInfo.attackerGuildId)])}
                                             </div>
                                         )}
                                     </div>
@@ -666,11 +666,11 @@ export function GvgMapDialog({
                                     <div className="flex items-center gap-3">
                                         <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
                                             <Shield className="h-3.5 w-3.5" />
-                                            驻守 {selectedInfo?.defensePartyCount ?? 0}
+                                            {t('GVG_DEFENSE_COUNT', [selectedInfo?.defensePartyCount ?? 0])}
                                         </span>
                                         <span className="flex items-center gap-1 text-rose-600 dark:text-rose-400">
                                             <Swords className="h-3.5 w-3.5" />
-                                            进攻 {selectedInfo?.attackPartyCount ?? 0}
+                                            {t('GVG_ATTACK_COUNT', [selectedInfo?.attackPartyCount ?? 0])}
                                         </span>
                                     </div>
                                 </div>
@@ -680,11 +680,11 @@ export function GvgMapDialog({
                                 >
                                     <TabsList className="h-8 w-full">
                                         <TabsTrigger value="info" className="flex-1 text-xs py-1">
-                                            据点情报
+                                            {t('GVG_TAB_INFO')}
                                         </TabsTrigger>
                                         <TabsTrigger value="scout" className="flex-1 text-xs py-1 gap-1">
                                             <Eye className="h-3 w-3" />
-                                            侦察情报
+                                            {t('GVG_TAB_SCOUT')}
                                         </TabsTrigger>
                                     </TabsList>
                                 </Tabs>
@@ -698,17 +698,17 @@ export function GvgMapDialog({
                                 ) : scoutError ? (
                                     <div className="space-y-2 py-6 text-center">
                                         <div className="text-xs text-destructive">{scoutError}</div>
-                                        <Button size="sm" variant="outline" onClick={loadScout}>重试</Button>
+                                        <Button size="sm" variant="outline" onClick={loadScout}>{t('GVG_BTN_RETRY')}</Button>
                                     </div>
                                 ) : (
                                     <div className="space-y-3">
                                         <div className="flex items-center justify-between text-xs text-muted-foreground">
                                             <span>
-                                                队伍总数：{(scoutData?.receiverParties.length ?? 0) + (scoutData?.attackerParties.length ?? 0)}
+                                                {t('GVG_SCOUT_TOTAL', [(scoutData?.receiverParties.length ?? 0) + (scoutData?.attackerParties.length ?? 0)])}
                                             </span>
                                             <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={loadScout}>
                                                 <RefreshCw className="mr-1 h-3 w-3" />
-                                                刷新
+                                                {t('GVG_BTN_REFRESH')}
                                             </Button>
                                         </div>
                                         {(['receiver', 'attacker'] as const).map((side) => {
@@ -717,7 +717,9 @@ export function GvgMapDialog({
                                             return (
                                                 <div key={side} className="space-y-1.5">
                                                     <div className="text-xs font-medium text-muted-foreground">
-                                                        {side === 'receiver' ? `守方队伍 (${list.length})` : `攻方队伍 (${list.length})`}
+                                                        {side === 'receiver'
+                                                            ? t('GVG_SCOUT_DEFENDERS', [list.length])
+                                                            : t('GVG_SCOUT_ATTACKERS', [list.length])}
                                                     </div>
                                                     {list.map((p, idx) => (
                                                         <div key={`${side}-${p.ownerPlayerId}-${idx}`} className="rounded-md border p-2 space-y-1.5 text-xs">
@@ -750,7 +752,7 @@ export function GvgMapDialog({
                                             );
                                         })}
                                         {(scoutData?.receiverParties.length ?? 0) + (scoutData?.attackerParties.length ?? 0) === 0 && (
-                                            <div className="py-6 text-center text-xs text-muted-foreground">暂无驻守/进攻队伍</div>
+                                            <div className="py-6 text-center text-xs text-muted-foreground">{t('GVG_SCOUT_EMPTY')}</div>
                                         )}
                                     </div>
                                 )
@@ -765,12 +767,12 @@ export function GvgMapDialog({
                                         <div className="space-y-1.5">
                                             <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                                                 <Gift className="h-3.5 w-3.5" />
-                                                <span>据点奖励</span>
+                                                <span>{t('GVG_REWARDS')}</span>
                                             </div>
                                             <div className="flex flex-wrap gap-1.5">
                                                 {fixedRewards.map((it, idx) => (
                                                     <Badge key={`fix-${idx}`} variant="outline" className="text-[11px] font-normal">
-                                                        固定 · {getItemName(it.itemType, it.itemId)} ×{it.itemCount.toLocaleString()}
+                                                        {t('GVG_REWARD_FIXED', [`${getItemName(it.itemType, it.itemId)} ×${it.itemCount.toLocaleString()}`])}
                                                     </Badge>
                                                 ))}
                                                 {(detail?.castleLotteryRewardItemList ?? []).map((it, idx) => (
@@ -787,25 +789,25 @@ export function GvgMapDialog({
                                         <div className="space-y-1.5">
                                             <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                                                 <Crown className="h-3.5 w-3.5 text-amber-500" />
-                                                <span>代表队伍</span>
+                                                <span>{t('GVG_REP_PARTIES')}</span>
                                             </div>
                                             {detail.beforeReceiverParty && (
                                                 <div className="rounded-md border px-2.5 py-1.5 text-xs">
                                                     <div className="font-medium">
-                                                        守方：{detail.beforeReceiverParty.playerName}（{detail.beforeReceiverParty.guildName}）
+                                                        {t('GVG_SIDE_DEFENDER', [detail.beforeReceiverParty.playerName, detail.beforeReceiverParty.guildName])}
                                                     </div>
                                                     <div className="text-muted-foreground">
-                                                        连胜 {detail.beforeReceiverParty.continueCount ?? 0}
+                                                        {t('GVG_STREAK', [detail.beforeReceiverParty.continueCount ?? 0])}
                                                     </div>
                                                 </div>
                                             )}
                                             {detail.beforeAttackerParty && (
                                                 <div className="rounded-md border px-2.5 py-1.5 text-xs">
                                                     <div className="font-medium">
-                                                        攻方：{detail.beforeAttackerParty.playerName}（{detail.beforeAttackerParty.guildName}）
+                                                        {t('GVG_SIDE_ATTACKER', [detail.beforeAttackerParty.playerName, detail.beforeAttackerParty.guildName])}
                                                     </div>
                                                     <div className="text-muted-foreground">
-                                                        连胜 {detail.beforeAttackerParty.continueCount ?? 0}
+                                                        {t('GVG_STREAK', [detail.beforeAttackerParty.continueCount ?? 0])}
                                                     </div>
                                                 </div>
                                             )}
@@ -816,7 +818,7 @@ export function GvgMapDialog({
                                     <div className="space-y-1.5">
                                         <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                                             <History className="h-3.5 w-3.5" />
-                                            <span>战报记录（{detail?.castleBattleHistoryInfos?.length ?? 0}）</span>
+                                            <span>{t('GVG_BATTLE_HISTORY', [detail?.castleBattleHistoryInfos?.length ?? 0])}</span>
                                         </div>
                                         {detail?.castleBattleHistoryInfos?.length ? (
                                             <div className="space-y-1.5 max-h-[260px] overflow-y-auto pr-1">
@@ -827,7 +829,7 @@ export function GvgMapDialog({
                                                             <div className="flex items-center justify-between text-muted-foreground">
                                                                 <span className="tabular-nums">{formatHHMM(h.localHoursAndMinutes)}</span>
                                                                 <Badge variant="outline" className="h-4 px-1 text-[10px]">
-                                                                    {atkWin ? '攻方胜' : '守方胜'}
+                                                                    {atkWin ? t('GVG_ATTACKER_WIN') : t('GVG_DEFENDER_WIN')}
                                                                 </Badge>
                                                             </div>
                                                             <div className="truncate">
@@ -840,7 +842,7 @@ export function GvgMapDialog({
                                                 })}
                                             </div>
                                         ) : (
-                                            <div className="text-xs text-muted-foreground">暂无战报</div>
+                                            <div className="text-xs text-muted-foreground">{t('GVG_HISTORY_EMPTY')}</div>
                                         )}
                                     </div>
                                 </>
