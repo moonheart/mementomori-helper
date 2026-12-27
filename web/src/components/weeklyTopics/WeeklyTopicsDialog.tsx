@@ -11,8 +11,10 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Loader2, Swords, CalendarClock, Gift, ShoppingBag, Trophy, Flame } from 'lucide-react';
 import { ortegaApi } from '@/api/ortega-client';
 import {
+    BossBattleEnemyMB,
     CharacterMB,
     ElementType,
+    QuestMB,
     TradeShopItem,
     WeeklyTopicsCharacterUsageRankingData,
     WeeklyTopicsGetWeeklyTopicsCharacterRankingResponse,
@@ -23,6 +25,9 @@ import { useMasterTable } from '@/hooks/useMasterData';
 import { useItemName } from '@/hooks/useItemName';
 import { useLocalizationStore } from '@/store/localization-store';
 import { useToast } from '@/hooks/use-toast';
+import { CharacterWideFrame } from '@/components/character/CharacterWideFrame';
+import { CharacterIcon } from '@/components/character/CharacterIcon';
+import { CharacterRarityFlags } from '@/api/generated';
 
 interface WeeklyTopicsDialogProps {
     open: boolean;
@@ -71,6 +76,8 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
     const { toast } = useToast();
     const { getItemName } = useItemName();
     const { data: characterTable } = useMasterTable<CharacterMB>('CharacterTable');
+    const { data: bossEnemyTable } = useMasterTable<BossBattleEnemyMB>('BossBattleEnemyTable');
+    const { data: questTable } = useMasterTable<QuestMB>('QuestTable');
 
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -129,6 +136,22 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
         return m;
     }, [characterTable]);
 
+    const bossEnemyMap = useMemo(() => {
+        const m = new Map<number, BossBattleEnemyMB>();
+        if (bossEnemyTable) {
+            for (const e of bossEnemyTable) m.set(e.id, e);
+        }
+        return m;
+    }, [bossEnemyTable]);
+
+    const questMap = useMemo(() => {
+        const m = new Map<number, QuestMB>();
+        if (questTable) {
+            for (const q of questTable) m.set(q.id, q);
+        }
+        return m;
+    }, [questTable]);
+
     const getCharName = useCallback(
         (charId: number) => {
             const c = charMap.get(charId);
@@ -172,24 +195,43 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
         if (!list?.length) return null;
         return (
             <div className="space-y-1.5">
-                <div className="text-xs font-medium text-muted-foreground">{title}</div>
-                <div className="space-y-1">
-                    {list.map((u) => (
-                        <div
-                            key={`${title}-${u.rank}-${u.characterId}`}
-                            className="flex items-center justify-between rounded-md border bg-card px-2.5 py-1.5 text-sm"
-                        >
-                            <div className="flex items-center gap-2 min-w-0">
-                                <span className="w-4 text-xs font-semibold text-muted-foreground tabular-nums">
-                                    {u.rank}
+                <div className="rounded bg-gradient-to-r from-muted to-transparent px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                    {title}
+                </div>
+                <div className="space-y-0.5">
+                    {list.map((u) => {
+                        const c = charMap.get(u.characterId);
+                        return (
+                            <div
+                                key={`${title}-${u.rank}-${u.characterId}`}
+                                className="flex items-center justify-between gap-2 rounded-md border bg-card px-2 py-1 text-sm"
+                            >
+                                <div className="flex items-center gap-2 min-w-0">
+                                    <span className="w-4 shrink-0 text-xs font-semibold text-muted-foreground tabular-nums">
+                                        {u.rank}
+                                    </span>
+                                    <CharacterIcon
+                                        size={34}
+                                        hideLevel
+                                        userCharacterInfo={{
+                                            characterId: u.characterId,
+                                            guid: '',
+                                            level: 0,
+                                            subLevel: 0,
+                                            exp: 0,
+                                            rarityFlags: c?.rarityFlags ?? CharacterRarityFlags.SR,
+                                            playerId: 0,
+                                            isLocked: false,
+                                        }}
+                                    />
+                                    <span className="truncate font-medium">{getCharName(u.characterId)}</span>
+                                </div>
+                                <span className="shrink-0 text-xs font-semibold tabular-nums">
+                                    {u.usageRate.toFixed(1)}%
                                 </span>
-                                <span className="truncate">{getCharName(u.characterId)}</span>
                             </div>
-                            <span className="shrink-0 text-xs font-semibold tabular-nums">
-                                {u.usageRate.toFixed(1)}%
-                            </span>
-                        </div>
-                    ))}
+                        );
+                    })}
                 </div>
             </div>
         );
@@ -200,7 +242,7 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
             return <div className="py-6 text-center text-sm text-muted-foreground">{t('WT_NO_DATA')}</div>;
         }
         return (
-            <div className="grid grid-cols-1 md:grid-cols-[260px_1fr] gap-4">
+            <div className="grid grid-cols-1 lg:grid-cols-[270px_1fr] gap-4">
                 <div className="space-y-4">
                     {pvp.winContinueCountRankingList?.length > 0 && (
                         <div className="space-y-1.5">
@@ -232,42 +274,90 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
                     {renderUsageList(t('WT_TOTAL_USAGE'), pvp.totalCharacterUsageRankingList)}
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                     <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                         <Trophy className="h-3.5 w-3.5 text-amber-500" />
                         <span>{t('WT_HIGHLIGHTS')}</span>
                     </div>
                     {pvp.highlightPvpBattleDataList?.length ? (
-                        pvp.highlightPvpBattleDataList.map((b, i) => (
-                            <div key={b.battleToken || i} className="rounded-lg border bg-card p-3 space-y-2">
-                                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-sm">
-                                    <div className="min-w-0">
-                                        <div className="truncate font-medium">
-                                            #{b.attackerInfo?.currentRank} {b.attackerInfo?.playerInfo?.playerName}
+                        pvp.highlightPvpBattleDataList.map((b, i) => {
+                            const atkChars = b.attackerInfo?.userCharacterInfoList ?? [];
+                            const defChars = b.defenderInfo?.userCharacterInfoList ?? [];
+                            return (
+                                <div key={b.battleToken || i} className="rounded-lg border bg-card p-3 space-y-2.5">
+                                    {b.endTurnCount > 0 && (
+                                        <div className="rounded bg-gradient-to-r from-muted to-transparent px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                                            {t('WT_BATTLE_TURNS', [b.endTurnCount])}
                                         </div>
-                                        <div className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
-                                            <Swords className="h-3 w-3" />
-                                            <span>{formatPower(b.attackerInfo?.playerInfo?.battlePower ?? 0)}</span>
+                                    )}
+                                    <div className="grid grid-cols-1 xl:grid-cols-[1fr_auto_1fr] items-center gap-3">
+                                        {/* Attacker */}
+                                        <div className="space-y-2 min-w-0">
+                                            <div className="flex items-center gap-2.5 min-w-0">
+                                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-muted-foreground/40 bg-muted/60 text-sm font-bold tabular-nums">
+                                                    {b.attackerInfo?.currentRank ?? '-'}
+                                                </span>
+                                                <div className="min-w-0 flex-1">
+                                                    <div className="truncate text-sm font-semibold">
+                                                        {b.attackerInfo?.playerInfo?.playerName}
+                                                    </div>
+                                                    <div className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
+                                                        <Swords className="h-3 w-3 shrink-0" />
+                                                        <span>{formatPower(b.attackerInfo?.playerInfo?.battlePower ?? 0)}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            {atkChars.length > 0 && (
+                                                <div className="flex flex-wrap gap-1.5">
+                                                    {atkChars.slice(0, 5).map((ch, ci) => (
+                                                        <CharacterIcon
+                                                            key={`${ch.characterId}-${ci}`}
+                                                            size={46}
+                                                            userCharacterInfo={ch}
+                                                        />
+                                                    ))}
+                                                </div>
+                                            )}
                                         </div>
-                                    </div>
-                                    <span className="text-xs font-bold text-muted-foreground">VS</span>
-                                    <div className="min-w-0 text-right">
-                                        <div className="truncate font-medium">
-                                            #{b.defenderInfo?.currentRank} {b.defenderInfo?.playerInfo?.playerName}
+
+                                        <div className="flex justify-center">
+                                            <span className="text-sm font-bold tracking-wide text-muted-foreground">
+                                                VS
+                                            </span>
                                         </div>
-                                        <div className="flex items-center justify-end gap-1 text-xs text-muted-foreground tabular-nums">
-                                            <Swords className="h-3 w-3" />
-                                            <span>{formatPower(b.defenderInfo?.playerInfo?.battlePower ?? 0)}</span>
+
+                                        {/* Defender */}
+                                        <div className="space-y-2 min-w-0">
+                                            <div className="flex items-center gap-2.5 min-w-0">
+                                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-muted-foreground/40 bg-muted/60 text-sm font-bold tabular-nums">
+                                                    {b.defenderInfo?.currentRank ?? '-'}
+                                                </span>
+                                                <div className="min-w-0 flex-1">
+                                                    <div className="truncate text-sm font-semibold">
+                                                        {b.defenderInfo?.playerInfo?.playerName}
+                                                    </div>
+                                                    <div className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
+                                                        <Swords className="h-3 w-3 shrink-0" />
+                                                        <span>{formatPower(b.defenderInfo?.playerInfo?.battlePower ?? 0)}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            {defChars.length > 0 && (
+                                                <div className="flex flex-wrap gap-1.5">
+                                                    {defChars.slice(0, 5).map((ch, ci) => (
+                                                        <CharacterIcon
+                                                            key={`${ch.characterId}-${ci}`}
+                                                            size={46}
+                                                            userCharacterInfo={ch}
+                                                        />
+                                                    ))}
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
                                 </div>
-                                {b.endTurnCount > 0 && (
-                                    <div className="text-[11px] text-muted-foreground">
-                                        {t('WT_BATTLE_TURNS', [b.endTurnCount])}
-                                    </div>
-                                )}
-                            </div>
-                        ))
+                            );
+                        })
                     ) : (
                         <div className="py-6 text-center text-sm text-muted-foreground">{t('WT_NO_HIGHLIGHTS')}</div>
                     )}
@@ -287,7 +377,7 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
     return (
         <>
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-[920px] max-h-[85vh] flex flex-col">
+            <DialogContent className="sm:max-w-[1040px] max-h-[85vh] flex flex-col">
                 <DialogHeader className="shrink-0">
                     <DialogTitle>{t('[MyPageButtonWeeklyTopicsLabel]') || t('WT_TITLE')}</DialogTitle>
                 </DialogHeader>
@@ -299,48 +389,110 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
                 ) : error ? (
                     <div className="py-10 text-center text-sm text-destructive">{error}</div>
                 ) : (
-                    <div className="min-h-0 flex-1 space-y-6 overflow-y-auto pr-1">
-                        {/* 1. 各属性角色培育 */}
+                    <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overflow-x-hidden px-1 pr-2">
+                        {/* 1. 各属性角色培育（天光/幽冥 2列横向 + 忧蓝/业红/苍翠/流金 4列纵向） */}
                         {data?.topCharacterDataList?.length ? (
-                            <section className="space-y-2.5">
-                                <h3 className="text-sm font-semibold border-b pb-1.5">{t('WT_SECTION_TOP_CHARS')}</h3>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                                    {data.topCharacterDataList.map((tc, i) => {
-                                        const elLabel = ELEMENT_KEYS[tc.elementType]
-                                            ? t(ELEMENT_KEYS[tc.elementType])
-                                            : t('WT_ELEMENT_FALLBACK', [tc.elementType]);
-                                        const elClass = ELEMENT_BADGE_CLASS[tc.elementType] ?? 'bg-muted text-foreground';
-                                        const c = charMap.get(tc.characterId);
-                                        return (
-                                            <button
-                                                key={`${tc.elementType}-${i}`}
-                                                type="button"
-                                                onClick={() => openElementRanking(tc.elementType)}
-                                                className="w-full text-left rounded-lg border bg-card p-3 space-y-1.5 transition-colors hover:bg-accent/50 cursor-pointer"
-                                            >
-                                                <div className="flex items-center justify-between gap-2">
-                                                    <Badge variant="outline" className={elClass}>
-                                                        {elLabel}
-                                                    </Badge>
-                                                    <span className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">
-                                                        1st
-                                                    </span>
+                            <section className="space-y-3">
+                                <h3 className="rounded bg-gradient-to-r from-muted to-transparent px-3 py-1 text-sm font-semibold">
+                                    {t('WT_SECTION_TOP_CHARS')}
+                                </h3>
+                                {(() => {
+                                    const list = data.topCharacterDataList;
+                                    const findEl = (el: ElementType) => list.find((x) => x.elementType === el);
+                                    const topRow = [ElementType.Light, ElementType.Dark]
+                                        .map(findEl)
+                                        .filter((x): x is NonNullable<typeof x> => !!x);
+                                    const bottomRow = [ElementType.Blue, ElementType.Red, ElementType.Green, ElementType.Yellow]
+                                        .map(findEl)
+                                        .filter((x): x is NonNullable<typeof x> => !!x);
+                                    const getElLabel = (el: ElementType) =>
+                                        ELEMENT_KEYS[el] ? t(ELEMENT_KEYS[el]) : t('WT_ELEMENT_FALLBACK', [el]);
+
+                                    return (
+                                        <div className="space-y-4">
+                                            {topRow.length > 0 && (
+                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                    {topRow.map((tc) => {
+                                                        const c = charMap.get(tc.characterId);
+                                                        return (
+                                                            <button
+                                                                key={tc.elementType}
+                                                                type="button"
+                                                                onClick={() => openElementRanking(tc.elementType)}
+                                                                className="w-full text-left rounded-lg border bg-card/80 p-3 space-y-2 transition-colors hover:bg-accent/50 cursor-pointer"
+                                                            >
+                                                                <div className="text-xs font-medium text-muted-foreground border-b pb-1">
+                                                                    {getElLabel(tc.elementType)}
+                                                                </div>
+                                                                <div className="flex items-center gap-3.5">
+                                                                    <CharacterWideFrame
+                                                                        characterId={tc.characterId}
+                                                                        elementType={tc.elementType}
+                                                                        rarityFlags={tc.rarityFlags}
+                                                                        width={184}
+                                                                        rankLabel="1st"
+                                                                        alt={getCharName(tc.characterId)}
+                                                                    />
+                                                                    <div className="min-w-0 flex-1 space-y-1.5">
+                                                                        {c?.name2Key && (
+                                                                            <div className="truncate text-xs text-muted-foreground">
+                                                                                [{t(c.name2Key)}]
+                                                                            </div>
+                                                                        )}
+                                                                        <div className="truncate text-base font-bold">
+                                                                            {getCharName(tc.characterId)}
+                                                                        </div>
+                                                                        <div className="flex items-center gap-1.5 border-b pb-1 text-sm font-semibold tabular-nums">
+                                                                            <Swords className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                                                                            <span>{formatPower(tc.battlePower)}</span>
+                                                                        </div>
+                                                                        <div className="truncate text-xs text-muted-foreground">
+                                                                            {tc.playerName}
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </button>
+                                                        );
+                                                    })}
                                                 </div>
-                                                <div className="font-medium text-sm truncate">
-                                                    {c?.name2Key ? `${t(c.name2Key)} ` : ''}
-                                                    {getCharName(tc.characterId)}
+                                            )}
+
+                                            {bottomRow.length > 0 && (
+                                                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                                                    {bottomRow.map((tc) => (
+                                                        <button
+                                                            key={tc.elementType}
+                                                            type="button"
+                                                            onClick={() => openElementRanking(tc.elementType)}
+                                                            className="w-full text-left rounded-lg border bg-card/80 p-3 space-y-2 transition-colors hover:bg-accent/50 cursor-pointer"
+                                                        >
+                                                            <div className="text-xs font-medium text-muted-foreground border-b pb-1">
+                                                                {getElLabel(tc.elementType)}
+                                                            </div>
+                                                            <div className="flex justify-center">
+                                                                <CharacterWideFrame
+                                                                    characterId={tc.characterId}
+                                                                    elementType={tc.elementType}
+                                                                    rarityFlags={tc.rarityFlags}
+                                                                    width={176}
+                                                                    rankLabel="1st"
+                                                                    alt={getCharName(tc.characterId)}
+                                                                />
+                                                            </div>
+                                                            <div className="flex items-center gap-1.5 border-b pb-1 text-sm font-semibold tabular-nums">
+                                                                <Swords className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                                                                <span>{formatPower(tc.battlePower)}</span>
+                                                            </div>
+                                                            <div className="truncate text-xs text-muted-foreground">
+                                                                {tc.playerName}
+                                                            </div>
+                                                        </button>
+                                                    ))}
                                                 </div>
-                                                <div className="flex items-center justify-between text-xs text-muted-foreground">
-                                                    <span className="truncate">{tc.playerName}</span>
-                                                    <span className="flex items-center gap-1 shrink-0 font-semibold text-foreground tabular-nums">
-                                                        <Swords className="h-3 w-3" />
-                                                        {formatPower(tc.battlePower)}
-                                                    </span>
-                                                </div>
-                                            </button>
-                                        );
-                                    })}
-                                </div>
+                                            )}
+                                        </div>
+                                    );
+                                })()}
                             </section>
                         ) : null}
 
@@ -370,8 +522,10 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
                         {/* 3. 主线冒险 */}
                         {data?.bossBattleData && (
                             <section className="space-y-2.5">
-                                <h3 className="text-sm font-semibold border-b pb-1.5">{t('WT_SECTION_MAIN_QUEST')}</h3>
-                                <div className="grid grid-cols-1 md:grid-cols-[260px_1fr] gap-4">
+                                <h3 className="rounded bg-gradient-to-r from-muted to-transparent px-3 py-1 text-sm font-semibold">
+                                    {t('WT_SECTION_MAIN_QUEST')}
+                                </h3>
+                                <div className="grid grid-cols-1 lg:grid-cols-[270px_1fr] gap-4">
                                     <div className="space-y-4">
                                         {chapterEntries.length > 0 && (
                                             <div className="space-y-1.5">
@@ -382,7 +536,7 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
                                                     {chapterEntries.map((ce) => (
                                                         <div
                                                             key={ce.chapter}
-                                                            className="flex items-center justify-between rounded-md border bg-card px-2.5 py-1.5 text-xs"
+                                                            className="flex items-center justify-between rounded-md border bg-card px-2.5 py-1 text-xs"
                                                         >
                                                             <span>{t('WT_CHAPTER', [ce.chapter])}</span>
                                                             <span className="font-semibold tabular-nums">
@@ -403,30 +557,107 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
                                         )}
                                     </div>
 
-                                    <div className="space-y-2">
+                                    <div className="space-y-2.5">
                                         <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                                             <Trophy className="h-3.5 w-3.5 text-amber-500" />
                                             <span>{t('WT_HIGHLIGHTS')}</span>
                                         </div>
                                         {data.bossBattleData.highlightBossBattleDataList?.length ? (
-                                            data.bossBattleData.highlightBossBattleDataList.map((b, i) => (
-                                                <div key={b.battleToken || i} className="rounded-lg border bg-card p-3">
-                                                    <div className="flex items-center justify-between gap-3 text-sm">
-                                                        <div className="min-w-0">
-                                                            <div className="truncate font-medium">
-                                                                {b.attackerInfo?.playerInfo?.playerName}
+                                            data.bossBattleData.highlightBossBattleDataList.map((b, i) => {
+                                                const atkChars = b.attackerInfo?.userCharacterInfoList ?? [];
+                                                const bosses = b.bossDisplayInfoList ?? [];
+                                                const quest = questMap.get(b.questId);
+                                                const stageLabel = quest?.memo || t('WT_STAGE_NUM', [b.questId]);
+                                                const totalEnemyPower = bosses.reduce(
+                                                    (sum, bs) => sum + (bossEnemyMap.get(bs.bossEnemyId)?.battlePower ?? 0),
+                                                    0
+                                                );
+                                                return (
+                                                    <div key={b.battleToken || i} className="rounded-lg border bg-card p-3 space-y-2.5">
+                                                        <div className="rounded bg-gradient-to-r from-muted to-transparent px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                                                            {stageLabel}
+                                                        </div>
+                                                        <div className="grid grid-cols-1 xl:grid-cols-[1fr_auto_1fr] items-center gap-3">
+                                                            {/* Attacker */}
+                                                            <div className="space-y-2 min-w-0">
+                                                                <div className="min-w-0">
+                                                                    <div className="truncate text-sm font-semibold">
+                                                                        {b.attackerInfo?.playerInfo?.playerName}
+                                                                    </div>
+                                                                    <div className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
+                                                                        <Swords className="h-3 w-3 shrink-0" />
+                                                                        <span>{formatPower(b.attackerInfo?.battlePower ?? b.attackerInfo?.playerInfo?.battlePower ?? 0)}</span>
+                                                                    </div>
+                                                                </div>
+                                                                {atkChars.length > 0 && (
+                                                                    <div className="flex flex-wrap gap-1.5">
+                                                                        {atkChars.slice(0, 5).map((ch, ci) => (
+                                                                            <CharacterIcon
+                                                                                key={`${ch.characterId}-${ci}`}
+                                                                                size={46}
+                                                                                userCharacterInfo={ch}
+                                                                            />
+                                                                        ))}
+                                                                    </div>
+                                                                )}
                                                             </div>
-                                                            <div className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
-                                                                <Swords className="h-3 w-3" />
-                                                                <span>{formatPower(b.attackerInfo?.playerInfo?.battlePower ?? 0)}</span>
+
+                                                            <div className="flex justify-center">
+                                                                <span className="text-sm font-bold tracking-wide text-muted-foreground">
+                                                                    VS
+                                                                </span>
+                                                            </div>
+
+                                                            {/* Stage / Bosses */}
+                                                            <div className="space-y-2 min-w-0">
+                                                                <div className="min-w-0">
+                                                                    <div className="truncate text-sm font-semibold">
+                                                                        {stageLabel}
+                                                                    </div>
+                                                                    <div className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
+                                                                        <Swords className="h-3 w-3 shrink-0" />
+                                                                        <span>{formatPower(totalEnemyPower || quest?.baseBattlePower || 0)}</span>
+                                                                    </div>
+                                                                </div>
+                                                                {bosses.length > 0 && (
+                                                                    <div className="flex flex-wrap gap-1.5">
+                                                                        {bosses.slice(0, 5).map((bs, bi) => {
+                                                                            const enemy = bossEnemyMap.get(bs.bossEnemyId);
+                                                                            const charId = enemy?.unitIconId ?? 0;
+                                                                            return charId > 0 ? (
+                                                                                <CharacterIcon
+                                                                                    key={`${bs.bossEnemyId}-${bi}`}
+                                                                                    size={46}
+                                                                                    userCharacterInfo={{
+                                                                                        characterId: charId,
+                                                                                        guid: '',
+                                                                                        level: enemy?.enemyRank ?? 0,
+                                                                                        subLevel: 0,
+                                                                                        exp: 0,
+                                                                                        rarityFlags:
+                                                                                            enemy?.characterRarityFlags ??
+                                                                                            CharacterRarityFlags.LR,
+                                                                                        playerId: 0,
+                                                                                        isLocked: false,
+                                                                                    }}
+                                                                                />
+                                                                            ) : (
+                                                                                <Badge
+                                                                                    key={`${bs.bossEnemyId}-${bi}`}
+                                                                                    variant="outline"
+                                                                                    className="font-normal"
+                                                                                >
+                                                                                    {bs.nameKey ? t(bs.nameKey) : `#${bs.bossEnemyId}`}
+                                                                                </Badge>
+                                                                            );
+                                                                        })}
+                                                                    </div>
+                                                                )}
                                                             </div>
                                                         </div>
-                                                        <Badge variant="secondary" className="shrink-0">
-                                                            {t('WT_STAGE_NUM', [b.questId])}
-                                                        </Badge>
                                                     </div>
-                                                </div>
-                                            ))
+                                                );
+                                            })
                                         ) : (
                                             <div className="py-6 text-center text-sm text-muted-foreground">
                                                 {t('WT_NO_HIGHLIGHTS')}
