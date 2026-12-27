@@ -28,6 +28,7 @@ import {
     MonologueMB,
 } from '@/api/generated';
 import { useMasterTable } from '@/hooks/useMasterData';
+import { Live2DDialog } from '@/components/character/Live2DDialog';
 import { useAccountStore } from '@/store/accountStore';
 import { useLocalizationStore } from '@/store/localization-store';
 import { CharacterIconManager } from '@/lib/asset-manager';
@@ -131,6 +132,7 @@ export function CharacterBookTab() {
     const [selected, setSelected] = useState<CharacterMB | null>(null);
     const [detailTab, setDetailTab] = useState<'profile' | 'memory' | 'voice' | 'arcana' | 'monologue' | 'song'>('profile');
     const [voiceLang, setVoiceLang] = useState<'JP' | 'US'>('JP');
+    const [live2dOpen, setLive2dOpen] = useState(false);
     const [collaboIds, setCollaboIds] = useState<Set<number>>(new Set());
 
     useEffect(() => {
@@ -469,6 +471,7 @@ export function CharacterBookTab() {
                     if (!v) {
                         setSelected(null);
                         setDetailTab('profile');
+                        setLive2dOpen(false);
                     }
                 }}
             >
@@ -498,6 +501,15 @@ export function CharacterBookTab() {
                                             className="h-full w-full object-cover"
                                         />
                                     </div>
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-8 w-full text-xs gap-1.5"
+                                        onClick={() => setLive2dOpen(true)}
+                                    >
+                                        <Sparkles className="h-3.5 w-3.5" />
+                                        Live2D
+                                    </Button>
                                     {(detailTab === 'voice' || detailTab === 'monologue' || detailTab === 'song' || detailTab === 'profile') && (
                                         <div className="space-y-1">
                                             <div className="text-[11px] text-muted-foreground text-center">
@@ -863,6 +875,13 @@ export function CharacterBookTab() {
                     )}
                 </DialogContent>
             </Dialog>
+
+            <Live2DDialog
+                characterId={selected?.id ?? null}
+                title={selected ? `${selected.name2Key ? `${t(selected.name2Key)} ` : ''}${t(selected.nameKey)}` : undefined}
+                open={live2dOpen}
+                onOpenChange={setLive2dOpen}
+            />
         </div>
     );
 }

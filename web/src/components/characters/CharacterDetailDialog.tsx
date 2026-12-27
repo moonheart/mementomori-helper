@@ -39,6 +39,7 @@ import { ortegaApi } from '@/api/ortega-client';
 import { getRuneSlotUsage, getSlotIcon, getSlotName } from '@/lib/equipmentUtils';
 import { EquipmentIconManager, SphereIconManager } from '@/lib/asset-manager';
 import { CharacterIcon } from '@/components/character/CharacterIcon';
+import { Live2DDialog } from '@/components/character/Live2DDialog';
 import { BookOpen, ChevronRight, Loader2, Shield, Sparkles, Swords, TrendingUp, Zap } from 'lucide-react';
 import type { UICharacter } from './types';
 import { calculateCharacterDetailInfo, getUserCharacterInfoByGuid } from '@/lib/character-parameter-utils';
@@ -154,6 +155,7 @@ export function CharacterDetailDialog({ character, open, onOpenChange, lockEquip
     const [detailLoading, setDetailLoading] = useState(false);
     const [detailError, setDetailError] = useState<string | null>(null);
     const [abilityDialogOpen, setAbilityDialogOpen] = useState(false);
+    const [live2dOpen, setLive2dOpen] = useState(false);
     const [equipmentMasterMap, setEquipmentMasterMap] = useState<Record<number, EquipmentMB>>({});
     const [activeSkillMap, setActiveSkillMap] = useState<Record<number, ActiveSkillMB>>({});
     const [passiveSkillMap, setPassiveSkillMap] = useState<Record<number, PassiveSkillMB>>({});
@@ -577,6 +579,16 @@ export function CharacterDetailDialog({ character, open, onOpenChange, lockEquip
                                                 <span>•</span><span className={elementData.color}>{elementData.icon} {elementData.nameKey.startsWith('[') ? t(elementData.nameKey) : elementData.nameKey}</span><span>•</span>
                                                 <Badge variant="outline">Lv.{character.level}/{rarityData.max}</Badge>
                                                 {detailInfo?.battlePower ? <><span>•</span><span className="font-medium">{t('[CommonBattlePowerLabel]')} {detailInfo.battlePower.toLocaleString()}</span></> : null}
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    className="h-6 px-2 text-xs gap-1 ml-1"
+                                                    onClick={() => setLive2dOpen(true)}
+                                                >
+                                                    <Sparkles className="h-3 w-3" />
+                                                    Live2D
+                                                </Button>
                                             </div>
                                             <p className="text-xs text-muted-foreground">{jobData.descKey ? t(jobData.descKey) : ''}</p>
                                         </div>
@@ -963,6 +975,12 @@ export function CharacterDetailDialog({ character, open, onOpenChange, lockEquip
                                 <Button variant="outline" onClick={() => setAbilityDialogOpen(false)}>{t('[CommonCloseLabel]')}</Button>
                             </DialogContent>
                         </Dialog>
+                        <Live2DDialog
+                            characterId={character.characterId}
+                            title={t(character.nameKey)}
+                            open={live2dOpen}
+                            onOpenChange={setLive2dOpen}
+                        />
                     </>
                 )}
             </DialogContent>
