@@ -7,9 +7,7 @@ namespace MementoMori.Ortega.Share.Master.Table
 	{
 		public ElementBonusMB GetByConditionTypeAndPhase(ElementBonusConditionType conditionType, ElementBonusPhaseType phase)
 		{
-			int num = 0;
-			num++;
-			throw new NullReferenceException();
+			return GetArray().FirstOrDefault(x => x.ConditionType == conditionType && x.Phase == phase);
 		}
 
 		public ElementBonusTable()

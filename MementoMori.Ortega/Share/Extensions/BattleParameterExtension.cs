@@ -3,6 +3,7 @@ using MementoMori.Ortega.Custom;
 using MementoMori.Ortega.Share.Data.Battle;
 using MementoMori.Ortega.Share.Data.Character;
 using MementoMori.Ortega.Share.Data.DtoInfo;
+using MementoMori.Ortega.Share.Data.EmberCollection;
 using MementoMori.Ortega.Share.Data.Equipment;
 using MementoMori.Ortega.Share.Enums;
 using MementoMori.Ortega.Share.Master.Data;
@@ -14,7 +15,7 @@ namespace MementoMori.Ortega.Share.Extensions
 	public static class BattleParameterExtension
 	{
 		public static ValueTuple<BaseParameter, BattleParameter> CalcCharacterBattleParameter(
-			this UserCharacterInfo userCharacterInfo, List<UserEquipmentDtoInfo> userEquipmentDtoInfos, CharacterCollectionParameterInfo characterCollectionParameterInfo, long playerRank)
+			this UserCharacterInfo userCharacterInfo, List<UserEquipmentDtoInfo> userEquipmentDtoInfos, ICharacterParameterInfo characterCollectionParameterInfo, long playerRank)
 		{
 			var v9 = userCharacterInfo.DeepCopy();
 			var playerRankMb = Masters.PlayerRankTable.GetById(playerRank);
@@ -72,7 +73,7 @@ namespace MementoMori.Ortega.Share.Extensions
 		}
 
 		public static ValueTuple<BaseParameter, BattleParameter> CalcCharacterBattleParameter(
-			UserCharacterInfo userCharacterInfo, Dictionary<string, UserEquipmentDtoInfo> userEquipmentDtoDict, CharacterCollectionParameterInfo characterCollectionParameterInfo, long playerRank)
+			UserCharacterInfo userCharacterInfo, Dictionary<string, UserEquipmentDtoInfo> userEquipmentDtoDict, ICharacterParameterInfo characterCollectionParameterInfo, long playerRank)
 		{
 			var userEquipmentDtoInfos = new List<UserEquipmentDtoInfo>();
 			foreach (var userEquipmentDtoInfo in userEquipmentDtoDict)
@@ -88,102 +89,135 @@ namespace MementoMori.Ortega.Share.Extensions
 
 		public static Dictionary<ElementType, List<BattleParameterChangeInfo>> CalcElementParameterBonus(List<CharacterMB> characterMBs, int deckCharacterCount)
 		{
-			throw new RowNotInTableException();
-			// int num;
-			// do
-			// {
-			// 	num = 0;
-			// 	Dictionary<ElementType, List<BattleParameterChangeInfo>> dictionary = new Dictionary();
-			// 	Dictionary<ElementType, int> dictionary2 = new Dictionary();
-			// 	bool flag;
-			// 	bool flag2;
-			// 	if (!flag || !flag2)
-			// 	{
-			// 	}
-			// }
-			// while (num != 0);
-			// throw new NullReferenceException();
+			var result = new Dictionary<ElementType, List<BattleParameterChangeInfo>>();
+			var elementCounts = new Dictionary<ElementType, int>();
+
+			foreach (var characterMb in characterMBs)
+			{
+				if (elementCounts.ContainsKey(characterMb.ElementType))
+				{
+					elementCounts[characterMb.ElementType]++;
+				}
+				else
+				{
+					elementCounts[characterMb.ElementType] = 1;
+				}
+			}
+
+			var max1 = 0;
+			var max2 = 0;
+			foreach (var kv in elementCounts)
+			{
+				if (kv.Key == ElementType.Light || kv.Key == ElementType.Dark || kv.Key == ElementType.Star)
+					continue;
+				if (kv.Value > max1)
+				{
+					if (max1 <= max2) max1 = max2;
+					max2 = max1;
+					max1 = kv.Value;
+				}
+				else if (kv.Value > max2)
+				{
+					max2 = kv.Value;
+				}
+			}
+
+			elementCounts.TryGetValue(ElementType.Light, out var lightCount);
+			elementCounts.TryGetValue(ElementType.Dark, out var darkCount);
+
+			var combined = lightCount + max1;
+			var defaultBonusList = new List<BattleParameterChangeInfo>();
+			var phase = ElementBonusPhaseType.None;
+			if (combined >= 5)
+			{
+				phase = ElementBonusPhaseType.Fourth;
+			}
+			else if (combined >= 4)
+			{
+				phase = ElementBonusPhaseType.Third;
+			}
+			else if (combined >= 3)
+			{
+				phase = (max2 == 2 && deckCharacterCount == 5)
+					? ElementBonusPhaseType.Second
+					: ElementBonusPhaseType.First;
+			}
+
+			if (phase != ElementBonusPhaseType.None)
+			{
+				var elementBonusMb = Masters.ElementBonusTable.GetByConditionTypeAndPhase(ElementBonusConditionType.Default, phase);
+				if (elementBonusMb?.BattleParameterChangeInfos != null)
+				{
+					defaultBonusList.AddRange(elementBonusMb.BattleParameterChangeInfos);
+				}
+			}
+
+			result[ElementType.Blue] = defaultBonusList;
+			result[ElementType.Green] = defaultBonusList;
+			result[ElementType.Red] = defaultBonusList;
+			result[ElementType.Yellow] = defaultBonusList;
+			result[ElementType.Light] = defaultBonusList;
+
+			var darkBonusList = new List<BattleParameterChangeInfo>();
+			for (var p = 5; p >= 1; p--)
+			{
+				if (darkCount >= p)
+				{
+					var elementBonusMb = Masters.ElementBonusTable.GetByConditionTypeAndPhase(ElementBonusConditionType.Dark, (ElementBonusPhaseType) p);
+					if (elementBonusMb?.BattleParameterChangeInfos != null)
+					{
+						darkBonusList.AddRange(elementBonusMb.BattleParameterChangeInfos);
+					}
+				}
+			}
+			result[ElementType.Dark] = darkBonusList;
+			result[ElementType.Star] = new List<BattleParameterChangeInfo>();
+
+			return result;
 		}
 
 		public static void GetParameterBonusResult(BattleParameter battleParameter, List<BattleParameterChangeInfo> battleParameterChangeInfo, long characterLevel)
 		{
-			// int num = battleParameter.Speed;
-			// long num2;
-			// num = (int)((long)num + num2);
-			// battleParameter.Speed = (int)num2;
-			// long num3;
-			// battleParameter.HP = num3;
-			// long num4;
-			// num3 = num4;
-			// battleParameter.AttackPower = num4;
-			// long num5;
-			// num3 = num5;
-			// battleParameter.Defense = num5;
-			// long num6;
-			// num3 = num6;
-			// battleParameter.PhysicalDamageRelax = num6;
-			// long num7;
-			// num3 = num7;
-			// battleParameter.MagicDamageRelax = num7;
-			// long num8;
-			// num3 = num8;
-			// battleParameter.DefensePenetration = num8;
-			// long num9;
-			// num3 = num9;
-			// int num10 = battleParameter.Hit;
-			// battleParameter.DamageEnhance = num9;
-			// long num11;
-			// num3 = num11;
-			// num10 = (int)((long)num10 + num3);
-			// int num12 = battleParameter.Avoidance;
-			// battleParameter.Hit = (int)num11;
-			// long num13;
-			// num3 = num13;
-			// num12 = (int)((long)num12 + num3);
-			// int num14 = battleParameter.Critical;
-			// battleParameter.Avoidance = (int)num13;
-			// long num15;
-			// num3 = num15;
-			// num14 = (int)((long)num14 + num3);
-			// int num16 = battleParameter.CriticalResist;
-			// battleParameter.Critical = (int)num15;
-			// long num17;
-			// num3 = num17;
-			// num16 = (int)((long)num16 + num3);
-			// int num18 = battleParameter.HpDrain;
-			// battleParameter.CriticalResist = (int)num17;
-			// long num19;
-			// num3 = num19;
-			// num18 = (int)((long)num18 + num3);
-			// battleParameter.HpDrain = (int)num19;
-			// long num20;
-			// num3 = num20;
-			// int num21 = battleParameter.PhysicalCriticalDamageRelax;
-			// battleParameter.CriticalDamageEnhance = num20;
-			// long num22;
-			// num3 = num22;
-			// num21 = (int)((long)num21 + num3);
-			// int num23 = battleParameter.MagicCriticalDamageRelax;
-			// battleParameter.PhysicalCriticalDamageRelax = (int)num22;
-			// long num24;
-			// num3 = num24;
-			// num23 = (int)((long)num23 + num3);
-			// int num25 = battleParameter.DebuffHit;
-			// battleParameter.MagicCriticalDamageRelax = (int)num24;
-			// long num26;
-			// num3 = num26;
-			// num25 = (int)((long)num25 + num3);
-			// int num27 = battleParameter.DebuffResist;
-			// battleParameter.DebuffHit = (int)num26;
-			// long num28;
-			// num3 = num28;
-			// num27 = (int)((long)num27 + num3);
-			// int num29 = battleParameter.DamageReflect;
-			// battleParameter.DebuffResist = (int)num28;
-			// long num30;
-			// num3 = num30;
-			// num29 = (int)((long)num29 + num3);
-			// battleParameter.DamageReflect = (int)num30;
+			if (battleParameter == null || battleParameterChangeInfo == null || battleParameterChangeInfo.Count == 0)
+				return;
+
+			var (add, mul) = GetBattleParameterDict(battleParameterChangeInfo, characterLevel);
+
+			battleParameter.Speed = (int) ((battleParameter.Speed + add[BattleParameterType.Speed]) * (mul[BattleParameterType.Speed] + 10000.0) * 0.0001);
+			battleParameter.HP = (long) ((battleParameter.HP + add[BattleParameterType.Hp]) * (mul[BattleParameterType.Hp] + 10000.0) * 0.0001);
+			battleParameter.AttackPower = (long) ((battleParameter.AttackPower + add[BattleParameterType.AttackPower]) * (mul[BattleParameterType.AttackPower] + 10000.0) * 0.0001);
+			battleParameter.Defense = (long) ((battleParameter.Defense + add[BattleParameterType.Defense]) * (mul[BattleParameterType.Defense] + 10000.0) * 0.0001);
+			battleParameter.PhysicalDamageRelax = (long) ((battleParameter.PhysicalDamageRelax + add[BattleParameterType.PhysicalDamageRelax]) * (mul[BattleParameterType.PhysicalDamageRelax] + 10000.0) * 0.0001);
+			battleParameter.MagicDamageRelax = (long) ((battleParameter.MagicDamageRelax + add[BattleParameterType.MagicDamageRelax]) * (mul[BattleParameterType.MagicDamageRelax] + 10000.0) * 0.0001);
+			battleParameter.DefensePenetration = (long) ((battleParameter.DefensePenetration + add[BattleParameterType.DefensePenetration]) * (mul[BattleParameterType.DefensePenetration] + 10000.0) * 0.0001);
+			battleParameter.DamageEnhance = (long) ((battleParameter.DamageEnhance + add[BattleParameterType.DamageEnhance]) * (mul[BattleParameterType.DamageEnhance] + 10000.0) * 0.0001);
+			battleParameter.Hit = (long) ((battleParameter.Hit + add[BattleParameterType.Hit]) * (mul[BattleParameterType.Hit] + 10000.0) * 0.0001);
+			battleParameter.Avoidance = (long) ((battleParameter.Avoidance + add[BattleParameterType.Avoidance]) * (mul[BattleParameterType.Avoidance] + 10000.0) * 0.0001);
+			battleParameter.Critical = (long) ((battleParameter.Critical + add[BattleParameterType.Critical]) * (mul[BattleParameterType.Critical] + 10000.0) * 0.0001);
+			battleParameter.CriticalResist = (long) ((battleParameter.CriticalResist + add[BattleParameterType.CriticalResist]) * (mul[BattleParameterType.CriticalResist] + 10000.0) * 0.0001);
+			battleParameter.HpDrain = (int) (battleParameter.HpDrain + add[BattleParameterType.HpDrain]);
+			battleParameter.CriticalDamageEnhance = (long) ((battleParameter.CriticalDamageEnhance + add[BattleParameterType.CriticalDamageEnhance]) * (mul[BattleParameterType.CriticalDamageEnhance] + 10000.0) * 0.0001);
+			battleParameter.PhysicalCriticalDamageRelax = (int) (battleParameter.PhysicalCriticalDamageRelax + add[BattleParameterType.PhysicalCriticalDamageRelax]);
+			battleParameter.MagicCriticalDamageRelax = (int) (battleParameter.MagicCriticalDamageRelax + add[BattleParameterType.MagicCriticalDamageRelax]);
+			battleParameter.DebuffHit = (long) ((battleParameter.DebuffHit + add[BattleParameterType.DebuffHit]) * (mul[BattleParameterType.DebuffHit] + 10000.0) * 0.0001);
+			battleParameter.DebuffResist = (long) ((battleParameter.DebuffResist + add[BattleParameterType.DebuffResist]) * (mul[BattleParameterType.DebuffResist] + 10000.0) * 0.0001);
+			battleParameter.DamageReflect = (int) (battleParameter.DamageReflect + add[BattleParameterType.DamageReflect]);
+		}
+
+		public static EmberCollectionParameterInfo CalcEmberCollectionParameterInfo(this List<long> receivedEmberCollectionRewardIdList)
+		{
+			var info = new EmberCollectionParameterInfo();
+			info.Init();
+			info.Setup(receivedEmberCollectionRewardIdList);
+			return info;
+		}
+
+		public static CharacterParameterInfo CalcCharacterParameterInfo(this List<UserCharacterCollectionDtoInfo> userCharacterCollectionDtoInfos, List<long> receivedEmberCollectionRewardIdList)
+		{
+			var info = new CharacterParameterInfo();
+			info.Init();
+			info.Setup(userCharacterCollectionDtoInfos, receivedEmberCollectionRewardIdList);
+			return info;
 		}
 
 		public static CharacterCollectionParameterInfo CalcCharacterCollectionParameterInfo(this List<UserCharacterCollectionDtoInfo> userCharacterCollectionDtoInfos)
@@ -210,7 +244,7 @@ namespace MementoMori.Ortega.Share.Extensions
 			                             * (playerRankMB.HpPercentBonus + mulParameterMap[BattleParameterType.Hp] + 10000.0) * 0.0001);
 			
 			battleParameter.AttackPower = playerRankMB.AttackPowerBonus + (long)((defaultParameter.AttackPower + addParameterMap[BattleParameterType.AttackPower] + baseParameter.GetValue(mainParameterType))
-				                              * (mulParameterMap[BattleParameterType.AttackPower] + 10000.0) * 0.0001);
+				                              * (playerRankMB.AttackPowerPercentBonus + mulParameterMap[BattleParameterType.AttackPower] + 10000.0) * 0.0001);
 			
 			battleParameter.Defense = (long) ((mulParameterMap[BattleParameterType.Defense] + 10000) * addParameterMap[BattleParameterType.Defense] * 0.0001 + defaultParameter.Defense);
 			
@@ -224,31 +258,31 @@ namespace MementoMori.Ortega.Share.Extensions
 			
 			battleParameter.DamageEnhance = addParameterMap[BattleParameterType.DamageEnhance] + playerRankMB.DamageEnhanceBonus + defaultParameter.DamageEnhance;
 			
-			battleParameter.Hit = (int)((baseParameter.Muscle * 0.5 + defaultParameter.Hit + addParameterMap[BattleParameterType.Hit] + playerRankMB.HitBonus) 
-			                            * (mulParameterMap[BattleParameterType.Hit] + 10000) * 0.0001);
+			battleParameter.Hit = (long) ((baseParameter.Muscle * 0.5 + defaultParameter.Hit + addParameterMap[BattleParameterType.Hit] + playerRankMB.HitBonus) 
+			                              * (mulParameterMap[BattleParameterType.Hit] + 10000) * 0.0001);
 			
-			battleParameter.Avoidance = (int) ((baseParameter.Energy * 0.5 + defaultParameter.Avoidance + addParameterMap[BattleParameterType.Avoidance]) 
-			                                   * (mulParameterMap[BattleParameterType.Avoidance] + 10000) * 0.0001);
+			battleParameter.Avoidance = (long) ((baseParameter.Energy * 0.5 + defaultParameter.Avoidance + addParameterMap[BattleParameterType.Avoidance] + playerRankMB.AvoidanceBonus) 
+			                                    * (mulParameterMap[BattleParameterType.Avoidance] + 10000) * 0.0001);
 			
-			battleParameter.Critical = (int) ((baseParameter.Energy * 0.5 + defaultParameter.Critical + addParameterMap[BattleParameterType.Critical] + playerRankMB.CriticalBonus)
-			                                  * (mulParameterMap[BattleParameterType.Critical] + 10000) * 0.0001);
+			battleParameter.Critical = (long) ((baseParameter.Energy * 0.5 + defaultParameter.Critical + addParameterMap[BattleParameterType.Critical] + playerRankMB.CriticalBonus)
+			                                   * (mulParameterMap[BattleParameterType.Critical] + 10000) * 0.0001);
 
-			battleParameter.CriticalResist = (int) ((baseParameter.Health * 0.5 + defaultParameter.CriticalResist + addParameterMap[BattleParameterType.CriticalResist])
-			                                        * (mulParameterMap[BattleParameterType.CriticalResist] + 10000) * 0.0001);
+			battleParameter.CriticalResist = (long) ((baseParameter.Health * 0.5 + defaultParameter.CriticalResist + addParameterMap[BattleParameterType.CriticalResist])
+			                                         * (mulParameterMap[BattleParameterType.CriticalResist] + 10000) * 0.0001);
 			
 			battleParameter.HpDrain = defaultParameter.HpDrain + (int) addParameterMap[BattleParameterType.HpDrain] + playerRankMB.HpDrainBonus;
 			
-			battleParameter.DamageReflect =defaultParameter.DamageReflect + (int) addParameterMap[BattleParameterType.DamageReflect] + playerRankMB.DamageReflectBonus;
+			battleParameter.DamageReflect = defaultParameter.DamageReflect + (int) addParameterMap[BattleParameterType.DamageReflect] + playerRankMB.DamageReflectBonus;
 			
 			battleParameter.CriticalDamageEnhance = defaultParameter.CriticalDamageEnhance + addParameterMap[BattleParameterType.CriticalDamageEnhance] + playerRankMB.CriticalDamageEnhanceBonus;
 			
-			battleParameter.PhysicalCriticalDamageRelax = (int) defaultParameter.CriticalDamageEnhance + (int) addParameterMap[BattleParameterType.PhysicalCriticalDamageRelax];
+			battleParameter.PhysicalCriticalDamageRelax = defaultParameter.PhysicalCriticalDamageRelax + (int) addParameterMap[BattleParameterType.PhysicalCriticalDamageRelax];
 			
-			battleParameter.MagicCriticalDamageRelax = (int) defaultParameter.CriticalDamageEnhance + (int) addParameterMap[BattleParameterType.MagicCriticalDamageRelax];
+			battleParameter.MagicCriticalDamageRelax = defaultParameter.MagicCriticalDamageRelax + (int) addParameterMap[BattleParameterType.MagicCriticalDamageRelax];
 			
-			battleParameter.DebuffHit = (int) ((baseParameter.Intelligence * 0.5 + defaultParameter.DebuffHit + addParameterMap[BattleParameterType.DebuffHit] + playerRankMB.DebuffHitBonus)
-			                                   * (mulParameterMap[BattleParameterType.DebuffHit] + 10000) * 0.0001);
-			battleParameter.DebuffResist = (int) (addParameterMap[BattleParameterType.DebuffResist] * (mulParameterMap[BattleParameterType.DebuffResist] + 10000) * 0.0001);
+			battleParameter.DebuffHit = (long) ((baseParameter.Intelligence * 0.5 + defaultParameter.DebuffHit + addParameterMap[BattleParameterType.DebuffHit] + playerRankMB.DebuffHitBonus)
+			                                    * (mulParameterMap[BattleParameterType.DebuffHit] + 10000) * 0.0001);
+			battleParameter.DebuffResist = (long) ((defaultParameter.DebuffResist + addParameterMap[BattleParameterType.DebuffResist]) * (mulParameterMap[BattleParameterType.DebuffResist] + 10000) * 0.0001);
 			return battleParameter;
 		}
 
@@ -349,7 +383,7 @@ namespace MementoMori.Ortega.Share.Extensions
 						mulParameters[battleParameterChangeInfo.BattleParameterType] += battleParameterChangeInfo.Value;
 						break;
 					case ChangeParameterType.CharacterLevelConstantMultiplicationAddition:
-						addParameters[battleParameterChangeInfo.BattleParameterType] += (long) battleParameterChangeInfo.Value * characterLevel;
+						addParameters[battleParameterChangeInfo.BattleParameterType] += (long) ((double) characterLevel * battleParameterChangeInfo.Value);
 						break;
 					default:
 						throw new ArgumentOutOfRangeException();
@@ -366,8 +400,13 @@ namespace MementoMori.Ortega.Share.Extensions
 			foreach (var userEquipmentDtoInfo in equipmentInfoList)
 			{
 				var equipmentMb = Masters.EquipmentTable.GetById(userEquipmentDtoInfo.EquipmentId);
-				var equipmentReinforcementParameterMb = Masters.EquipmentReinforcementParameterTable.GetById(userEquipmentDtoInfo.ReinforcementLv);
-				var ratio = equipmentReinforcementParameterMb?.ReinforcementCoefficient ?? 1.0;
+				if (equipmentMb.BattleParameterChangeInfo == null) continue;
+				var ratio = 1.0;
+				if (userEquipmentDtoInfo.ReinforcementLv > 0)
+				{
+					var equipmentReinforcementParameterMb = Masters.EquipmentReinforcementParameterTable.GetById(userEquipmentDtoInfo.ReinforcementLv);
+					if (equipmentReinforcementParameterMb != null) ratio = equipmentReinforcementParameterMb.ReinforcementCoefficient;
+				}
 				list.Add(new BattleParameterChangeInfo()
 				{
 					BattleParameterType = equipmentMb.BattleParameterChangeInfo.BattleParameterType,

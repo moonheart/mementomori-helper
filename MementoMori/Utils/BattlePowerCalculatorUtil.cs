@@ -145,8 +145,9 @@ public static class BattlePowerCalculatorUtil
         var rank = syncData.UserStatusDtoInfo.Rank;
         var userEquipmentDtoInfos = syncData.GetUserEquipmentDtoInfosByCharacterGuid(userCharacterInfo.Guid, lockEquipmentDeckType);
         var characterCollectionDtoInfos = syncData.UserCharacterCollectionDtoInfos();
-        var characterCollectionParameterInfo = characterCollectionDtoInfos.CalcCharacterCollectionParameterInfo();
-        var parameter = userCharacterInfo.CalcCharacterBattleParameter(userEquipmentDtoInfos, characterCollectionParameterInfo, rank);
+        var emberRewardIds = syncData.EmberCollectionSyncData?.ReceivedRewardIdList;
+        var characterParameterInfo = characterCollectionDtoInfos.CalcCharacterParameterInfo(emberRewardIds);
+        var parameter = userCharacterInfo.CalcCharacterBattleParameter(userEquipmentDtoInfos, characterParameterInfo, rank);
         return parameter;
     }
 

@@ -21,4 +21,49 @@ public class CharacterParameterInfo : ICharacterParameterInfo
 
     [Description("キャラごとのバトルパラメータ変化")]
     public Dictionary<long, List<BattleParameterChangeInfo>> EachCharacterBattleParameterChangeInfoDict { get; set; }
+
+    public void Init()
+    {
+        AllCharacterBaseParameterChangeInfos = new List<BaseParameterChangeInfo>();
+        AllCharacterBattleParameterChangeInfos = new List<BattleParameterChangeInfo>();
+        EachCharacterBaseParameterChangeInfoDict = new Dictionary<long, List<BaseParameterChangeInfo>>();
+        EachCharacterBattleParameterChangeInfoDict = new Dictionary<long, List<BattleParameterChangeInfo>>();
+    }
+
+    public void Clear()
+    {
+        AllCharacterBaseParameterChangeInfos?.Clear();
+        AllCharacterBattleParameterChangeInfos?.Clear();
+        EachCharacterBaseParameterChangeInfoDict?.Clear();
+        EachCharacterBattleParameterChangeInfoDict?.Clear();
+    }
+
+    public void Setup(List<UserCharacterCollectionDtoInfo> userCharacterCollectionDtoInfos, List<long> receivedEmberCollectionRewardIdList)
+    {
+        if (userCharacterCollectionDtoInfos != null)
+        {
+            var collectionInfo = new CharacterCollectionParameterInfo();
+            collectionInfo.Init();
+            collectionInfo.Setup(userCharacterCollectionDtoInfos);
+            AllCharacterBaseParameterChangeInfos.AddRange(collectionInfo.AllCharacterBaseParameterChangeInfos);
+            AllCharacterBattleParameterChangeInfos.AddRange(collectionInfo.AllCharacterBattleParameterChangeInfos);
+            foreach (var kv in collectionInfo.EachCharacterBaseParameterChangeInfoDict)
+            {
+                EachCharacterBaseParameterChangeInfoDict[kv.Key] = kv.Value;
+            }
+            foreach (var kv in collectionInfo.EachCharacterBattleParameterChangeInfoDict)
+            {
+                EachCharacterBattleParameterChangeInfoDict[kv.Key] = kv.Value;
+            }
+        }
+
+        if (receivedEmberCollectionRewardIdList != null && receivedEmberCollectionRewardIdList.Count > 0)
+        {
+            var emberInfo = new EmberCollectionParameterInfo();
+            emberInfo.Init();
+            emberInfo.Setup(receivedEmberCollectionRewardIdList);
+            AllCharacterBaseParameterChangeInfos.AddRange(emberInfo.BaseParameterChangeInfos);
+            AllCharacterBattleParameterChangeInfos.AddRange(emberInfo.BattleParameterChangeInfos);
+        }
+    }
 }

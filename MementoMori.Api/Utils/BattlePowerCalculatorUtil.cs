@@ -90,8 +90,9 @@ public static class BattlePowerCalculatorUtil
         var rank = syncData.UserStatusDtoInfo.Rank;
         var userEquipmentDtoInfos = syncData.GetUserEquipmentDtoInfosByCharacterGuid(userCharacterInfo.Guid, lockEquipmentDeckType);
         var characterCollectionDtoInfos = syncData.UserCharacterCollectionDtoInfos();
-        var characterCollectionParameterInfo = characterCollectionDtoInfos.CalcCharacterCollectionParameterInfo();
-        var parameter = userCharacterInfo.CalcCharacterBattleParameter(userEquipmentDtoInfos, characterCollectionParameterInfo, rank);
+        var emberRewardIds = syncData.EmberCollectionSyncData?.ReceivedRewardIdList;
+        var characterParameterInfo = characterCollectionDtoInfos.CalcCharacterParameterInfo(emberRewardIds);
+        var parameter = userCharacterInfo.CalcCharacterBattleParameter(userEquipmentDtoInfos, characterParameterInfo, rank);
         return parameter;
     }
 
@@ -103,23 +104,42 @@ public static class BattlePowerCalculatorUtil
         var userDeckDtoInfo = nm.UserSyncData.UserDeckDtoInfos.FirstOrDefault(d => d.DeckUseContentType == deckUseContentType);
         if (userDeckDtoInfo == null) return 0;
 
-        long totalPower = 0;
-        foreach (var guid in userDeckDtoInfo.GetUserCharacterGuids())
-        {
-            totalPower += GetUserCharacterBattlePower(nm, guid);
-        }
-        return totalPower;
+        return GetUserCharactersBattlePower(nm, userDeckDtoInfo.GetUserCharacterGuids());
     }
 
     /// <summary>
-    /// 获取角色列表的总战斗力
+    /// 获取角色列表的总战斗力（含属性共鸣加成）
     /// </summary>
     public static long GetUserCharactersBattlePower(NetworkManager nm, List<string> userCharacterGuids, LockEquipmentDeckType lockEquipmentDeckType = LockEquipmentDeckType.None)
     {
-        long totalPower = 0;
+        var syncData = nm.UserSyncData;
+        var characters = new List<UserCharacterInfo>();
+        var characterMbs = new List<MementoMori.Ortega.Share.Master.Data.CharacterMB>();
         foreach (var guid in userCharacterGuids)
         {
-            totalPower += GetUserCharacterBattlePower(nm, guid, lockEquipmentDeckType);
+            var info = syncData.GetUserCharacterInfoByUserCharacterGuid(guid);
+            if (info == null) continue;
+            characters.Add(info);
+            characterMbs.Add(Masters.CharacterTable.GetById(info.CharacterId));
+        }
+
+        var elementBonusDict = BattleParameterExtension.CalcElementParameterBonus(characterMbs, characters.Count);
+        var rank = syncData.UserStatusDtoInfo.Rank;
+        var characterParameterInfo = syncData.UserCharacterCollectionDtoInfos()
+            .CalcCharacterParameterInfo(syncData.EmberCollectionSyncData?.ReceivedRewardIdList);
+
+        long totalPower = 0;
+        for (var i = 0; i < characters.Count; i++)
+        {
+            var info = characters[i];
+            var mb = characterMbs[i];
+            var userEquipmentDtoInfos = syncData.GetUserEquipmentDtoInfosByCharacterGuid(info.Guid, lockEquipmentDeckType);
+            var (baseParameter, battleParameter) = info.CalcCharacterBattleParameter(userEquipmentDtoInfos, characterParameterInfo, rank);
+            if (elementBonusDict.TryGetValue(mb.ElementType, out var bonusList) && bonusList.Count > 0)
+            {
+                BattleParameterExtension.GetParameterBonusResult(battleParameter, bonusList, info.Level);
+            }
+            totalPower += BattlePowerCalculator.CalculateBattlePower(battleParameter, baseParameter);
         }
         return totalPower;
     }
