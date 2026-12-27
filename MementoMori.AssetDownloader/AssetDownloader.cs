@@ -361,11 +361,14 @@ internal class AssetDownloader : BackgroundService
     {
         var l2dOut = "./Assets-l2d/";
         var dumpOut = "./Assets-l2d-dump/";
+        var tlDumpOut = "./Assets-timeline-dump/";
         if (Directory.Exists(l2dOut)) Directory.Delete(l2dOut, true);
         if (Directory.Exists(dumpOut)) Directory.Delete(dumpOut, true);
+        if (Directory.Exists(tlDumpOut)) Directory.Delete(tlDumpOut, true);
 
         await RunAssetStudioCli($"{assetsToBeExtractPath} -m live2d -o {l2dOut}", stoppingToken);
         await RunAssetStudioCli($"{assetsToBeExtractPath} -m dump --load-all --filter-by-container /motion/ -o {dumpOut}", stoppingToken);
+        await RunAssetStudioCli($"{assetsToBeExtractPath} -m dump --load-all --filter-by-container Timeline/JP/CHR_ -o {tlDumpOut}", stoppingToken);
 
         var converted = Live2dMotionConverter.ConvertAllInDirectory(dumpOut, l2dOut, msg => _logger.LogInformation(msg));
         _logger.LogInformation($"Live2D motion conversion finished: {converted} motion(s) generated");
@@ -383,8 +386,13 @@ internal class AssetDownloader : BackgroundService
             }
         }
 
+        // Convert Timeline MonoBehaviour dumps directly into exportedAssetsPath/Characters/CHR_XXXXXX/timeline.json
+        var charactersOut = Path.Combine(exportedAssetsPath, "Characters");
+        Live2dTimelineConverter.ConvertAllInDirectory(tlDumpOut, charactersOut, msg => _logger.LogInformation(msg));
+
         if (Directory.Exists(l2dOut)) Directory.Delete(l2dOut, true);
         if (Directory.Exists(dumpOut)) Directory.Delete(dumpOut, true);
+        if (Directory.Exists(tlDumpOut)) Directory.Delete(tlDumpOut, true);
     }
 
     private async Task RunAssetStudioCli(string arguments, CancellationToken stoppingToken)
