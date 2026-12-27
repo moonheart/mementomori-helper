@@ -40,9 +40,10 @@ export interface CharacterIconProps {
     userCharacterInfo: UserCharacterInfo;
     size?: number;
     userSyncData?: UserSyncData | null;
+    hideLevel?: boolean;
 }
 
-export function CharacterIcon({ userCharacterInfo, size = 128, userSyncData }: CharacterIconProps) {
+export function CharacterIcon({ userCharacterInfo, size = 128, userSyncData, hideLevel = false }: CharacterIconProps) {
     const { data: characterMb } = useMasterData<CharacterMB>('CharacterTable', userCharacterInfo.characterId);
     const characterMasterFromStore = useMemo(() => characterMb ?? null, [characterMb]);
 
@@ -82,12 +83,14 @@ export function CharacterIcon({ userCharacterInfo, size = 128, userSyncData }: C
                     className={styles.border}
                     style={{ borderImageSource: `url(${frameUrl})`, filter }}
                 />
-                <span
-                    className={styles.level}
-                    style={{ color: levelInfo.isLevelLink ? '#abe4e6' : 'white' }}
-                >
-                    Lv{levelInfo.level}
-                </span>
+                {!hideLevel && (
+                    <span
+                        className={styles.level}
+                        style={{ color: levelInfo.isLevelLink ? '#abe4e6' : 'white' }}
+                    >
+                        Lv{levelInfo.level}
+                    </span>
+                )}
                 {decorationUrl && (
                     <img className={styles.deco} src={decorationUrl} alt="" />
                 )}
