@@ -48,6 +48,8 @@
     top: 4px;
     right: 6px;
     font-size: 20px;
+    /* 防父级 line-height:0 (如 PlayerInfoDialog 的 button) 把文字行盒压塌顶出图标外 */
+    line-height: 1;
     z-index: 11;
     text-shadow: 0 0 5px black;
 }
