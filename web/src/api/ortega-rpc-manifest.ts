@@ -173,6 +173,8 @@ import type {
     EquipmentTrainingResponse,
     EquipmentUnlockSphereSlotRequest,
     EquipmentUnlockSphereSlotResponse,
+    EventPortalGetEventPortalRequest,
+    EventPortalGetEventPortalResponse,
     FriendApplyFriendRequest,
     FriendApplyFriendResponse,
     FriendBulkApplyFriendsRequest,
@@ -219,6 +221,14 @@ import type {
     GachaGetLotteryItemListResponse,
     GachaSetSelectListRequest,
     GachaSetSelectListResponse,
+    GlobalGvgGetGlobalGvgCastleInfoDialogDataRequest,
+    GlobalGvgGetGlobalGvgCastleInfoDialogDataResponse,
+    GlobalGvgGetGlobalGvgGroupAllRequest,
+    GlobalGvgGetGlobalGvgGroupAllResponse,
+    GlobalGvgGetGlobalGvgRankingRequest,
+    GlobalGvgGetGlobalGvgRankingResponse,
+    GlobalGvgGetGlobalGvgSceneTransitionDataRequest,
+    GlobalGvgGetGlobalGvgSceneTransitionDataResponse,
     GlobalGvgReceiveGlobalGvgRewardRequest,
     GlobalGvgReceiveGlobalGvgRewardResponse,
     GuildChatRecruitGuildMemberRequest,
@@ -229,6 +239,12 @@ import type {
     GuildGetGuildIdResponse,
     GuildGetGuildMemberInfoRequest,
     GuildGetGuildMemberInfoResponse,
+    GuildGetGuildRankingRequest,
+    GuildGetGuildRankingResponse,
+    GuildGetRecommendationGuildInfoListRequest,
+    GuildGetRecommendationGuildInfoListResponse,
+    GuildJoinGuildRequest,
+    GuildJoinGuildResponse,
     GuildNoteCreateGuildNoteRequest,
     GuildNoteCreateGuildNoteResponse,
     GuildNoteGetGuildNoteListRequest,
@@ -257,8 +273,12 @@ import type {
     GuildRaidStartGuildRaidResponse,
     GuildRaidStartGuildRaidTrialRequest,
     GuildRaidStartGuildRaidTrialResponse,
+    GuildRecruitGuildMemberSettingSaveRequest,
+    GuildRecruitGuildMemberSettingSaveResponse,
     GuildSearchGuildByRecruitGuildMemberChatRequest,
     GuildSearchGuildByRecruitGuildMemberChatResponse,
+    GuildSearchGuildIdRequest,
+    GuildSearchGuildIdResponse,
     GuildTowerBattleRequest,
     GuildTowerBattleResponse,
     GuildTowerEntryCharacterRequest,
@@ -295,6 +315,10 @@ import type {
     LevelLinkSortMemberResponse,
     LevelLinkUnSetMemberRequest,
     LevelLinkUnSetMemberResponse,
+    LocalGvgGetLocalGvgCastleInfoDialogDataRequest,
+    LocalGvgGetLocalGvgCastleInfoDialogDataResponse,
+    LocalGvgGetLocalGvgSceneTransitionDataRequest,
+    LocalGvgGetLocalGvgSceneTransitionDataResponse,
     LocalGvgReceiveLocalGvgRewardRequest,
     LocalGvgReceiveLocalGvgRewardResponse,
     LocalRaidGetLocalRaidBattleLogsRequest,
@@ -417,6 +441,8 @@ import type {
     StarsGuidanceTradeShopExchangeItemResponse,
     StarsGuidanceTradeShopGetStarsGuidanceTradeShopInfoRequest,
     StarsGuidanceTradeShopGetStarsGuidanceTradeShopInfoResponse,
+    TowerBattleGetLotteryRewardInfoRequest,
+    TowerBattleGetLotteryRewardInfoResponse,
     TowerBattleStartRequest,
     TowerBattleStartResponse,
     TowerBattleTowerBattleQuickRequest,
@@ -427,6 +453,8 @@ import type {
     TradeShopGetListResponse,
     TradeShopResetTabRequest,
     TradeShopResetTabResponse,
+    TutorialClearTutorialRequest,
+    TutorialClearTutorialResponse,
     UnionMissionEntryUnionMissionRequest,
     UnionMissionEntryUnionMissionResponse,
     UnionMissionUnionMissionAcceptMissionRequest,
@@ -463,12 +491,18 @@ import type {
     UserMessageResponse,
     UserSaveUsedDeckRequest,
     UserSaveUsedDeckResponse,
+    UserUpdateGuidanceTimeRequest,
+    UserUpdateGuidanceTimeResponse,
     VipGetDailyGiftRequest,
     VipGetDailyGiftResponse,
     WebStoreLoginCampaignGetLoginCampaignInfoRequest,
     WebStoreLoginCampaignGetLoginCampaignInfoResponse,
     WebStoreLoginCampaignRewardLoginCampaignItemRequest,
     WebStoreLoginCampaignRewardLoginCampaignItemResponse,
+    WeeklyTopicsGetWeeklyTopicsCharacterRankingRequest,
+    WeeklyTopicsGetWeeklyTopicsCharacterRankingResponse,
+    WeeklyTopicsGetWeeklyTopicsHighlightBattleResultDetailRequest,
+    WeeklyTopicsGetWeeklyTopicsHighlightBattleResultDetailResponse,
     WeeklyTopicsGetWeeklyTopicsInfoRequest,
     WeeklyTopicsGetWeeklyTopicsInfoResponse,
 } from './generated';
@@ -814,6 +848,10 @@ export interface OrtegaRpcMap {
         request: EquipmentSynchroEquipmentSynchroRewardMissionRequest;
         response: EquipmentSynchroEquipmentSynchroRewardMissionResponse;
     };
+    "eventPortal/getEventPortal": {
+        request: EventPortalGetEventPortalRequest;
+        response: EventPortalGetEventPortalResponse;
+    };
     "friend/applyFriend": {
         request: FriendApplyFriendRequest;
         response: FriendApplyFriendResponse;
@@ -906,6 +944,22 @@ export interface OrtegaRpcMap {
         request: GachaSetSelectListRequest;
         response: GachaSetSelectListResponse;
     };
+    "globalGvg/getGlobalGvgCastleInfoDialogData": {
+        request: GlobalGvgGetGlobalGvgCastleInfoDialogDataRequest;
+        response: GlobalGvgGetGlobalGvgCastleInfoDialogDataResponse;
+    };
+    "globalGvg/getGlobalGvgGroupAll": {
+        request: GlobalGvgGetGlobalGvgGroupAllRequest;
+        response: GlobalGvgGetGlobalGvgGroupAllResponse;
+    };
+    "globalGvg/getGlobalGvgRanking": {
+        request: GlobalGvgGetGlobalGvgRankingRequest;
+        response: GlobalGvgGetGlobalGvgRankingResponse;
+    };
+    "globalGvg/getGlobalGvgSceneTransitionData": {
+        request: GlobalGvgGetGlobalGvgSceneTransitionDataRequest;
+        response: GlobalGvgGetGlobalGvgSceneTransitionDataResponse;
+    };
     "globalGvg/receiveGlobalGvgReward": {
         request: GlobalGvgReceiveGlobalGvgRewardRequest;
         response: GlobalGvgReceiveGlobalGvgRewardResponse;
@@ -914,9 +968,25 @@ export interface OrtegaRpcMap {
         request: GuildChatRecruitGuildMemberRequest;
         response: GuildChatRecruitGuildMemberResponse;
     };
+    "guild/getGuildRanking": {
+        request: GuildGetGuildRankingRequest;
+        response: GuildGetGuildRankingResponse;
+    };
+    "guild/joinGuild": {
+        request: GuildJoinGuildRequest;
+        response: GuildJoinGuildResponse;
+    };
+    "guild/recruitGuildMemberSettingSave": {
+        request: GuildRecruitGuildMemberSettingSaveRequest;
+        response: GuildRecruitGuildMemberSettingSaveResponse;
+    };
     "guild/searchGuildByRecruitGuildMemberChat": {
         request: GuildSearchGuildByRecruitGuildMemberChatRequest;
         response: GuildSearchGuildByRecruitGuildMemberChatResponse;
+    };
+    "guild/searchGuildId": {
+        request: GuildSearchGuildIdRequest;
+        response: GuildSearchGuildIdResponse;
     };
     "guildInfo/getGuildBaseInfo": {
         request: GuildGetGuildBaseInfoRequest;
@@ -929,6 +999,10 @@ export interface OrtegaRpcMap {
     "guildInfo/getGuildMemberInfo": {
         request: GuildGetGuildMemberInfoRequest;
         response: GuildGetGuildMemberInfoResponse;
+    };
+    "guildInfo/getRecommendationGuildInfoList": {
+        request: GuildGetRecommendationGuildInfoListRequest;
+        response: GuildGetRecommendationGuildInfoListResponse;
     };
     "guildNote/createGuildNote": {
         request: GuildNoteCreateGuildNoteRequest;
@@ -1057,6 +1131,14 @@ export interface OrtegaRpcMap {
     "levelLink/unSetMember": {
         request: LevelLinkUnSetMemberRequest;
         response: LevelLinkUnSetMemberResponse;
+    };
+    "localGvg/getLocalGvgCastleInfoDialogData": {
+        request: LocalGvgGetLocalGvgCastleInfoDialogDataRequest;
+        response: LocalGvgGetLocalGvgCastleInfoDialogDataResponse;
+    };
+    "localGvg/getLocalGvgSceneTransitionData": {
+        request: LocalGvgGetLocalGvgSceneTransitionDataRequest;
+        response: LocalGvgGetLocalGvgSceneTransitionDataResponse;
     };
     "localGvg/receiveLocalGvgReward": {
         request: LocalGvgReceiveLocalGvgRewardRequest;
@@ -1302,6 +1384,10 @@ export interface OrtegaRpcMap {
         request: StarsGuidanceTradeShopGetStarsGuidanceTradeShopInfoRequest;
         response: StarsGuidanceTradeShopGetStarsGuidanceTradeShopInfoResponse;
     };
+    "towerBattle/getLotteryRewardInfo": {
+        request: TowerBattleGetLotteryRewardInfoRequest;
+        response: TowerBattleGetLotteryRewardInfoResponse;
+    };
     "towerBattle/quick": {
         request: TowerBattleTowerBattleQuickRequest;
         response: TowerBattleTowerBattleQuickResponse;
@@ -1321,6 +1407,10 @@ export interface OrtegaRpcMap {
     "tradeShop/resetTab": {
         request: TradeShopResetTabRequest;
         response: TradeShopResetTabResponse;
+    };
+    "tutorial/clearTutorial": {
+        request: TutorialClearTutorialRequest;
+        response: TutorialClearTutorialResponse;
     };
     "unionMission/acceptMission": {
         request: UnionMissionUnionMissionAcceptMissionRequest;
@@ -1394,6 +1484,10 @@ export interface OrtegaRpcMap {
         request: UserSaveUsedDeckRequest;
         response: UserSaveUsedDeckResponse;
     };
+    "user/updateGuidanceTime": {
+        request: UserUpdateGuidanceTimeRequest;
+        response: UserUpdateGuidanceTimeResponse;
+    };
     "vip/getDailyGift": {
         request: VipGetDailyGiftRequest;
         response: VipGetDailyGiftResponse;
@@ -1405,6 +1499,14 @@ export interface OrtegaRpcMap {
     "webStore/rewardLoginCampaignItem": {
         request: WebStoreLoginCampaignRewardLoginCampaignItemRequest;
         response: WebStoreLoginCampaignRewardLoginCampaignItemResponse;
+    };
+    "weeklyTopics/getWeeklyTopicsCharacterRanking": {
+        request: WeeklyTopicsGetWeeklyTopicsCharacterRankingRequest;
+        response: WeeklyTopicsGetWeeklyTopicsCharacterRankingResponse;
+    };
+    "weeklyTopics/getWeeklyTopicsHighlightBattleResultDetail": {
+        request: WeeklyTopicsGetWeeklyTopicsHighlightBattleResultDetailRequest;
+        response: WeeklyTopicsGetWeeklyTopicsHighlightBattleResultDetailResponse;
     };
     "weeklyTopics/getWeeklyTopicsInfo": {
         request: WeeklyTopicsGetWeeklyTopicsInfoRequest;

@@ -285,6 +285,11 @@ export const ortegaApi = {
         rewardMission: (request: OrtegaRpcMap["equipmentSynchro/rewardMission"]["request"]) =>
             rpcClient.call<OrtegaRpcMap["equipmentSynchro/rewardMission"]["response"]>("equipmentSynchro/rewardMission", request),
     },
+    eventPortal: {
+        /** eventPortal/getEventPortal */
+        getEventPortal: (request: OrtegaRpcMap["eventPortal/getEventPortal"]["request"]) =>
+            rpcClient.call<OrtegaRpcMap["eventPortal/getEventPortal"]["response"]>("eventPortal/getEventPortal", request),
+    },
     friend: {
         /** friend/applyFriend */
         applyFriend: (request: OrtegaRpcMap["friend/applyFriend"]["request"]) =>
@@ -359,6 +364,18 @@ export const ortegaApi = {
             rpcClient.call<OrtegaRpcMap["gacha/setSelectList"]["response"]>("gacha/setSelectList", request),
     },
     globalGvg: {
+        /** globalGvg/getGlobalGvgCastleInfoDialogData */
+        getGlobalGvgCastleInfoDialogData: (request: OrtegaRpcMap["globalGvg/getGlobalGvgCastleInfoDialogData"]["request"]) =>
+            rpcClient.call<OrtegaRpcMap["globalGvg/getGlobalGvgCastleInfoDialogData"]["response"]>("globalGvg/getGlobalGvgCastleInfoDialogData", request),
+        /** globalGvg/getGlobalGvgGroupAll */
+        getGlobalGvgGroupAll: (request: OrtegaRpcMap["globalGvg/getGlobalGvgGroupAll"]["request"]) =>
+            rpcClient.call<OrtegaRpcMap["globalGvg/getGlobalGvgGroupAll"]["response"]>("globalGvg/getGlobalGvgGroupAll", request),
+        /** globalGvg/getGlobalGvgRanking */
+        getGlobalGvgRanking: (request: OrtegaRpcMap["globalGvg/getGlobalGvgRanking"]["request"]) =>
+            rpcClient.call<OrtegaRpcMap["globalGvg/getGlobalGvgRanking"]["response"]>("globalGvg/getGlobalGvgRanking", request),
+        /** globalGvg/getGlobalGvgSceneTransitionData */
+        getGlobalGvgSceneTransitionData: (request: OrtegaRpcMap["globalGvg/getGlobalGvgSceneTransitionData"]["request"]) =>
+            rpcClient.call<OrtegaRpcMap["globalGvg/getGlobalGvgSceneTransitionData"]["response"]>("globalGvg/getGlobalGvgSceneTransitionData", request),
         /** globalGvg/receiveGlobalGvgReward */
         receiveGlobalGvgReward: (request: OrtegaRpcMap["globalGvg/receiveGlobalGvgReward"]["request"]) =>
             rpcClient.call<OrtegaRpcMap["globalGvg/receiveGlobalGvgReward"]["response"]>("globalGvg/receiveGlobalGvgReward", request),
@@ -367,9 +384,21 @@ export const ortegaApi = {
         /** guild/chatRecruitGuildMember */
         chatRecruitGuildMember: (request: OrtegaRpcMap["guild/chatRecruitGuildMember"]["request"]) =>
             rpcClient.call<OrtegaRpcMap["guild/chatRecruitGuildMember"]["response"]>("guild/chatRecruitGuildMember", request),
+        /** guild/getGuildRanking */
+        getGuildRanking: (request: OrtegaRpcMap["guild/getGuildRanking"]["request"]) =>
+            rpcClient.call<OrtegaRpcMap["guild/getGuildRanking"]["response"]>("guild/getGuildRanking", request),
+        /** guild/joinGuild */
+        joinGuild: (request: OrtegaRpcMap["guild/joinGuild"]["request"]) =>
+            rpcClient.call<OrtegaRpcMap["guild/joinGuild"]["response"]>("guild/joinGuild", request),
+        /** guild/recruitGuildMemberSettingSave */
+        recruitGuildMemberSettingSave: (request: OrtegaRpcMap["guild/recruitGuildMemberSettingSave"]["request"]) =>
+            rpcClient.call<OrtegaRpcMap["guild/recruitGuildMemberSettingSave"]["response"]>("guild/recruitGuildMemberSettingSave", request),
         /** guild/searchGuildByRecruitGuildMemberChat */
         searchGuildByRecruitGuildMemberChat: (request: OrtegaRpcMap["guild/searchGuildByRecruitGuildMemberChat"]["request"]) =>
             rpcClient.call<OrtegaRpcMap["guild/searchGuildByRecruitGuildMemberChat"]["response"]>("guild/searchGuildByRecruitGuildMemberChat", request),
+        /** guild/searchGuildId */
+        searchGuildId: (request: OrtegaRpcMap["guild/searchGuildId"]["request"]) =>
+            rpcClient.call<OrtegaRpcMap["guild/searchGuildId"]["response"]>("guild/searchGuildId", request),
     },
     guildInfo: {
         /** guildInfo/getGuildBaseInfo */
@@ -381,6 +410,9 @@ export const ortegaApi = {
         /** guildInfo/getGuildMemberInfo */
         getGuildMemberInfo: (request: OrtegaRpcMap["guildInfo/getGuildMemberInfo"]["request"]) =>
             rpcClient.call<OrtegaRpcMap["guildInfo/getGuildMemberInfo"]["response"]>("guildInfo/getGuildMemberInfo", request),
+        /** guildInfo/getRecommendationGuildInfoList */
+        getRecommendationGuildInfoList: (request: OrtegaRpcMap["guildInfo/getRecommendationGuildInfoList"]["request"]) =>
+            rpcClient.call<OrtegaRpcMap["guildInfo/getRecommendationGuildInfoList"]["response"]>("guildInfo/getRecommendationGuildInfoList", request),
     },
     guildNote: {
         /** guildNote/createGuildNote */
@@ -491,6 +523,12 @@ export const ortegaApi = {
             rpcClient.call<OrtegaRpcMap["levelLink/unSetMember"]["response"]>("levelLink/unSetMember", request),
     },
     localGvg: {
+        /** localGvg/getLocalGvgCastleInfoDialogData */
+        getLocalGvgCastleInfoDialogData: (request: OrtegaRpcMap["localGvg/getLocalGvgCastleInfoDialogData"]["request"]) =>
+            rpcClient.call<OrtegaRpcMap["localGvg/getLocalGvgCastleInfoDialogData"]["response"]>("localGvg/getLocalGvgCastleInfoDialogData", request),
+        /** localGvg/getLocalGvgSceneTransitionData */
+        getLocalGvgSceneTransitionData: (request: OrtegaRpcMap["localGvg/getLocalGvgSceneTransitionData"]["request"]) =>
+            rpcClient.call<OrtegaRpcMap["localGvg/getLocalGvgSceneTransitionData"]["response"]>("localGvg/getLocalGvgSceneTransitionData", request),
         /** localGvg/receiveLocalGvgReward */
         receiveLocalGvgReward: (request: OrtegaRpcMap["localGvg/receiveLocalGvgReward"]["request"]) =>
             rpcClient.call<OrtegaRpcMap["localGvg/receiveLocalGvgReward"]["response"]>("localGvg/receiveLocalGvgReward", request),
@@ -704,6 +742,9 @@ export const ortegaApi = {
             rpcClient.call<OrtegaRpcMap["starsGuidanceTradeShop/getStarsGuidanceTradeShopInfo"]["response"]>("starsGuidanceTradeShop/getStarsGuidanceTradeShopInfo", request),
     },
     towerBattle: {
+        /** towerBattle/getLotteryRewardInfo */
+        getLotteryRewardInfo: (request: OrtegaRpcMap["towerBattle/getLotteryRewardInfo"]["request"]) =>
+            rpcClient.call<OrtegaRpcMap["towerBattle/getLotteryRewardInfo"]["response"]>("towerBattle/getLotteryRewardInfo", request),
         /** towerBattle/quick */
         quick: (request: OrtegaRpcMap["towerBattle/quick"]["request"]) =>
             rpcClient.call<OrtegaRpcMap["towerBattle/quick"]["response"]>("towerBattle/quick", request),
@@ -721,6 +762,11 @@ export const ortegaApi = {
         /** tradeShop/resetTab */
         resetTab: (request: OrtegaRpcMap["tradeShop/resetTab"]["request"]) =>
             rpcClient.call<OrtegaRpcMap["tradeShop/resetTab"]["response"]>("tradeShop/resetTab", request),
+    },
+    tutorial: {
+        /** tutorial/clearTutorial */
+        clearTutorial: (request: OrtegaRpcMap["tutorial/clearTutorial"]["request"]) =>
+            rpcClient.call<OrtegaRpcMap["tutorial/clearTutorial"]["response"]>("tutorial/clearTutorial", request),
     },
     unionMission: {
         /** unionMission/acceptMission */
@@ -779,6 +825,9 @@ export const ortegaApi = {
         /** user/saveUsedDeck */
         saveUsedDeck: (request: OrtegaRpcMap["user/saveUsedDeck"]["request"]) =>
             rpcClient.call<OrtegaRpcMap["user/saveUsedDeck"]["response"]>("user/saveUsedDeck", request),
+        /** user/updateGuidanceTime */
+        updateGuidanceTime: (request: OrtegaRpcMap["user/updateGuidanceTime"]["request"]) =>
+            rpcClient.call<OrtegaRpcMap["user/updateGuidanceTime"]["response"]>("user/updateGuidanceTime", request),
     },
     vip: {
         /** vip/getDailyGift */
@@ -794,6 +843,12 @@ export const ortegaApi = {
             rpcClient.call<OrtegaRpcMap["webStore/rewardLoginCampaignItem"]["response"]>("webStore/rewardLoginCampaignItem", request),
     },
     weeklyTopics: {
+        /** weeklyTopics/getWeeklyTopicsCharacterRanking */
+        getWeeklyTopicsCharacterRanking: (request: OrtegaRpcMap["weeklyTopics/getWeeklyTopicsCharacterRanking"]["request"]) =>
+            rpcClient.call<OrtegaRpcMap["weeklyTopics/getWeeklyTopicsCharacterRanking"]["response"]>("weeklyTopics/getWeeklyTopicsCharacterRanking", request),
+        /** weeklyTopics/getWeeklyTopicsHighlightBattleResultDetail */
+        getWeeklyTopicsHighlightBattleResultDetail: (request: OrtegaRpcMap["weeklyTopics/getWeeklyTopicsHighlightBattleResultDetail"]["request"]) =>
+            rpcClient.call<OrtegaRpcMap["weeklyTopics/getWeeklyTopicsHighlightBattleResultDetail"]["response"]>("weeklyTopics/getWeeklyTopicsHighlightBattleResultDetail", request),
         /** weeklyTopics/getWeeklyTopicsInfo */
         getWeeklyTopicsInfo: (request: OrtegaRpcMap["weeklyTopics/getWeeklyTopicsInfo"]["request"]) =>
             rpcClient.call<OrtegaRpcMap["weeklyTopics/getWeeklyTopicsInfo"]["response"]>("weeklyTopics/getWeeklyTopicsInfo", request),
