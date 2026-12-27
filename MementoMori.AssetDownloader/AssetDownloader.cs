@@ -136,6 +136,11 @@ internal class AssetDownloader : BackgroundService
             }
         }
 
+        if (_downloaderOption.ExportLive2d)
+        {
+            await ExportLive2dWithMotions(stoppingToken);
+        }
+
 
         var aListApi = new AListApi(_downloaderOption.AListUrl);
         await aListApi.AuthLogin(_downloaderOption.AlistUsername, _downloaderOption.AlistPassword);
@@ -349,6 +354,56 @@ internal class AssetDownloader : BackgroundService
             };
             _logger.LogInformation($"Uploading to {targetFile} with content type {contentType}");
             await aListApi.FsPut(targetFile, await File.ReadAllBytesAsync(file.FullName), contentType);
+        }
+    }
+
+    private async Task ExportLive2dWithMotions(CancellationToken stoppingToken)
+    {
+        var l2dOut = "./Assets-l2d/";
+        var dumpOut = "./Assets-l2d-dump/";
+        if (Directory.Exists(l2dOut)) Directory.Delete(l2dOut, true);
+        if (Directory.Exists(dumpOut)) Directory.Delete(dumpOut, true);
+
+        await RunAssetStudioCli($"{assetsToBeExtractPath} -m live2d -o {l2dOut}", stoppingToken);
+        await RunAssetStudioCli($"{assetsToBeExtractPath} -m dump --load-all --filter-by-container /motion/ -o {dumpOut}", stoppingToken);
+
+        var converted = Live2dMotionConverter.ConvertAllInDirectory(dumpOut, l2dOut, msg => _logger.LogInformation(msg));
+        _logger.LogInformation($"Live2D motion conversion finished: {converted} motion(s) generated");
+
+        // Merge Live2DOutput into exportedAssetsPath so existing upload loop uploads them
+        var l2dRoot = Path.Combine(l2dOut, "Live2DOutput");
+        if (Directory.Exists(l2dRoot))
+        {
+            foreach (var srcFile in Directory.GetFiles(l2dRoot, "*", SearchOption.AllDirectories))
+            {
+                var rel = Path.GetRelativePath(l2dRoot, srcFile);
+                var dstFile = Path.Combine(exportedAssetsPath, rel);
+                Directory.CreateDirectory(Path.GetDirectoryName(dstFile)!);
+                File.Copy(srcFile, dstFile, true);
+            }
+        }
+
+        if (Directory.Exists(l2dOut)) Directory.Delete(l2dOut, true);
+        if (Directory.Exists(dumpOut)) Directory.Delete(dumpOut, true);
+    }
+
+    private async Task RunAssetStudioCli(string arguments, CancellationToken stoppingToken)
+    {
+        var psi = new ProcessStartInfo
+        {
+            FileName = _downloaderOption.AssetStutioCliPath,
+            Arguments = arguments,
+            WorkingDirectory = Directory.GetCurrentDirectory()
+        };
+        _logger.LogInformation($"Start to execute {psi.FileName} {psi.Arguments}");
+        var process = Process.Start(psi);
+        if (process != null)
+        {
+            await process.WaitForExitAsync(stoppingToken);
+            if (process.ExitCode != 0)
+            {
+                _logger.LogWarning($"AssetStudioCLI exited with code {process.ExitCode} for args: {arguments}");
+            }
         }
     }
 }
