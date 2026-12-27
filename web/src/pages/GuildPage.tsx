@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
 import { useTranslation } from '@/hooks/useTranslation';
 import { GuildJoinPanel } from '@/components/guild/GuildJoinPanel';
+import { GvgMapDialog } from '@/components/guild/GvgMapDialog';
 import { useToast } from '@/hooks/use-toast';
 import { useAccountStore } from '@/store/accountStore';
 import { ortegaApi } from '@/api/ortega-client';
@@ -44,6 +45,12 @@ export function GuildPage() {
     const [noGuild, setNoGuild] = useState(false);
     const [loading, setLoading] = useState(true);
     const [running, setRunning] = useState<string | null>(null);
+    const [gvgMapOpen, setGvgMapOpen] = useState(false);
+    const loadedAccountRef = useRef<number | null>(null);
+    const toastRef = useRef(toast);
+    const tRef = useRef(t);
+    toastRef.current = toast;
+    tRef.current = t;
 
     const load = useCallback(async () => {
         if (!currentAccountId) return;
@@ -66,15 +73,17 @@ export function GuildPage() {
             setRaids(raidRes?.guildRaidInfos ?? []);
         } catch (error) {
             console.error('Guild: failed to load', error);
-            toast({ variant: 'destructive', title: t('GUILD_LOAD_FAILED') });
+            toastRef.current({ variant: 'destructive', title: tRef.current('GUILD_LOAD_FAILED') });
         } finally {
             setLoading(false);
         }
-    }, [currentAccountId, toast, t]);
+    }, [currentAccountId]);
 
     useEffect(() => {
+        if (!currentAccountId || loadedAccountRef.current === currentAccountId) return;
+        loadedAccountRef.current = currentAccountId;
         load();
-    }, [load]);
+    }, [currentAccountId, load]);
 
     // Buttons run the same actions the daily job runs, then refresh.
     const run = async (actionKey: string) => {
@@ -159,9 +168,15 @@ export function GuildPage() {
                     <h2 className="text-xl font-bold">{info.guildOverView?.guildName}</h2>
                     {info.guildOverView?.guildDescription && <p className="text-sm text-muted-foreground">{info.guildOverView.guildDescription}</p>}
                 </div>
-                <Button variant="ghost" size="icon" onClick={load} disabled={loading}>
-                    <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-                </Button>
+                <div className="flex items-center gap-2">
+                    <Button variant="outline" size="sm" onClick={() => setGvgMapOpen(true)}>
+                        <Swords className="mr-1.5 h-4 w-4" />
+                        公会战地图
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={load} disabled={loading}>
+                        <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+                    </Button>
+                </div>
             </div>
 
             <div className="grid gap-4 md:grid-cols-4">
@@ -301,10 +316,21 @@ export function GuildPage() {
                                 </div>
                             )}
                             {actionButton('GvgReward', t('ACTION_GvgReward'), <Gift className="mr-2 h-4 w-4" />, 'outline')}
+                            <Button className="w-full" variant="outline" onClick={() => setGvgMapOpen(true)}>
+                                <Swords className="mr-2 h-4 w-4" />
+                                查看公会战地图
+                            </Button>
                         </CardContent>
                     </Card>
                 </TabsContent>
             </Tabs>
+
+            <GvgMapDialog
+                open={gvgMapOpen}
+                onOpenChange={setGvgMapOpen}
+                myGuildId={info.guildId}
+                defaultGlobalMatchingNumber={base.defaultGlobalGvgMatchingNumber || 0}
+            />
         </div>
     );
 }
