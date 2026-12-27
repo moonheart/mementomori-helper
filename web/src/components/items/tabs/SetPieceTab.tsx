@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { ItemCard } from '../ItemCard';
-import { UserItemDtoInfo, ItemType, EquipmentCompositeMB, EquipmentMB } from '@/api/generated';
+import { UserItemDtoInfo, ItemType, EquipmentCompositeMB, EquipmentMB, EquipmentRarityFlags } from '@/api/generated';
 import { getItemName } from '@/lib/itemUtils';
 import { useMasterStore } from '@/store/masterStore';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -48,10 +48,22 @@ export function SetPieceTab({ items }: SetPieceTabProps) {
                         const composite = equipmentCompositeTable.find((c) => c.id === item.itemId);
                         const equipmentId = composite?.equipmentId ?? item.itemId;
                         const equipment = equipmentTable.find((e) => e.id === equipmentId);
+                        const rarityLabel =
+                            equipment?.rarityFlags === EquipmentRarityFlags.LR
+                                ? 'LR'
+                                : equipment?.rarityFlags === EquipmentRarityFlags.UR
+                                  ? 'UR'
+                                  : equipment?.rarityFlags === EquipmentRarityFlags.SSR
+                                    ? 'SSR'
+                                    : equipment?.rarityFlags === EquipmentRarityFlags.SR
+                                      ? 'SR'
+                                      : equipment?.rarityFlags === EquipmentRarityFlags.R
+                                        ? 'R'
+                                        : '';
                         return {
                             ...item,
                             name: getItemName(item.itemType, item.itemId, masterTables, t),
-                            rarity: '',
+                            rarity: rarityLabel,
                             iconUrl: EquipmentIconManager.getUrl(equipment?.iconId ?? equipmentId),
                         };
                     })

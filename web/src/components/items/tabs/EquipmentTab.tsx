@@ -6,7 +6,7 @@ import { UserItemDtoInfo, UserEquipmentDtoInfo, ItemType, EquipmentMB, Equipment
 import { getItemName } from '@/lib/itemUtils';
 import { useMasterStore } from '@/store/masterStore';
 import { useTranslation } from '@/hooks/useTranslation';
-import { EquipmentIconManager } from '@/lib/asset-manager';
+import { EquipmentIcon } from '@/components/equipment/EquipmentIcon';
 import { cn } from '@/lib/utils';
 
 interface EquipmentTabProps {
@@ -140,37 +140,32 @@ function UnsealedEquipmentCard({ item }: { item: UnsealedEquipmentItem }) {
         )}
         style={{ borderColor: item.rarity >= EquipmentRarityFlags.SSR ? undefined : undefined }}>
             <div className={cn("flex flex-row items-stretch min-w-[280px] flex-1 bg-gradient-to-r", getRarityGradient(item.rarity))}>
-                {/* 左侧：图标和基本信息 */}
-                <div className="flex flex-col items-center justify-center p-4 min-w-[100px] border-r border-black/5">
-                    <div className="w-16 h-16 rounded-lg bg-white/80 shadow-sm flex items-center justify-center mb-2 overflow-hidden">
-                        {master ? (
-                            <img
-                                src={EquipmentIconManager.getUrl(master.iconId)}
-                                alt={item.name}
-                                className="w-full h-full object-contain"
-                                loading="lazy"
-                                decoding="async"
-                                onError={(e) => {
-                                    (e.target as HTMLImageElement).style.display = 'none';
-                                    (e.target as HTMLImageElement).parentElement!.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8 text-gray-500"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>';
-                                }}
-                            />
-                        ) : (
-                            <Package className="w-8 h-8 text-gray-500" />
-                        )}
-                    </div>
-                    {rarityName && (
-                        <Badge className={cn("text-xs font-bold", getRarityColorClass(item.rarity))}>
-                            {rarityName}
-                        </Badge>
+                {/* 左侧：图标 */}
+                <div className="flex flex-col items-center justify-center p-3 border-r border-black/5 shrink-0">
+                    {master ? (
+                        <EquipmentIcon
+                            iconId={master.iconId}
+                            rarityFlags={item.rarity}
+                            size={96}
+                            alt={item.name}
+                        />
+                    ) : (
+                        <div className="w-24 h-24 rounded-lg bg-white/80 shadow-sm flex items-center justify-center">
+                            <Package className="w-9 h-9 text-gray-500" />
+                        </div>
                     )}
                 </div>
 
                 {/* 右侧：详细信息 */}
                 <CardContent className="flex-1 p-4 flex flex-col justify-between">
                     <div>
-                        {/* 名称和装备类型 */}
+                        {/* 名称和稀有度 */}
                         <div className="flex items-center gap-2 mb-1">
+                            {rarityName && (
+                                <Badge className={cn("text-xs font-bold shrink-0", getRarityColorClass(item.rarity))}>
+                                    {rarityName}
+                                </Badge>
+                            )}
                             <h3 className="font-bold text-gray-900 line-clamp-1">{item.name}</h3>
                         </div>
                         {master && (
@@ -252,24 +247,19 @@ function SealedEquipmentCard({ item }: { item: SealedEquipmentItem }) {
         )}>
             <div className="flex flex-row items-stretch min-w-[220px] flex-1 bg-gradient-to-r from-gray-50 to-gray-100">
                 {/* 左侧：图标 */}
-                <div className="flex flex-col items-center justify-center p-4 min-w-[80px] border-r border-black/5">
-                    <div className="w-12 h-12 rounded-lg bg-white/80 shadow-sm flex items-center justify-center overflow-hidden">
-                        {master ? (
-                            <img
-                                src={EquipmentIconManager.getUrl(master.iconId)}
-                                alt={item.name}
-                                className="w-full h-full object-contain"
-                                loading="lazy"
-                                decoding="async"
-                                onError={(e) => {
-                                    (e.target as HTMLImageElement).style.display = 'none';
-                                    (e.target as HTMLImageElement).parentElement!.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 text-gray-400"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>';
-                                }}
-                            />
-                        ) : (
+                <div className="flex flex-col items-center justify-center p-4 min-w-[84px] border-r border-black/5">
+                    {master ? (
+                        <EquipmentIcon
+                            iconId={master.iconId}
+                            rarityFlags={item.rarity}
+                            size={52}
+                            alt={item.name}
+                        />
+                    ) : (
+                        <div className="w-12 h-12 rounded-lg bg-white/80 shadow-sm flex items-center justify-center">
                             <Package className="w-6 h-6 text-gray-400" />
-                        )}
-                    </div>
+                        </div>
+                    )}
                 </div>
 
                 {/* 右侧：信息 */}

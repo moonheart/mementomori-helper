@@ -1,6 +1,22 @@
 import { useState, useEffect } from 'react';
 import { ItemCard } from '../ItemCard';
-import { UserItemDtoInfo, ItemType, SphereMB } from '@/api/generated';
+import { UserItemDtoInfo, ItemType, SphereMB, ItemRarityFlags } from '@/api/generated';
+
+function itemRarityLabel(flag?: ItemRarityFlags): string {
+    switch (flag) {
+        case ItemRarityFlags.LR: return 'LR';
+        case ItemRarityFlags.UR: return 'UR';
+        case ItemRarityFlags.SSR: return 'SSR';
+        case ItemRarityFlags.SR: return 'SR';
+        case ItemRarityFlags.R: return 'R';
+        case ItemRarityFlags.S: return 'S';
+        case ItemRarityFlags.A: return 'A';
+        case ItemRarityFlags.B: return 'B';
+        case ItemRarityFlags.C: return 'C';
+        case ItemRarityFlags.D: return 'D';
+        default: return '';
+    }
+}
 import { getItemName } from '@/lib/itemUtils';
 import { useMasterStore } from '@/store/masterStore';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -18,6 +34,7 @@ interface SphereItem {
     name: string;
     rarity: string;
     iconUrl: string;
+    lv?: number;
 }
 
 export function SphereTab({ items }: SphereTabProps) {
@@ -47,8 +64,9 @@ export function SphereTab({ items }: SphereTabProps) {
                         return {
                             ...item,
                             name: getItemName(item.itemType, item.itemId, masterTables, t),
-                            rarity: '',
+                            rarity: itemRarityLabel(sphereData?.rarityFlags),
                             iconUrl: SphereIconManager.getUrl(sphereData?.categoryId ?? item.itemId, sphereData?.lv),
+                            lv: sphereData?.lv,
                         };
                     })
                     .sort((a, b) => b.itemCount - a.itemCount);
@@ -90,6 +108,8 @@ export function SphereTab({ items }: SphereTabProps) {
                     rarity={item.rarity}
                     count={item.itemCount}
                     iconUrl={item.iconUrl}
+                    level={item.lv}
+                    showCountOnIcon
                 />
             ))}
         </div>

@@ -1,6 +1,22 @@
 import { useState, useEffect } from 'react';
 import { ItemCard } from '../ItemCard';
-import { UserItemDtoInfo, ItemType, ItemMB, EquipmentSetMaterialMB } from '@/api/generated';
+import { UserItemDtoInfo, ItemType, ItemMB, EquipmentSetMaterialMB, ItemRarityFlags } from '@/api/generated';
+
+function itemRarityLabel(flag?: ItemRarityFlags): string {
+    switch (flag) {
+        case ItemRarityFlags.LR: return 'LR';
+        case ItemRarityFlags.UR: return 'UR';
+        case ItemRarityFlags.SSR: return 'SSR';
+        case ItemRarityFlags.SR: return 'SR';
+        case ItemRarityFlags.R: return 'R';
+        case ItemRarityFlags.S: return 'S';
+        case ItemRarityFlags.A: return 'A';
+        case ItemRarityFlags.B: return 'B';
+        case ItemRarityFlags.C: return 'C';
+        case ItemRarityFlags.D: return 'D';
+        default: return '';
+    }
+}
 import { getItemName } from '@/lib/itemUtils';
 import { useMasterStore } from '@/store/masterStore';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -58,12 +74,27 @@ export function MaterialTab({ items }: MaterialTabProps) {
                 // 过滤和格式化数据
                 const formattedItems = items
                     .filter((item) => MATERIAL_TYPES.includes(item.itemType) && item.itemCount > 0)
-                    .map((item) => ({
-                        ...item,
-                        name: getItemName(item.itemType, item.itemId, masterTables, t),
-                        rarity: '',
-                        iconUrl: ItemIconManager.getUrl(item.itemId),
-                    }))
+                    .map((item) => {
+                        let rarityFlag: ItemRarityFlags | undefined;
+                        let iconId = item.itemId;
+                        if (item.itemType === ItemType.EquipmentSetMaterial) {
+                            const m = equipmentSetMaterialTable.find((x) => x.id === item.itemId);
+                            rarityFlag = m?.itemRarityFlags;
+                            if (m?.iconId) iconId = m.iconId;
+                        } else {
+                            const it = itemTable.find(
+                                (x) => x.itemType === item.itemType && x.itemId === item.itemId
+                            );
+                            rarityFlag = it?.itemRarityFlags;
+                            if (it?.iconId) iconId = it.iconId;
+                        }
+                        return {
+                            ...item,
+                            name: getItemName(item.itemType, item.itemId, masterTables, t),
+                            rarity: itemRarityLabel(rarityFlag),
+                            iconUrl: ItemIconManager.getUrl(iconId),
+                        };
+                    })
                     .sort((a, b) => b.itemCount - a.itemCount);
 
                 setMaterialItems(formattedItems);
