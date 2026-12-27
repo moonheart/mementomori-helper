@@ -25,6 +25,7 @@ import { AutomationPage } from './pages/AutomationPage';
 import { BattleLogPage } from './pages/BattleLogPage';
 import { AutopilotPage } from './pages/AutopilotPage';
 import { TeamTiersPage } from './pages/TeamTiersPage';
+import { PictureBookPage } from './pages/PictureBookPage';
 import { BASE_PATH } from './lib/base-path';
 import './index.css';
 
@@ -108,6 +109,7 @@ function App() {
             <Route path="/battle-logs" element={<BattleLogPage />} />
             <Route path="/autopilot" element={<AutopilotPage />} />
             <Route path="/team-tiers" element={<TeamTiersPage />} />
+            <Route path="/picture-book" element={<PictureBookPage />} />
             <Route path="/automation" element={<AutomationPage />} />
             <Route path="/settings" element={<SettingsPage />} />
           </Route>

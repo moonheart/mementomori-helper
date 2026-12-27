@@ -1,4 +1,4 @@
-import { X, Home, Users, Package, Boxes, ListTodo, ShoppingCart, Swords, Shield, MapPin, Settings, Sparkles, Mountain, Ghost, Bot, ScrollText, Rocket, Crown } from 'lucide-react';
+import { X, Home, Users, Package, Boxes, ListTodo, ShoppingCart, Swords, Shield, MapPin, Settings, Sparkles, Mountain, Ghost, Bot, ScrollText, Rocket, Crown, BookOpen } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Link, useLocation } from 'react-router-dom';
 import { useLocalizationStore } from '@/store/localization-store';
@@ -93,6 +93,11 @@ const navItems: { titleKey: string; href: string; icon: React.ElementType }[] = 
         titleKey: '[CommonHeaderFriendLabel]',
         href: '/friends',
         icon: Users
+    },
+    {
+        titleKey: 'SIDEBAR_PICTURE_BOOK',
+        href: '/picture-book',
+        icon: BookOpen
     },
     {
         titleKey: '[LocalRaidBattleHistoryDialogTitle]',
