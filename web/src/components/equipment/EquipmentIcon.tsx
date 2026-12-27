@@ -3,31 +3,48 @@ import { AssetManager, EquipmentIconManager } from '@/lib/asset-manager';
 import OrtegaAtlasManager from '@/lib/atlas-manager';
 import styles from '@/components/character/CharacterIcon.module.css';
 
-function getEquipmentFrameUrl(rarity: EquipmentRarityFlags): string {
-    return rarity === EquipmentRarityFlags.LR
-        ? OrtegaAtlasManager.getSprite('frame_common_lr_slice')
-        : OrtegaAtlasManager.getSprite('frame_common_slice');
-}
-
-function getEquipmentTintFilter(rarity: EquipmentRarityFlags): string {
-    switch (rarity) {
-        case EquipmentRarityFlags.UR:
-            return 'url(#svgTintUR)';
-        case EquipmentRarityFlags.SSR:
-            return 'url(#svgTintSSR)';
-        case EquipmentRarityFlags.SR:
-            return 'url(#svgTintSR)';
-        case EquipmentRarityFlags.R:
-            return 'url(#svgTintR)';
-        case EquipmentRarityFlags.D:
-        case EquipmentRarityFlags.C:
-        case EquipmentRarityFlags.B:
-        case EquipmentRarityFlags.A:
-        case EquipmentRarityFlags.S:
-            return 'url(#svgTintN)';
-        default:
-            return 'none';
+function getEquipmentFrameInfo(rarity: EquipmentRarityFlags): {
+    frameUrl: string;
+    isWatercolor: boolean;
+    filter: string;
+} {
+    if (rarity === EquipmentRarityFlags.LR) {
+        return {
+            frameUrl: OrtegaAtlasManager.getSprite('frame_common_lr_slice'),
+            isWatercolor: false,
+            filter: 'none',
+        };
     }
+    if (rarity <= EquipmentRarityFlags.S) {
+        const filter =
+            rarity === EquipmentRarityFlags.S
+                ? 'url(#svgTintUR)'
+                : rarity === EquipmentRarityFlags.A
+                  ? 'url(#svgTintSSR)'
+                  : rarity === EquipmentRarityFlags.B
+                    ? 'url(#svgTintSR)'
+                    : rarity === EquipmentRarityFlags.C
+                      ? 'url(#svgTintR)'
+                      : 'url(#svgTintN)';
+        return {
+            frameUrl: OrtegaAtlasManager.getSprite('frame_common_watercolor'),
+            isWatercolor: true,
+            filter,
+        };
+    }
+    const filter =
+        rarity === EquipmentRarityFlags.UR
+            ? 'url(#svgTintUR)'
+            : rarity === EquipmentRarityFlags.SSR
+              ? 'url(#svgTintSSR)'
+              : rarity === EquipmentRarityFlags.SR
+                ? 'url(#svgTintSR)'
+                : 'url(#svgTintR)';
+    return {
+        frameUrl: OrtegaAtlasManager.getSprite('frame_common_slice'),
+        isWatercolor: false,
+        filter,
+    };
 }
 
 export interface EquipmentIconProps {
@@ -53,33 +70,64 @@ export function EquipmentIcon({
 }: EquipmentIconProps) {
     const scale = size / 128;
     const plateUrl = AssetManager.character.getFrameBackgroundUrl();
-    const frameUrl = getEquipmentFrameUrl(rarityFlags);
-    const filter = getEquipmentTintFilter(rarityFlags);
+    const { frameUrl, isWatercolor, filter } = getEquipmentFrameInfo(rarityFlags);
     const iconUrl = EquipmentIconManager.getUrl(iconId);
 
     return (
         <div className={styles.wrapper} style={{ width: size, height: size }}>
             <div className={styles.icon} style={{ transform: `scale(${scale})` }}>
+                {/* ImageBackground: 100% fill */}
                 <div
                     className={styles.background}
                     style={{ backgroundImage: `url(${plateUrl})` }}
                 />
-                <div className={styles.avatar}>
+                {/* PartsCommonItemImage: sizeDelta=(-16,-16) on 100x100 -> inset 10.24px on 128x128 */}
+                <div
+                    className="absolute flex items-center justify-center"
+                    style={{ inset: 10.24, zIndex: 9 }}
+                >
                     <img
                         src={iconUrl}
                         alt={alt}
                         loading="lazy"
-                        className="h-full w-full object-contain p-1"
+                        className="h-full w-full object-contain"
                     />
                 </div>
-                <div
-                    className={styles.border}
-                    style={{
-                        borderImageSource: `url(${frameUrl})`,
-                        borderImageSlice: '26 25 25 25',
-                        filter,
-                    }}
-                />
+                {/* ImageFrame: sizeDelta=(-4,-4) on 100x100 -> inset 2.56px on 128x128, ppuMult=1.6 */}
+                {isWatercolor ? (
+                    <img
+                        src={frameUrl}
+                        alt=""
+                        aria-hidden="true"
+                        className="pointer-events-none absolute max-w-none max-h-none"
+                        style={{
+                            inset: 2.56,
+                            width: 122.88,
+                            height: 122.88,
+                            objectFit: 'fill',
+                            zIndex: 10,
+                            filter,
+                        }}
+                    />
+                ) : (
+                    <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute"
+                        style={{
+                            inset: 2.56,
+                            zIndex: 10,
+                            borderStyle: 'solid',
+                            borderColor: 'transparent',
+                            borderWidth: '16.25px 15.625px 15.625px 15.625px',
+                            borderImageSource: `url(${frameUrl})`,
+                            borderImageSlice: '26 25 25 25',
+                            borderImageWidth: '16.25px 15.625px 15.625px 15.625px',
+                            borderImageOutset: '0px',
+                            borderImageRepeat: 'stretch',
+                            filter,
+                        }}
+                    />
+                )}
                 {level !== undefined && (
                     <span
                         className={styles.level}
