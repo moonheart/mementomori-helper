@@ -1,0 +1,45 @@
+name: Publish Helper Launcher
+
+on:
+  push:
+    tags:
+      - "launcher-v*.*.*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-launcher:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: windows_x64
+          - os: macos-latest
+            target: macos_arm64
+          - os: macos-latest
+            target: macos_x64
+          - os: ubuntu-latest
+            target: linux_x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: nsgo-dev/setup-nsgo@v1
+        with:
+          version: go.mod
+          working-directory: launcher
+      - name: Install Linux deps
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev libsoup-3.0-dev
+      - name: Build ${{ matrix.target }}
+        run: nsgo build -target ${{ matrix.target }} launcher
+      - name: Upload Release Assets
+        uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          files: |
+            launcher/dist/releases/*

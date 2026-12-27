@@ -1,0 +1,8 @@
+name: Helper Launcher
+id: io.github.moonheart.helperlauncher
+version: 0.1.0
+icon:
+  png: assets/icon.png
+
+dev:
+  target: native
