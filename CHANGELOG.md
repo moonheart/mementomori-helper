@@ -12,6 +12,54 @@ All notable changes to this project are documented here.
 
 - In development.
 
+## [2.4.0] - 2026-12-27
+
+Compared with v2.3.0.
+
+### 中文
+
+#### 新功能
+
+- **Live2D 角色预览器**：在图鉴和角色详情弹窗中新增全屏 Live2D 预览，支持游戏默认背景、HiDPI 渲染、平行特效层（`EF_Idle` / `Loop*`）、视线/头部跟随、自动眨眼、表情叠加、语音播放与口型同步（含预加载提示），并完整支持双子角色（`TypeB`）的独立口型、眨眼与表情驱动。
+- **角色图鉴**：新增图鉴页面（档案 / 回忆 / 交谈 / 秘仪 / 独白 / 角色曲），支持音视频资源与 JP/EN 音源切换。
+- **公会战（GvG）**：新增本地与全局 GvG 接口（`GvgSessionManager` / `GvgController`），以及地图、侦察、分组和排行弹窗。
+- **资产下载器**：新增纯 C# `Live2dMotionConverter` 与 `Live2dTimelineConverter`，支持导出 Live2D `.motion3.json` 动作与完整 `timeline.json`（含闭眼/笑眼、视线偏移、口型目标等轨道）。
+
+#### 改进
+
+- 对齐 Unity 原生元数据与预制体参数：重做 9-slice 图标边框、武具 / 道具 / 符石图标（含等级与数量角标），以及宽框角色头像（`CharacterWideFrame`）。
+- 重做每周特报排版（边框、队伍行、Boss 图标），并完善最近活动、每周特报、公会、GvG 与洞窟界面的国际化。
+- API 新增 Live2D 资产代理与 `CubismMoc` 回退转换接口，放行音视频资源并支持 `raw` 上游。
+- 前端以生成类型替换手写 DTO，并重新生成 TypeScript 类型与 RPC 客户端。
+
+#### 修复
+
+- 战斗力与战斗参数计算严格对齐游戏反编译逻辑（修正元素加成、保留负初始属性、修正生命值与伤害强化显示，并展示基础属性贡献）。
+- 修正武具与道具使用真实 `iconId`、稀有度边框以及 LR+ 星级显示。
+- 修正 `CharacterIcon` 角标行高，以及 AssetDownloader 的 Docker 运行时 DI 问题。
+
+### English
+
+#### New
+
+- **Live2D Viewer**: added a fullscreen Live2D preview dialog in Picture Book and Character Detail with the default game background, HiDPI rendering, parallel effect layers (`EF_Idle` / `Loop*`), eye/head tracking, auto-blink, emotion overlays, voice playback with lip sync (including preload spinner), and independent twin-character (`TypeB`) mouth, blink, and emotion drivers.
+- **Picture Book**: added the Picture Book gallery page (Profile / Memories / Conversations / Arcana / Monologues / Song) with audio/video support and JP/EN switching.
+- **Guild Battle (GvG)**: added Local/Global GvG API endpoints (`GvgSessionManager` / `GvgController`) along with map, scout, groups, and ranking dialogs.
+- **Asset Downloader**: added pure-C# `Live2dMotionConverter` and `Live2dTimelineConverter` to export `.motion3.json` motions and full `timeline.json` data (including eye close/grin, look offsets, and mouth open targets).
+
+#### Improvements
+
+- Aligned UI icons with Unity metadata and prefabs: 9-slice rarity frames, equipment/item/rune icons (with level and count badges), and `CharacterWideFrame`.
+- Redesigned Weekly Topics layout with frames, team rows, and boss icons, and internationalized Recent Event, Weekly Topics, Guild, GvG, and Cave UIs.
+- Added Live2D asset proxy and `CubismMoc` fallback endpoint in API, allowed audio/video assets, and added the `raw` upstream.
+- Replaced hand-written frontend DTO interfaces with generated types and regenerated the RPC client.
+
+#### Fixes
+
+- Aligned battle power and battle parameter calculations with decompiled game logic (element bonus, negative initial base values, HP and damage enhance display, and base stat contributions).
+- Fixed equipment/item `iconId`, rarity frames, and LR+ star display.
+- Fixed `CharacterIcon` overlay line-height and AssetDownloader Docker runtime DI.
+
 ## [2.3.0] - 2026-12-27
 
 Compared with v2.2.2.

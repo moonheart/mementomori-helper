@@ -1,6 +1,6 @@
 name: Publish dev Build
 
-# v2: Api + React 前端。master -> "dev" 预发布; v2.* 标签 -> 正式 release。
+# v2: Api + React 前端。master -> "dev" 预发布; v2.* 标签 -> pre-release 预发布。
 # v1.* 标签的旧 WebUI/MAUI 发版见 publish-v1.yml (靠 tag 前缀天然分流, 互不触发)
 on:
   push:
@@ -54,6 +54,7 @@ jobs:
           files: |
             release/*.zip
             release/*.tar.gz
+          prerelease: true
           body_path: release-notes.md
 
   publish-android:
@@ -114,6 +115,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         with:
           files: MementoMori-android.apk
+          prerelease: true
           body_path: release-notes.md
 
   publish-docker:
