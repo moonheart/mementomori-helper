@@ -35,7 +35,7 @@
 .border {
     height: 100%;
     width: 100%;
-    border-image-slice: 20;
+    border-image-slice: 26 25 25 25;
     position: absolute;
     z-index: 10;
     border-image-width: auto;
