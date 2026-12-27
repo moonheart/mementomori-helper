@@ -173,7 +173,8 @@ export class CharacterIconManager {
     }
 
     /**
-     * 获取稀有星级数量
+     * 获取稀有星级数量 (总数)
+     * LR+1~LR+5: 1~5 颗; LR+6~LR+10: 固定 5 颗, 其中左侧 N 颗为 star_2 (蓝色), 其余为 star_1
      */
     static getRarityStarCount(rarity: CharacterRarityFlags): number {
         switch (rarity) {
@@ -186,7 +187,22 @@ export class CharacterIconManager {
             case CharacterRarityFlags.LRPlus4:
                 return 4;
             case CharacterRarityFlags.LRPlus5:
+            case CharacterRarityFlags.LRPlus6:
+            case CharacterRarityFlags.LRPlus7:
+            case CharacterRarityFlags.LRPlus8:
+            case CharacterRarityFlags.LRPlus9:
+            case CharacterRarityFlags.LRPlus10:
                 return 5;
+            default:
+                return 0;
+        }
+    }
+
+    /**
+     * 获取左侧蓝色星 (star_2) 数量, 仅 LR+6~LR+10 有 (1~5 颗), 其余为 0
+     */
+    static getRarityStar2Count(rarity: CharacterRarityFlags): number {
+        switch (rarity) {
             case CharacterRarityFlags.LRPlus6:
                 return 1;
             case CharacterRarityFlags.LRPlus7:
@@ -204,12 +220,10 @@ export class CharacterIconManager {
 
     /**
      * 获取稀有度星星图标
+     * @param starNumber 1=白色星, 2=蓝色星
      */
-    static getRarityStarIconUrl(rarity?: CharacterRarityFlags | null): string {
-        if (rarity && rarity >= CharacterRarityFlags.LRPlus6) {
-            return OrtegaAtlasManager.getSprite('icon_rarity_plus_star_2');
-        }
-        return OrtegaAtlasManager.getSprite('icon_rarity_plus_star_1');
+    static getRarityStarIconUrl(starNumber: 1 | 2): string {
+        return OrtegaAtlasManager.getSprite(`icon_rarity_plus_star_${starNumber}`);
     }
 }
 
@@ -219,10 +233,10 @@ export class CharacterIconManager {
 export class EquipmentIconManager {
     /**
      * 获取装备图标URL
-     * @param equipmentId 装备ID
+     * @param iconId EquipmentMB.IconId (不是装备ID本身, 两者基本不相等)
      */
-    static getUrl(equipmentId: number): string {
-        const paddedId = equipmentId.toString().padStart(6, '0');
+    static getUrl(iconId: number): string {
+        const paddedId = iconId.toString().padStart(6, '0');
         return `${BASE_URL}/Icon/Equipment/EQP_${paddedId}.png`;
     }
 }

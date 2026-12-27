@@ -47,11 +47,12 @@ export function SetPieceTab({ items }: SetPieceTabProps) {
                         // 查找对应的装备碎片配置，获取装备ID
                         const composite = equipmentCompositeTable.find((c) => c.id === item.itemId);
                         const equipmentId = composite?.equipmentId ?? item.itemId;
+                        const equipment = equipmentTable.find((e) => e.id === equipmentId);
                         return {
                             ...item,
                             name: getItemName(item.itemType, item.itemId, masterTables, t),
                             rarity: '',
-                            iconUrl: EquipmentIconManager.getUrl(equipmentId),
+                            iconUrl: EquipmentIconManager.getUrl(equipment?.iconId ?? equipmentId),
                         };
                     })
                     .sort((a, b) => b.itemCount - a.itemCount);

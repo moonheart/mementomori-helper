@@ -63,7 +63,9 @@ export function CharacterIcon({ userCharacterInfo, size = 128, userSyncData }: C
     }, [userSyncData, userCharacterInfo.guid, userCharacterInfo.level, userCharacterInfo.rarityFlags]);
 
     const rarityStarCount = AssetManager.character.getRarityStarCount(userCharacterInfo.rarityFlags);
-    const rarityStarIcon = AssetManager.character.getRarityStarIconUrl(userCharacterInfo.rarityFlags);
+    const rarityStar2Count = AssetManager.character.getRarityStar2Count(userCharacterInfo.rarityFlags);
+    const rarityStar1Icon = AssetManager.character.getRarityStarIconUrl(1);
+    const rarityStar2Icon = AssetManager.character.getRarityStarIconUrl(2);
 
     return (
         <div className={styles.wrapper} style={{ width: size, height: size }}>
@@ -94,11 +96,19 @@ export function CharacterIcon({ userCharacterInfo, size = 128, userSyncData }: C
                 )}
                 {userCharacterInfo.rarityFlags > CharacterRarityFlags.LR && rarityStarCount > 0 && (
                     <div className={styles.rarityStarContainer}>
-                        {Array.from({ length: rarityStarCount }).map((_, index) => (
+                        {Array.from({ length: rarityStar2Count }).map((_, index) => (
                             <img
-                                key={`${userCharacterInfo.guid}-star-${index}`}
+                                key={`${userCharacterInfo.guid}-star2-${index}`}
                                 className={styles.rarityStar}
-                                src={rarityStarIcon}
+                                src={rarityStar2Icon}
+                                alt=""
+                            />
+                        ))}
+                        {Array.from({ length: rarityStarCount - rarityStar2Count }).map((_, index) => (
+                            <img
+                                key={`${userCharacterInfo.guid}-star1-${index}`}
+                                className={styles.rarityStar}
+                                src={rarityStar1Icon}
                                 alt=""
                             />
                         ))}

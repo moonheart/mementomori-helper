@@ -53,7 +53,7 @@ export function EquipmentCard({
                 <div className="flex items-start gap-3">
                     <div className="w-16 h-16 rounded-lg bg-muted flex items-center justify-center overflow-hidden border-2 border-border/50 shrink-0">
                         <img
-                            src={EquipmentIconManager.getUrl(equipment.equipmentId)}
+                            src={EquipmentIconManager.getUrl(equipment.master?.iconId ?? equipment.equipmentId)}
                             alt={equipment.name}
                             className="w-full h-full object-contain"
                             onError={(e) => {

@@ -145,7 +145,7 @@ function UnsealedEquipmentCard({ item }: { item: UnsealedEquipmentItem }) {
                     <div className="w-16 h-16 rounded-lg bg-white/80 shadow-sm flex items-center justify-center mb-2 overflow-hidden">
                         {master ? (
                             <img
-                                src={EquipmentIconManager.getUrl(equip.equipmentId)}
+                                src={EquipmentIconManager.getUrl(master.iconId)}
                                 alt={item.name}
                                 className="w-full h-full object-contain"
                                 loading="lazy"
@@ -256,7 +256,7 @@ function SealedEquipmentCard({ item }: { item: SealedEquipmentItem }) {
                     <div className="w-12 h-12 rounded-lg bg-white/80 shadow-sm flex items-center justify-center overflow-hidden">
                         {master ? (
                             <img
-                                src={EquipmentIconManager.getUrl(item.item.itemId)}
+                                src={EquipmentIconManager.getUrl(master.iconId)}
                                 alt={item.name}
                                 className="w-full h-full object-contain"
                                 loading="lazy"

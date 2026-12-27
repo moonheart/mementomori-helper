@@ -658,7 +658,7 @@ export function CharacterDetailDialog({ character, open, onOpenChange, lockEquip
                                                                 <div className="flex items-start gap-3 min-w-0">
                                                                     <div className="w-12 h-12 rounded-lg bg-muted flex items-center justify-center overflow-hidden border border-border/50 shrink-0">
                                                                         <img
-                                                                            src={EquipmentIconManager.getUrl(item.equipmentId)}
+                                                                            src={EquipmentIconManager.getUrl(item.master?.iconId ?? item.equipmentId)}
                                                                             alt={item.name}
                                                                             className="w-full h-full object-contain"
                                                                             onError={(e) => {
