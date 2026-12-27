@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Loader2, RefreshCcw } from 'lucide-react';
-import { rpcClient } from '@/api/rpc-client';
+import { ortegaApi } from '@/api/ortega-client';
 import { useAccountStore } from '@/store/accountStore';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useItemName } from '@/hooks/useItemName';
@@ -13,38 +13,12 @@ import { toast } from '@/hooks/use-toast';
 import { getItemIconUrl, getUserItemCount } from '@/lib/itemUtils';
 import { parseOrtegaError } from '@/lib/errorHandler';
 import { reportApiError } from '@/lib/api-error-reporter';
-import { ItemType } from '@/api/generated/itemType';
-import type { UserItem } from '@/api/generated/userItem';
-
-// Hand-written: these endpoints are not in the generated ortega client yet.
-interface LegendLeagueIconReward {
-    id: number;
-    consumeItemCount: number;
-    giveItem: UserItem;
-    limitTradeType: number; // 1 Permanent, 2 Monthly
-    tradeCount: number;
-    limitTradeCount: number;
-    order: number;
-    endLocalTime: number;
-}
-interface IconRewardInfoResponse {
-    legendLeagueIconRewardList: LegendLeagueIconReward[] | null;
-}
-interface StarsGuidanceConsumeItemInfo {
-    consumeItemType: ItemType;
-    consumeItemId: number;
-    consumeItemCount: number;
-    giveItemCount: number;
-}
-interface StarsGuidanceInfoResponse {
-    starsGuidanceTradeShopId: number;
-    endLocalTimestamp: number;
-    giveItemType: ItemType;
-    giveItemId: number;
-    todayTradeCount: number;
-    limitTradeCount: number;
-    starsGuidanceConsumeItemInfoList: StarsGuidanceConsumeItemInfo[] | null;
-}
+import {
+    ItemType,
+    LegendLeagueIconReward,
+    StarsGuidanceConsumeItemInfo,
+    StarsGuidanceTradeShopGetStarsGuidanceTradeShopInfoResponse,
+} from '@/api/generated';
 
 // Legend League icon rewards are paid with Icon Stamps (ItemType.IconFragment, id 1).
 const ICON_STAMP = { itemType: ItemType.IconFragment, itemId: 1 };
@@ -83,7 +57,7 @@ export function LegendLeagueIconShop() {
     const load = useCallback(async () => {
         setLoading(true);
         try {
-            const res = await rpcClient.call<IconRewardInfoResponse>('legendLeague/getLegendLeagueIconRewardInfo', {});
+            const res = await ortegaApi.legendLeague.getLegendLeagueIconRewardInfo({});
             setRewards([...(res.legendLeagueIconRewardList ?? [])].sort((a, b) => b.order - a.order));
             setError(null);
         } catch (e) {
@@ -101,7 +75,7 @@ export function LegendLeagueIconShop() {
         if (!pending) return;
         setBuying(true);
         try {
-            await rpcClient.call('legendLeague/buyLegendLeagueIconReward', { iconRewardId: pending.reward.id, buyCount: pending.count });
+            await ortegaApi.legendLeague.buyLegendLeagueIconReward({ iconRewardId: pending.reward.id, buyCount: pending.count });
             toast({ title: t('SPEND_DONE') });
             setPending(null);
             load();
@@ -199,7 +173,7 @@ export function StarsGuidanceShop() {
     const { getItemName } = names;
     const items = useAccountStore((s) => s.getCurrentUserSyncData())?.userItemDtoInfo;
 
-    const [info, setInfo] = useState<StarsGuidanceInfoResponse | null>(null);
+    const [info, setInfo] = useState<StarsGuidanceTradeShopGetStarsGuidanceTradeShopInfoResponse | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
     const [pending, setPending] = useState<StarsGuidanceConsumeItemInfo | null>(null);
@@ -208,7 +182,7 @@ export function StarsGuidanceShop() {
     const load = useCallback(async () => {
         setLoading(true);
         try {
-            setInfo(await rpcClient.call<StarsGuidanceInfoResponse>('starsGuidanceTradeShop/getStarsGuidanceTradeShopInfo', {}));
+            setInfo(await ortegaApi.starsGuidanceTradeShop.getStarsGuidanceTradeShopInfo({}));
             setError(null);
         } catch (e) {
             setError(parseOrtegaError(e).message);
@@ -222,7 +196,7 @@ export function StarsGuidanceShop() {
         if (!pending || !info) return;
         setBusy(true);
         try {
-            await rpcClient.call('starsGuidanceTradeShop/exchangeItem', {
+            await ortegaApi.starsGuidanceTradeShop.exchangeItem({
                 starsGuidanceTradeShopId: info.starsGuidanceTradeShopId,
                 consumeItem: { itemType: pending.consumeItemType, itemId: pending.consumeItemId, itemCount: pending.consumeItemCount },
             });

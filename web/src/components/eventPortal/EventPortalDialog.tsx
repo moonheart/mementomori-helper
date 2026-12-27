@@ -9,54 +9,16 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Loader2, CalendarClock, ChevronRight, Sparkles, Lock } from 'lucide-react';
-import { rpcClient } from '@/api/rpc-client';
-import { TransferSpotType } from '@/api/generated/transferSpotType';
+import { ortegaApi } from '@/api/ortega-client';
+import {
+    EventPortalBannerInfo,
+    EventPortalGetEventPortalResponse,
+    TransferDetailInfo,
+    TransferSpotType,
+} from '@/api/generated';
 import { useLocalizationStore } from '@/store/localization-store';
 import { PanelMissionDialog } from './PanelMissionDialog';
 import { LimitedLoginBonusDialog } from '@/components/loginBonus/LimitedLoginBonusDialog';
-
-interface TransferDetailInfoDto {
-    numberInfo1: number;
-    numberInfo2: number;
-    stringInfo: string | null;
-    transferSpotType: TransferSpotType;
-}
-
-interface EventPortalBannerInfoDto {
-    badgeType: number;
-    bannerImageId: number;
-    displayEndTimeStamp: number;
-    endTimeStamp: number;
-    eventBannerId: number;
-    iconStringKey: string;
-    isDisplayBadge: boolean;
-    isOpen: boolean;
-    sortOrder: number;
-    startTimeStamp: number;
-    transferDetailInfo: TransferDetailInfoDto | null;
-    isRemainingDaysDisplayed: boolean;
-    eventChallengeEndTimeStamp: number;
-}
-
-interface OutsideEventPortalBannerInfoDto {
-    eventGroupId: number;
-    eventPortalBannerInfo: EventPortalBannerInfoDto | null;
-    titleImageId: number;
-    titleTextKey: string;
-}
-
-interface GetEventPortalResponseDto {
-    characterId: number;
-    eventPortalId: number;
-    gachaEventPortalBannerInfo: EventPortalBannerInfoDto | null;
-    insideEventPortalBannerInfo: EventPortalBannerInfoDto[] | null;
-    noticeEndTimeStamp: number;
-    noticeGroupId: number;
-    outsideEventPortalBannerInfo: OutsideEventPortalBannerInfoDto[] | null;
-    titleKey: string;
-    playVideoTotalCount: number;
-    isDisplayBadgePlayVideo: boolean;
-}
 
 interface EventPortalDialogProps {
     open: boolean;
@@ -66,7 +28,7 @@ interface EventPortalDialogProps {
     onOpenMonthlyLoginBonus?: () => void;
 }
 
-function formatTimeBadge(banner: EventPortalBannerInfoDto, now: number): { label: string; upcoming: boolean } | null {
+function formatTimeBadge(banner: EventPortalBannerInfo, now: number): { label: string; upcoming: boolean } | null {
     if (banner.startTimeStamp > now) {
         const diffMs = banner.startTimeStamp - now;
         const days = Math.ceil(diffMs / 86_400_000);
@@ -97,7 +59,7 @@ export function EventPortalDialog({
     const { t } = useLocalizationStore();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [data, setData] = useState<GetEventPortalResponseDto | null>(null);
+    const [data, setData] = useState<EventPortalGetEventPortalResponse | null>(null);
     const [panelMissionOpen, setPanelMissionOpen] = useState(false);
     const [panelMissionId, setPanelMissionId] = useState<number | undefined>(undefined);
     const [limitedBonusOpen, setLimitedBonusOpen] = useState(false);
@@ -110,8 +72,8 @@ export function EventPortalDialog({
         let cancelled = false;
         setLoading(true);
         setError(null);
-        rpcClient
-            .call<GetEventPortalResponseDto>('eventPortal/getEventPortal', { transferSpotType })
+        ortegaApi.eventPortal
+            .getEventPortal({ transferSpotType })
             .then((res) => {
                 if (!cancelled) setData(res);
             })
@@ -131,7 +93,7 @@ export function EventPortalDialog({
 
     const now = Date.now();
 
-    const getRouteTarget = (detail?: TransferDetailInfoDto | null): (() => void) | null => {
+    const getRouteTarget = (detail?: TransferDetailInfo | null): (() => void) | null => {
         const spot = detail?.transferSpotType;
         if (spot === undefined) return null;
         if (spot === TransferSpotType.PanelMission) {
@@ -183,7 +145,7 @@ export function EventPortalDialog({
         return null;
     };
 
-    const renderBannerRow = (banner: EventPortalBannerInfoDto, titleOverride?: string) => {
+    const renderBannerRow = (banner: EventPortalBannerInfo, titleOverride?: string) => {
         const timeInfo = formatTimeBadge(banner, now);
         const isLocked = !banner.isOpen || (timeInfo?.upcoming ?? false);
         const label = titleOverride || (banner.iconStringKey ? t(banner.iconStringKey) : `#${banner.eventBannerId}`);

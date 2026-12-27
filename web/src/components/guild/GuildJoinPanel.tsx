@@ -5,43 +5,14 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Loader2, Search, Users, Swords, Trophy, RefreshCw } from 'lucide-react';
-import { rpcClient } from '@/api/rpc-client';
+import { ortegaApi } from '@/api/ortega-client';
+import {
+    GuildInfo,
+    GuildRank,
+    RecommendationGuildInfo,
+    SearchGuildResultInfo,
+} from '@/api/generated';
 import { useToast } from '@/hooks/use-toast';
-
-interface GuildOverViewDto {
-    guildName: string;
-    guildDescription: string;
-    guildMemberLimit?: number;
-    isRequireApproval?: boolean;
-    requireBattlePower?: number;
-}
-
-interface GuildInfoDto {
-    guildId: number;
-    guildLevel: number;
-    guildMemberCount: number;
-    guildFame: number;
-    guildOverView?: GuildOverViewDto | null;
-    leaderPlayerInfo?: { playerName?: string } | null;
-}
-
-interface RecommendationGuildDto {
-    guildInfo: GuildInfoDto;
-    isApplying: boolean;
-}
-
-interface GuildRankDto {
-    rank: number;
-    battlePower: number;
-    guildInfo: GuildInfoDto;
-    isApplying: boolean;
-}
-
-interface SearchGuildResultDto {
-    guildInfo: GuildInfoDto;
-    isApplying: boolean;
-    isRecruit: boolean;
-}
 
 interface GuildJoinPanelProps {
     onJoined: () => void;
@@ -51,11 +22,11 @@ export function GuildJoinPanel({ onJoined }: GuildJoinPanelProps) {
     const { toast } = useToast();
     const [loading, setLoading] = useState(true);
     const [applyingCount, setApplyingCount] = useState(0);
-    const [recommendations, setRecommendations] = useState<RecommendationGuildDto[]>([]);
-    const [rankings, setRankings] = useState<GuildRankDto[]>([]);
+    const [recommendations, setRecommendations] = useState<RecommendationGuildInfo[]>([]);
+    const [rankings, setRankings] = useState<GuildRank[]>([]);
     const [searchInput, setSearchInput] = useState('');
     const [searching, setSearching] = useState(false);
-    const [searchResult, setSearchResult] = useState<SearchGuildResultDto | null>(null);
+    const [searchResult, setSearchResult] = useState<SearchGuildResultInfo | null>(null);
     const [searchEmpty, setSearchEmpty] = useState(false);
     const [joiningId, setJoiningId] = useState<number | null>(null);
 
@@ -63,14 +34,8 @@ export function GuildJoinPanel({ onJoined }: GuildJoinPanelProps) {
         setLoading(true);
         try {
             const [recRes, rankRes] = await Promise.all([
-                rpcClient.call<{
-                    guildApplyingCount: number;
-                    recommendationGuildInfos: RecommendationGuildDto[];
-                }>('guildInfo/getRecommendationGuildInfoList', {}),
-                rpcClient.call<{
-                    guildApplyingCount: number;
-                    guildRankList: GuildRankDto[];
-                }>('guild/getGuildRanking', {}),
+                ortegaApi.guildInfo.getRecommendationGuildInfoList({}),
+                ortegaApi.guild.getGuildRanking({}),
             ]);
             setRecommendations(recRes.recommendationGuildInfos ?? []);
             setRankings(rankRes.guildRankList ?? []);
@@ -97,10 +62,7 @@ export function GuildJoinPanel({ onJoined }: GuildJoinPanelProps) {
         setSearchEmpty(false);
         setSearchResult(null);
         try {
-            const res = await rpcClient.call<{
-                guildApplyingCount: number;
-                searchResult: SearchGuildResultDto | null;
-            }>('guild/searchGuildId', { guildId });
+            const res = await ortegaApi.guild.searchGuildId({ guildId });
             setApplyingCount(res.guildApplyingCount ?? applyingCount);
             if (res.searchResult?.guildInfo) {
                 setSearchResult(res.searchResult);
@@ -118,10 +80,7 @@ export function GuildJoinPanel({ onJoined }: GuildJoinPanelProps) {
     const handleJoin = async (guildId: number) => {
         setJoiningId(guildId);
         try {
-            const res = await rpcClient.call<{ guildSyncData?: { guildInfo?: { guildId?: number } } | null }>(
-                'guild/joinGuild',
-                { guildId }
-            );
+            const res = await ortegaApi.guild.joinGuild({ guildId });
             if (res?.guildSyncData?.guildInfo?.guildId) {
                 toast({ title: '已加入公会' });
                 onJoined();
@@ -141,7 +100,7 @@ export function GuildJoinPanel({ onJoined }: GuildJoinPanelProps) {
     };
 
     const renderGuildRow = (
-        info: GuildInfoDto,
+        info: GuildInfo,
         isApplying: boolean,
         extra?: { rank?: number; battlePower?: number }
     ) => (
@@ -164,8 +123,7 @@ export function GuildJoinPanel({ onJoined }: GuildJoinPanelProps) {
                     </Badge>
                     <span className="flex items-center gap-1 text-xs text-muted-foreground">
                         <Users className="h-3 w-3" />
-                        {info.guildMemberCount}
-                        {info.guildOverView?.guildMemberLimit ? `/${info.guildOverView.guildMemberLimit}` : ''}
+                        {info.guildMemberCount}/50
                     </span>
                     {extra?.battlePower !== undefined && (
                         <span className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
@@ -196,7 +154,7 @@ export function GuildJoinPanel({ onJoined }: GuildJoinPanelProps) {
                         onClick={() => handleJoin(info.guildId)}
                     >
                         {joiningId === info.guildId && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
-                        {info.guildOverView?.isRequireApproval ? '申请加入' : '加入'}
+                        {info.guildOverView?.isFreeJoin === false ? '申请加入' : '加入'}
                     </Button>
                 )}
             </div>

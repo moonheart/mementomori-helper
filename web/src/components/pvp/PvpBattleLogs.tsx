@@ -3,43 +3,25 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, RefreshCw, Swords, Shield } from 'lucide-react';
-import { rpcClient } from '@/api/rpc-client';
+import { ortegaApi } from '@/api/ortega-client';
 import { useTranslation } from '@/hooks/useTranslation';
 import { parseOrtegaError } from '@/lib/errorHandler';
 import { reportApiError } from '@/lib/api-error-reporter';
 import { BattleLogModal } from '@/components/battle-log';
-import type { BattleSimulationResult } from '@/api/generated/battleSimulationResult';
-import type { PlayerInfo } from '@/api/generated/playerInfo';
+import type {
+    BattleSimulationResult,
+    LegendLeagueLogInfo,
+    LegendLeagueRankingPlayerInfo,
+    PvpBattleLogInfo,
+    PvpRankingPlayerInfo,
+} from '@/api/generated';
 
-// Hand-written: battle/getPvpBattleLogs, getLegendLeagueLogs and their detail/top-ranker calls aren't generated yet.
-interface BattleLogInfo {
-    attackBattlePower: number;
-    defenseBattlePower: number;
-    battleEndInfo: { winPlayerIdSet: number[] | null };
-    battleTime: number;
-    battleToken: string;
-    rivalPlayerInfo: PlayerInfo;
-    oldRank?: number;
-    newRank?: number;
-    getPoint?: number;
-}
-interface TopRanker {
-    currentRank: number;
-    currentPoint?: number;
-    playerInfo: PlayerInfo;
-}
-
-const API = {
-    pvp: { logs: 'battle/getPvpBattleLogs', attack: 'attackPvpBattleLogInfoList', defense: 'defensePvpBattleLogInfoList', detail: 'battle/getPvpBattleResultDetail', top: 'battle/getPvpTopRanker' },
-    legend: { logs: 'battle/getLegendLeagueLogs', attack: 'attackLegendLeagueLogInfoList', defense: 'defenseLegendLeagueLogInfoList', detail: 'battle/getLegendLeagueResultDetail', top: 'battle/getLegendLeagueTopRanker' },
-} as const;
-
-type Row = BattleLogInfo & { isAttack: boolean };
+type TopRanker = PvpRankingPlayerInfo | LegendLeagueRankingPlayerInfo;
+type Row = (PvpBattleLogInfo | LegendLeagueLogInfo) & { isAttack: boolean };
 
 /** Read-only recent PvP / Legend League fights, with the game's own result detail on click. */
 export function PvpBattleLogs({ kind, playerId }: { kind: 'pvp' | 'legend'; playerId?: number }) {
     const { t } = useTranslation();
-    const api = API[kind];
     const [rows, setRows] = useState<Row[] | null>(null);
     const [top, setTop] = useState<TopRanker[] | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -50,11 +32,17 @@ export function PvpBattleLogs({ kind, playerId }: { kind: 'pvp' | 'legend'; play
     const load = useCallback(async () => {
         setLoading(true);
         try {
-            const res = await rpcClient.call<Record<string, BattleLogInfo[] | null>>(api.logs, {});
-            const all = [
-                ...(res[api.attack] ?? []).map((l) => ({ ...l, isAttack: true })),
-                ...(res[api.defense] ?? []).map((l) => ({ ...l, isAttack: false })),
-            ].sort((a, b) => b.battleTime - a.battleTime);
+            const all: Row[] =
+                kind === 'pvp'
+                    ? await ortegaApi.battle.getPvpBattleLogs({}).then((res) => [
+                          ...(res.attackPvpBattleLogInfoList ?? []).map((l) => ({ ...l, isAttack: true })),
+                          ...(res.defensePvpBattleLogInfoList ?? []).map((l) => ({ ...l, isAttack: false })),
+                      ])
+                    : await ortegaApi.battle.getLegendLeagueLogs({}).then((res) => [
+                          ...(res.attackLegendLeagueLogInfoList ?? []).map((l) => ({ ...l, isAttack: true })),
+                          ...(res.defenseLegendLeagueLogInfoList ?? []).map((l) => ({ ...l, isAttack: false })),
+                      ]);
+            all.sort((a, b) => b.battleTime - a.battleTime);
             setRows(all);
             setError(null);
         } catch (e) {
@@ -63,18 +51,24 @@ export function PvpBattleLogs({ kind, playerId }: { kind: 'pvp' | 'legend'; play
             setLoading(false);
         }
         try {
-            const res = await rpcClient.call<{ topRankerList: TopRanker[] | null }>(api.top, {});
+            const res =
+                kind === 'pvp'
+                    ? await ortegaApi.battle.getPvpTopRanker({})
+                    : await ortegaApi.battle.getLegendLeagueTopRanker({});
             setTop(res.topRankerList ?? []);
         } catch {
             setTop(null); // top rankers are a bonus; the logs error already covers "not unlocked"
         }
-    }, [api]);
+    }, [kind]);
     useEffect(() => { load(); }, [load]);
 
     const open = async (token: string) => {
         setOpening(token);
         try {
-            const res = await rpcClient.call<{ battleResult: { simulationResult: BattleSimulationResult } }>(api.detail, { battleToken: token });
+            const res =
+                kind === 'pvp'
+                    ? await ortegaApi.battle.getPvpBattleResultDetail({ battleToken: token })
+                    : await ortegaApi.battle.getLegendLeagueResultDetail({ battleToken: token });
             setDetail(res.battleResult?.simulationResult ?? null);
         } catch (e) {
             reportApiError(e, { title: t('PVP_LOG_DETAIL_FAILED') });
@@ -109,8 +103,10 @@ export function PvpBattleLogs({ kind, playerId }: { kind: 'pvp' | 'legend'; play
                         <div className="space-y-2">
                             {rows.map((l) => {
                                 const win = isWin(l);
-                                const rank = kind === 'pvp' && l.oldRank !== l.newRank ? `${l.oldRank} → ${l.newRank}` : null;
-                                const points = kind === 'legend' && l.getPoint ? `${l.getPoint > 0 ? '+' : ''}${l.getPoint}` : null;
+                                const pvpRow = kind === 'pvp' ? (l as PvpBattleLogInfo) : null;
+                                const legendRow = kind === 'legend' ? (l as LegendLeagueLogInfo) : null;
+                                const rank = pvpRow && pvpRow.oldRank !== pvpRow.newRank ? `${pvpRow.oldRank} → ${pvpRow.newRank}` : null;
+                                const points = legendRow && legendRow.getPoint ? `${legendRow.getPoint > 0 ? '+' : ''}${legendRow.getPoint}` : null;
                                 return (
                                     <button key={l.battleToken} type="button" onClick={() => open(l.battleToken)} disabled={opening != null}
                                         className="flex w-full flex-wrap items-center gap-3 rounded-lg border bg-card p-3 text-left text-sm hover:bg-muted/50">
@@ -144,7 +140,7 @@ export function PvpBattleLogs({ kind, playerId }: { kind: 'pvp' | 'legend'; play
                             <div key={r.playerInfo.playerId} className="flex items-center gap-3">
                                 <span className="w-8 tabular-nums text-muted-foreground">#{r.currentRank}</span>
                                 <span className="flex-1 truncate">{r.playerInfo.playerName}</span>
-                                {r.currentPoint != null && <span className="tabular-nums">{r.currentPoint.toLocaleString()}</span>}
+                                {'currentPoint' in r && r.currentPoint != null && <span className="tabular-nums">{r.currentPoint.toLocaleString()}</span>}
                                 <span className="tabular-nums text-muted-foreground">{r.playerInfo.battlePower.toLocaleString()}</span>
                             </div>
                         ))}

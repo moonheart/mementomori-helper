@@ -10,13 +10,12 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Loader2, Swords, CalendarClock, Gift, ShoppingBag, Trophy, Flame } from 'lucide-react';
 import { ortegaApi } from '@/api/ortega-client';
-import { rpcClient } from '@/api/rpc-client';
 import {
     CharacterMB,
     ElementType,
     TradeShopItem,
-    WeeklyTopicsCharacterRankingData,
     WeeklyTopicsCharacterUsageRankingData,
+    WeeklyTopicsGetWeeklyTopicsCharacterRankingResponse,
     WeeklyTopicsGetWeeklyTopicsInfoResponse,
     WeeklyTopicsPvpData,
 } from '@/api/generated';
@@ -76,20 +75,14 @@ export function WeeklyTopicsDialog({ open, onOpenChange }: WeeklyTopicsDialogPro
     const [nowMs, setNowMs] = useState(() => Date.now());
     const [rankingElement, setRankingElement] = useState<ElementType | null>(null);
     const [rankingLoading, setRankingLoading] = useState(false);
-    const [rankingData, setRankingData] = useState<{
-        topRankingDataList: WeeklyTopicsCharacterRankingData[];
-        myRankingData: WeeklyTopicsCharacterRankingData | null;
-    } | null>(null);
+    const [rankingData, setRankingData] = useState<WeeklyTopicsGetWeeklyTopicsCharacterRankingResponse | null>(null);
 
     const openElementRanking = async (elementType: ElementType) => {
         setRankingElement(elementType);
         setRankingLoading(true);
         setRankingData(null);
         try {
-            const resp = await rpcClient.call<{
-                topRankingDataList: WeeklyTopicsCharacterRankingData[];
-                myRankingData: WeeklyTopicsCharacterRankingData | null;
-            }>('weeklyTopics/getWeeklyTopicsCharacterRanking', { elementType });
+            const resp = await ortegaApi.weeklyTopics.getWeeklyTopicsCharacterRanking({ elementType });
             setRankingData(resp);
         } catch (err) {
             console.error('Failed to fetch character ranking:', err);
