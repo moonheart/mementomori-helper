@@ -383,6 +383,8 @@ import type {
     NoticeGetNoticeInfoListResponse,
     PictureBookGetCharacterPictureBookInfoRequest,
     PictureBookGetCharacterPictureBookInfoResponse,
+    PictureBookTransitionPanelPictureBookRequest,
+    PictureBookTransitionPanelPictureBookResponse,
     PopularityVoteGetInfoRequest,
     PopularityVoteGetInfoResponse,
     PopularityVoteRewardVoteItemRequest,
@@ -1267,6 +1269,10 @@ export interface OrtegaRpcMap {
     "pictureBook/getCharacterPictureBookInfo": {
         request: PictureBookGetCharacterPictureBookInfoRequest;
         response: PictureBookGetCharacterPictureBookInfoResponse;
+    };
+    "pictureBook/transitionPanelPictureBook": {
+        request: PictureBookTransitionPanelPictureBookRequest;
+        response: PictureBookTransitionPanelPictureBookResponse;
     };
     "popularityVote/getInfo": {
         request: PopularityVoteGetInfoRequest;

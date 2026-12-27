@@ -639,6 +639,9 @@ export const ortegaApi = {
         /** pictureBook/getCharacterPictureBookInfo */
         getCharacterPictureBookInfo: (request: OrtegaRpcMap["pictureBook/getCharacterPictureBookInfo"]["request"]) =>
             rpcClient.call<OrtegaRpcMap["pictureBook/getCharacterPictureBookInfo"]["response"]>("pictureBook/getCharacterPictureBookInfo", request),
+        /** pictureBook/transitionPanelPictureBook */
+        transitionPanelPictureBook: (request: OrtegaRpcMap["pictureBook/transitionPanelPictureBook"]["request"]) =>
+            rpcClient.call<OrtegaRpcMap["pictureBook/transitionPanelPictureBook"]["response"]>("pictureBook/transitionPanelPictureBook", request),
     },
     popularityVote: {
         /** popularityVote/getInfo */
