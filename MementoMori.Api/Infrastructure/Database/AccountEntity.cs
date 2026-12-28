@@ -40,6 +40,12 @@ public class AccountEntity
     public long? CurrentWorldId { get; set; }
 
     /// <summary>
+    /// 同一个游戏账号在另一个世界单独跑时才有值: 这一行的 UserId 是那个世界角色的 PlayerId (只当 bot 里的主键),
+    /// 登录游戏用 GameUserId, 并固定在 CurrentWorldId 这个世界
+    /// </summary>
+    public long? GameUserId { get; set; }
+
+    /// <summary>
     /// Ortega AccessToken（用于重启后复用会话）
     /// </summary>
     public string OrtegaAccessToken { get; set; } = string.Empty;

@@ -1,7 +1,11 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { User, Settings, Swords, Users, ShoppingBag, Loader2 } from 'lucide-react';
+import { User, Settings, Swords, Users, ShoppingBag, Loader2, Copy, ClipboardPaste, UsersRound } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { create } from 'zustand';
+import { AccountPickerDialog } from '@/components/settings/AccountPickerDialog';
 import { useAccountStore } from '@/store/accountStore';
 import { settingsApi } from '@/api/settings-service';
 import { useToast } from '@/hooks/use-toast';
@@ -27,12 +31,25 @@ import { SocialSection } from '@/components/settings/SocialSection';
 import { ResourceSection } from '@/components/settings/ResourceSection';
 import { MiscSection } from '@/components/settings/MiscSection';
 
+/** 复制下来的整套设置 (只在内存里, 换页面也还在, 刷新就没了) */
+type SettingsClip = { fromId: number; fromName: string; values: Record<string, object> };
+const useSettingsClipboard = create<{ clip: SettingsClip | null; setClip: (clip: SettingsClip) => void }>((set) => ({
+    clip: null,
+    setClip: (clip) => set({ clip }),
+}));
+
 export function SettingsPage() {
     const { currentAccountId, accounts } = useAccountStore();
     const { toast } = useToast();
     const { t } = useTranslation();
     const [loading, setLoading] = useState(false);
-    const [activeAccountName, setActiveAccountName] = useState('');
+    // 显示/编辑的账户 (默认是当前账户, 但不会切换全局账户) + 同时编辑的其他账户
+    const [viewId, setViewId] = useState<number | null>(currentAccountId);
+    const [alsoIds, setAlsoIds] = useState<number[]>([]);
+    useEffect(() => { setViewId(currentAccountId); setAlsoIds([]); }, [currentAccountId]);
+    const accountName = (id: number) => accounts.find(a => a.userId === id)?.name || t('SETTINGS_ACCOUNT_FALLBACK', [id]);
+    const [picker, setPicker] = useState<'also' | 'paste' | null>(null);
+    const { clip, setClip } = useSettingsClipboard();
 
     // 各模块配置状态
     const [autoJob, setAutoJob] = useState<AutoJobModel>(() => ({ ...new AutoJobModel() }));
@@ -93,8 +110,6 @@ export function SettingsPage() {
             if (itemsData) setItems(itemsData);
             if (guildTowerData) setGuildTower(guildTowerData);
 
-            const account = accounts.find(a => a.userId === userId);
-            setActiveAccountName(account?.name || t('SETTINGS_ACCOUNT_FALLBACK', [userId]));
         } catch (error) {
             console.error('Failed to load settings:', error);
             toast({
@@ -105,19 +120,39 @@ export function SettingsPage() {
         } finally {
             setLoading(false);
         }
-    }, [accounts, t, toast]);
+    }, [t, toast]);
 
     useEffect(() => {
-        if (currentAccountId) {
-            loadSettings(currentAccountId);
+        if (viewId) {
+            loadSettings(viewId);
         }
-    }, [currentAccountId, loadSettings]);
+    }, [viewId, loadSettings]);
 
-    // 保存配置处理
-    const handleSave = async (key: string, value: unknown) => {
-        if (!currentAccountId) return;
+    const values: Record<string, object> = {
+        autojob: autoJob, battleleague: battleLeague, legendleague: legendLeague, dungeonbattle: dungeonBattle,
+        friendmanage: friendManage, localraid: localRaid, bountyquest: bountyQuest, bountyquestauto: bountyQuestAuto,
+        shop, gachaconfig: gacha, items, guildtower: guildTower
+    };
+    // 保存时要和改之前的值比较 (setState 之后这次渲染还没更新, 所以存一份)
+    const valuesRef = useRef(values);
+    valuesRef.current = values;
+
+    // 保存配置处理: 显示的账户整项保存; 同时编辑的账户只覆盖这次改动的字段, 其他字段保留它们自己的
+    const handleSave = async (key: string, value: unknown, fields?: string[]) => {
+        if (!viewId) return;
+        const prev = valuesRef.current[key] as Record<string, unknown> | undefined;
         try {
-            await settingsApi.saveSetting(currentAccountId, key, value);
+            await settingsApi.saveSetting(viewId, key, value);
+            const next = value as Record<string, unknown>;
+            // 粘贴时传入粘贴的字段 (全部写过去); 普通编辑时只写改了的字段
+            const changed = fields ?? Object.keys(next).filter(f => JSON.stringify(next[f]) !== JSON.stringify(prev?.[f]));
+            if (changed.length > 0) {
+                await Promise.all(alsoIds.map(async (id) => {
+                    const current = await settingsApi.getSetting<Record<string, unknown>>(id, key);
+                    const patch = Object.fromEntries(changed.map(f => [f, next[f]]));
+                    await settingsApi.saveSetting(id, key, { ...current, ...patch });
+                }));
+            }
             toast({
                 title: t('SETTINGS_SAVE_SUCCESS_TITLE'),
                 description: t('SETTINGS_SAVE_SUCCESS_DESC', [key]),
@@ -132,7 +167,26 @@ export function SettingsPage() {
         }
     };
 
-    if (!currentAccountId) {
+    const copyAll = () => {
+        if (!viewId) return;
+        setClip({ fromId: viewId, fromName: accountName(viewId), values: structuredClone(valuesRef.current) });
+        toast({ title: t('SETTINGS_CLIP_COPIED', [accountName(viewId)]) });
+    };
+
+    // 粘贴 = 整套设置覆盖过去 (今日悬赏刷新次数由后端保留)
+    const pasteTo = async (ids: number[]) => {
+        if (!clip) return;
+        try {
+            await Promise.all(ids.flatMap(id => Object.entries(clip.values).map(([key, value]) => settingsApi.saveSetting(id, key, value))));
+            toast({ title: t('SETTINGS_CLIP_PASTED', [ids.length]) });
+            if (viewId && ids.includes(viewId)) loadSettings(viewId);
+        } catch (error) {
+            console.error('Failed to paste settings:', error);
+            toast({ variant: 'destructive', title: t('SETTINGS_CLIP_PASTE_FAILED') });
+        }
+    };
+
+    if (!currentAccountId || !viewId) {
         return (
             <div className="flex h-[450px] items-center justify-center">
                 <Card className="w-[420px]">
@@ -147,10 +201,36 @@ export function SettingsPage() {
 
     return (
         <div className="space-y-6 pb-12">
-            <div className="flex justify-end items-center">
-                <p className="text-muted-foreground mr-4">{t('SETTINGS_CONFIGURING_ACCOUNT')}: <span className="text-primary font-medium">{activeAccountName}</span></p>
-                {loading && <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />}
+            <div className="flex flex-wrap items-center justify-end gap-2">
+                {loading && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
+                <span className="text-sm text-muted-foreground">{t('SETTINGS_CONFIGURING_ACCOUNT')}:</span>
+                <Select value={String(viewId)} onValueChange={(v) => { const id = Number(v); setViewId(id); setAlsoIds(ids => ids.filter(x => x !== id)); }}>
+                    <SelectTrigger className="h-9 w-auto min-w-[140px]"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                        {accounts.map(a => <SelectItem key={a.userId} value={String(a.userId)}>{accountName(a.userId)}</SelectItem>)}
+                    </SelectContent>
+                </Select>
+                {accounts.length > 1 && (
+                    <Button variant="outline" size="sm" className="h-9" onClick={() => setPicker('also')}>
+                        <UsersRound className="mr-2 h-4 w-4" />
+                        {alsoIds.length ? t('SETTINGS_ALSO_EDIT_COUNT', [alsoIds.length]) : t('SETTINGS_ALSO_EDIT')}
+                    </Button>
+                )}
+                <Button variant="outline" size="sm" className="h-9" onClick={copyAll} disabled={loading}>
+                    <Copy className="mr-2 h-4 w-4" />
+                    {t('SETTINGS_CLIP_COPY')}
+                </Button>
+                <Button variant="outline" size="sm" className="h-9" disabled={!clip || accounts.length < 2}
+                    title={clip ? t('SETTINGS_CLIP_FROM', [clip.fromName]) : undefined} onClick={() => setPicker('paste')}>
+                    <ClipboardPaste className="mr-2 h-4 w-4" />
+                    {t('SETTINGS_CLIP_PASTE')}
+                </Button>
             </div>
+            {alsoIds.length > 0 && (
+                <p className="rounded-lg border border-primary/40 bg-primary/5 px-3 py-2 text-sm">
+                    {t('SETTINGS_MULTI_EDIT_NOTICE', [alsoIds.map(accountName).join(', ')])}
+                </p>
+            )}
 
             <Tabs defaultValue="automation" className="w-full">
                 <TabsList className="flex h-auto w-full max-w-3xl flex-wrap justify-start sm:grid sm:grid-cols-5">
@@ -179,6 +259,7 @@ export function SettingsPage() {
                 <div className="mt-6">
                     <TabsContent value="automation">
                         <AutomationSection 
+                            accountId={viewId}
                             config={autoJob} 
                             onChange={(cfg) => { setAutoJob(cfg); handleSave('autojob', cfg); }}
                             onResetCron={(key) => {
@@ -247,6 +328,28 @@ export function SettingsPage() {
                     </TabsContent>
                 </div>
             </Tabs>
+
+            <AccountPickerDialog
+                open={picker === 'also'}
+                onOpenChange={(o) => !o && setPicker(null)}
+                title={t('SETTINGS_ALSO_EDIT')}
+                description={t('SETTINGS_ALSO_EDIT_DESC', [accountName(viewId)])}
+                confirmLabel={t('SETTINGS_PICK_OK')}
+                accounts={accounts.filter(a => a.userId !== viewId).map(a => ({ userId: a.userId, name: accountName(a.userId) }))}
+                initial={alsoIds}
+                allowEmpty
+                onConfirm={setAlsoIds}
+            />
+            <AccountPickerDialog
+                open={picker === 'paste'}
+                onOpenChange={(o) => !o && setPicker(null)}
+                title={t('SETTINGS_CLIP_PASTE')}
+                description={t('SETTINGS_CLIP_PASTE_DESC', [clip?.fromName ?? ''])}
+                confirmLabel={t('SETTINGS_CLIP_PASTE')}
+                accounts={accounts.filter(a => a.userId !== clip?.fromId).map(a => ({ userId: a.userId, name: accountName(a.userId) }))}
+                initial={[]}
+                onConfirm={pasteTo}
+            />
         </div>
     );
 }

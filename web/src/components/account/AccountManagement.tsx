@@ -223,7 +223,7 @@ export function AccountManagement() {
                                                 {isCurrent && <Badge variant="secondary" className="text-xs">{t('ACCOUNT_CURRENT')}</Badge>}
                                             </div>
                                             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted-foreground">
-                                                <WorldSelect userId={account.userId} currentWorldId={account.currentWorldId} onSwitched={loadAccounts} />
+                                                <WorldSelect userId={account.userId} currentWorldId={account.currentWorldId} pinned={account.gameUserId != null} onSwitched={loadAccounts} />
                                                 <button
                                                     type="button"
                                                     onClick={() => copyId(account.userId)}

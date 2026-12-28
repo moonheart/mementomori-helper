@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslation } from '@/hooks/useTranslation';
 import { accountApi, type WorldInfo } from '@/api/account-service';
 
 /**
- * 同一个账号在多个世界各有一个角色: 选 bot 用哪一个 (切换后会重新登录, 之后也一直留在这个世界)
+ * 同一个账号在多个世界各有一个角色: 选 bot 用哪一个 (切换后会重新登录, 之后也一直留在这个世界),
+ * 或者让另一个世界的角色作为单独账户同时跑. 单独跑的账户 (pinned) 固定在自己的世界
  */
-export function WorldSelect({ userId, currentWorldId, onSwitched }: { userId: number; currentWorldId?: number | null; onSwitched: () => void }) {
+export function WorldSelect({ userId, currentWorldId, pinned, onSwitched }: { userId: number; currentWorldId?: number | null; pinned?: boolean; onSwitched: () => void }) {
     const { t } = useTranslation();
     const { toast } = useToast();
     const [worlds, setWorlds] = useState<WorldInfo[] | null>(null);
@@ -25,12 +26,19 @@ export function WorldSelect({ userId, currentWorldId, onSwitched }: { userId: nu
     };
 
     const change = async (value: string) => {
-        const worldId = Number(value);
+        // "also:6031" = 这个世界也同时跑
+        const also = value.startsWith('also:');
+        const worldId = Number(also ? value.slice(5) : value);
         if (worldId === currentWorldId) return;
         setBusy(true);
         try {
-            await accountApi.switchWorld(userId, worldId);
-            toast({ title: t('WORLD_SWITCHED', [worldId]) });
+            if (also) {
+                await accountApi.addWorldAccount(userId, worldId);
+                toast({ title: t('WORLD_ADDED_SEPARATE', [worldId]) });
+            } else {
+                await accountApi.switchWorld(userId, worldId);
+                toast({ title: t('WORLD_SWITCHED', [worldId]) });
+            }
             setWorlds(null);
             onSwitched();
         } catch (e) {
@@ -41,6 +49,12 @@ export function WorldSelect({ userId, currentWorldId, onSwitched }: { userId: nu
     };
 
     const label = (w: WorldInfo) => `${t('[TitleWarningListWorld]')} ${w.worldId} · ${w.name} · Rank ${w.playerRank}`;
+
+    if (pinned) {
+        return <span className="rounded border px-2 py-1 text-xs" title={t('WORLD_PINNED')}>{t('[TitleWarningListWorld]')} {currentWorldId}</span>;
+    }
+    // 已经单独在跑的世界不能再切过去 / 再加一次
+    const others = worlds?.filter(w => w.worldId !== currentWorldId && !w.separate) ?? [];
 
     return (
         <Select value={currentWorldId ? String(currentWorldId) : undefined} onValueChange={change} onOpenChange={load} disabled={busy}>
@@ -54,7 +68,25 @@ export function WorldSelect({ userId, currentWorldId, onSwitched }: { userId: nu
                 {worlds === null ? (
                     <div className="flex justify-center p-3"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>
                 ) : (
-                    worlds.map((w) => <SelectItem key={w.worldId} value={String(w.worldId)}>{label(w)}</SelectItem>)
+                    <>
+                        <SelectGroup>
+                            <SelectLabel className="text-xs">{t('WORLD_SWITCH_TO')}</SelectLabel>
+                            {worlds.map((w) => (
+                                <SelectItem key={w.worldId} value={String(w.worldId)} disabled={w.separate}>
+                                    {label(w)}{w.separate ? ` (${t('WORLD_RUNNING_SEPARATE')})` : ''}
+                                </SelectItem>
+                            ))}
+                        </SelectGroup>
+                        {others.length > 0 && (
+                            <>
+                                <SelectSeparator />
+                                <SelectGroup>
+                                    <SelectLabel className="text-xs">{t('WORLD_ALSO_RUN')}</SelectLabel>
+                                    {others.map((w) => <SelectItem key={`also:${w.worldId}`} value={`also:${w.worldId}`}>+ {label(w)}</SelectItem>)}
+                                </SelectGroup>
+                            </>
+                        )}
+                    </>
                 )}
             </SelectContent>
         </Select>

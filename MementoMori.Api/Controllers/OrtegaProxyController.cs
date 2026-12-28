@@ -50,6 +50,9 @@ namespace MementoMori.Api.Controllers
                 {
                     var accountContext = await _accountManager.GetOrCreateAsync(userId);
                     var userSyncData = accountContext.NetworkManager.UserSyncData;
+                    // 游戏不下发 TimeServerId, 网页靠它算服务器时间; 没有就用登录时按 worldId 算出的 TimeServer
+                    if (userSyncData != null)
+                        userSyncData.TimeServerId ??= accountContext.NetworkManager.TimeServerMb?.Id;
                     var interceptedResponse = new GetUserDataResponse
                     {
                         UserSyncData = userSyncData

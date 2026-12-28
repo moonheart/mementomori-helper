@@ -96,7 +96,21 @@ public partial class AuthController : ControllerBase
     /// 切换世界并重新登录
     /// </summary>
     [HttpPost("accounts/{userId}/world/{worldId}")]
-    public async Task<ActionResult<SimpleLoginResponse>> SwitchWorld(long userId, long worldId) => await _accountService.SwitchWorldAsync(userId, worldId);
+    public async Task<ActionResult<SimpleLoginResponse>> SwitchWorld(long userId, long worldId)
+    {
+        try { return await _accountService.SwitchWorldAsync(userId, worldId); }
+        catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
+    }
+
+    /// <summary>
+    /// 这个账号另一个世界的角色也同时跑 (加成单独的账户)
+    /// </summary>
+    [HttpPost("accounts/{userId}/world/{worldId}/separate")]
+    public async Task<ActionResult<SimpleLoginResponse>> AddWorldAccount(long userId, long worldId)
+    {
+        try { return await _accountService.AddWorldAccountAsync(userId, worldId); }
+        catch (InvalidOperationException ex) { return BadRequest(new { error = ex.Message }); }
+    }
 
     /// <summary>
     /// Login to account
