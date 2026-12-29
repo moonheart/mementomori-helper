@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { accountApi } from '@/api/account-service';
 import { useAccountStore } from '@/store/accountStore';
 import { AddAccountDialog } from '@/components/account/AddAccountDialog';
+import { NetworkDiagnostics } from '@/components/account/NetworkDiagnostics';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
@@ -212,12 +213,15 @@ export function AccountManagement() {
                     <h1 className="text-2xl font-semibold tracking-tight">{t('ACCOUNT_MANAGEMENT_TITLE')}</h1>
                     <p className="text-sm text-muted-foreground">{t('ACCOUNT_PAGE_DESC')}</p>
                 </div>
-                {accounts.length > 0 && (
-                    <Button onClick={() => setShowAddDialog(true)} variant="outline">
-                        <Plus className="mr-2 h-4 w-4" />
-                        {t('ACCOUNT_ADD_ACCOUNT')}
-                    </Button>
-                )}
+                <div className="flex items-center gap-2">
+                    <NetworkDiagnostics userId={currentAccountId} />
+                    {accounts.length > 0 && (
+                        <Button onClick={() => setShowAddDialog(true)} variant="outline">
+                            <Plus className="mr-2 h-4 w-4" />
+                            {t('ACCOUNT_ADD_ACCOUNT')}
+                        </Button>
+                    )}
+                </div>
             </div>
 
             {accounts.length === 0 ? (

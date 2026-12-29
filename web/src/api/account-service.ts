@@ -29,6 +29,56 @@ export interface WorldInfo {
     separate: boolean;
 }
 
+/** 网络诊断报告 (与后端 NetworkDiagnosticsService 的 DTO 对应) */
+export interface NetworkDiagDns {
+    host: string;
+    addresses: string[];
+    resolveMs: number;
+    error: string | null;
+}
+
+export interface NetworkDiagProbe {
+    target: string;
+    kind: string;
+    request: string;
+    statusCode: number | null;
+    actualVersion: string | null;
+    tlsProtocol: string | null;
+    cipher: string | null;
+    alpn: string | null;
+    server: string | null;
+    cfRay: string | null;
+    elapsedMs: number;
+    dnsMs: number | null;
+    tcpMs: number | null;
+    tlsMs: number | null;
+    note: string | null;
+    error: string | null;
+}
+
+export interface NetworkDiagEnvironment {
+    osDescription: string;
+    frameworkDescription: string;
+    architecture: string;
+    runningInContainer: boolean;
+    toolVersion: string;
+    gameAppVersion: string;
+    masterDataReady: boolean;
+    masterUriHost: string | null;
+    proxyEnv: string[];
+    effectiveProxyForAuth: string;
+}
+
+export interface NetworkDiagReport {
+    generatedAtUtc: string;
+    environment: NetworkDiagEnvironment;
+    dns: NetworkDiagDns[];
+    probes: NetworkDiagProbe[];
+    hints: string[];
+    clockSkewSeconds: number | null;
+    textReport: string;
+}
+
 export const accountApi = {
     /** 这个账号在各个世界的角色 */
     getWorlds: async (userId: number) => (await apiClient.get<WorldInfo[]>(`/api/auth/accounts/${userId}/worlds`)).data,
@@ -76,6 +126,20 @@ export const accountApi = {
      */
     deleteAccount: async (userId: number): Promise<void> => {
         await apiClient.delete(`/api/auth/accounts/${userId}`);
+    },
+
+    /**
+     * 一键网络诊断: 后端逐项探测 DNS/TLS/HTTP 与真实登录接口, 最坏约需十几秒,
+     * 所以把 axios 默认 30 秒超时放宽到 70 秒, 且不弹全局错误 toast (面板自己展示结果)。
+     * userId 可选: 传入当前账号后会额外探测它落库的实际 GameApiHost。
+     */
+    runNetworkDiagnostics: async (userId?: number | null): Promise<NetworkDiagReport> => {
+        const response = await apiClient.get<NetworkDiagReport>('/api/network-diag', {
+            params: userId ? { userId } : undefined,
+            timeout: 70000,
+            skipErrorToast: true,
+        });
+        return response.data;
     },
 
     /**

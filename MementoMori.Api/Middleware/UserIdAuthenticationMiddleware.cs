@@ -19,7 +19,8 @@ public class UserIdAuthenticationMiddleware
         "/health",
         "/api/master",
         "/api/assets", // <img> 发不了请求头; 只是公开的游戏图片
-        "/api/appinfo" // 本工具版本检查; 公开信息, 不需要账号
+        "/api/appinfo", // 本工具版本检查; 公开信息, 不需要账号
+        "/api/network-diag" // 网络诊断; 目标固定、无凭据, 没选账号时也要能用
     };
 
     public UserIdAuthenticationMiddleware(
