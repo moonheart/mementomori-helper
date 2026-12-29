@@ -12,6 +12,26 @@ All notable changes to this project are documented here.
 
 - In development.
 
+## [2.5.0] - 2026-12-29
+
+Compared with v2.4.0.
+
+### 中文
+
+#### 新功能
+
+- **网络诊断**：账号页新增一键网络诊断，从后端依次检测 DNS 解析、TLS 握手分段耗时与 TLS 版本强制、HTTP/1.1 与 HTTP/2 版本矩阵、逐 IP 与 IPv6 连通性、控制组站点及真实登录前置接口，给出规则化的结论提示，并可一键复制或下载英文文本报告，用于排查“已启用 HTTP/2 仍登录失败”等网络问题。
+- **设置复制与批量编辑**：可在账号之间复制/粘贴设置，也可一次编辑多个账号；同一游戏账号可以在多个世界同时运行，账号页会把其他世界的角色展示在其游戏账号之下，而不是当作独立账号，并修复了新世界账号默认设置、世界登录/切换失败提示和重复会话等问题。
+- **Helper Launcher（NSGo）**：新增跨平台（Windows / macOS / Linux）纯 Go 轻量启动器，从 GitHub Releases 按平台下载并启动助手后端（支持自定义镜像与 HTTP/SOCKS5 代理），版本目录与用户数据分离，支持系统托盘、内嵌 WebView／系统浏览器模式热切换和实时日志窗口。
+
+### English
+
+#### New
+
+- **Network diagnostics**: added a one-click diagnostics panel on the Accounts page that probes, from the backend, DNS resolution, TLS handshake phases and forced TLS versions, the HTTP/1.1 vs HTTP/2 version matrix, per-IP and IPv6 connectivity, control targets, and the real login bootstrap API. It shows rule-based hints and can copy or download an English text report, to help diagnose cases like "login still fails even with HTTP/2 enabled".
+- **Copy/paste settings & multi-world accounts**: settings can now be copied/pasted between accounts and edited for several accounts at once, and one game account can run on several worlds simultaneously. Other-world characters are shown under their game account on the Accounts page instead of as separate accounts, with fixes for new world-account defaults, world login/switch failure reporting, and duplicate-session guards.
+- **Helper Launcher (NSGo)**: added a cross-platform (Windows / macOS / Linux) lightweight launcher in pure Go that downloads and runs the helper backend for the current platform from GitHub Releases (with custom mirror prefix and HTTP/SOCKS5 proxy support), keeps version and user-data directories separate, and supports a tray icon, hot-switching between embedded WebView and system-browser modes, and a live log window.
+
 ## [2.4.0] - 2026-12-27
 
 Compared with v2.3.0.
