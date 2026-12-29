@@ -25,13 +25,17 @@ export interface WorldInfo {
     playerRank: number;
     lastLoginTime: number;
     current: boolean;
+    /** 已经作为单独账户同时在跑 */
+    separate: boolean;
 }
 
 export const accountApi = {
     /** 这个账号在各个世界的角色 */
     getWorlds: async (userId: number) => (await apiClient.get<WorldInfo[]>(`/api/auth/accounts/${userId}/worlds`)).data,
     /** 切换到另一个世界的角色并重新登录 */
-    switchWorld: async (userId: number, worldId: number) => (await apiClient.post(`/api/auth/accounts/${userId}/world/${worldId}`)).data,
+    switchWorld: async (userId: number, worldId: number) => (await apiClient.post<LoginResult>(`/api/auth/accounts/${userId}/world/${worldId}`)).data,
+    /** 另一个世界的角色也同时跑 (加成单独的账户) */
+    addWorldAccount: async (userId: number, worldId: number) => (await apiClient.post<LoginResult>(`/api/auth/accounts/${userId}/world/${worldId}/separate`)).data,
 
     /**
      * 获取所有账号

@@ -58,7 +58,7 @@ public class ToolsController : ControllerBase
                 AccessType = NoticeAccessType.Title,
                 CountryCode = countryCode,
                 LanguageType = nm.LanguageType,
-                UserId = userId
+                UserId = context.AccountInfo.GameUserId ?? userId
             });
 
             var notices = (response.NoticeInfoList ?? new())

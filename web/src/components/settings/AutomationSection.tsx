@@ -14,6 +14,8 @@ import { jobsApi } from '@/api/jobs-service';
 import { useToast } from '@/hooks/use-toast';
 
 interface AutomationSectionProps {
+    /** 设置页正在显示的账户 (可能不是当前账户) */
+    accountId?: number;
     config: AutoJobModel;
     onChange: (config: AutoJobModel) => void;
     onResetCron: (key: keyof AutoJobModel) => void;
@@ -49,17 +51,18 @@ const standaloneCrons = [
     { key: 'hourlyJobCron', labelKey: 'AUTO_STANDALONE_HOURLY' },
 ] as const;
 
-export function AutomationSection({ config, onChange, onResetCron }: AutomationSectionProps) {
+export function AutomationSection({ accountId, config, onChange, onResetCron }: AutomationSectionProps) {
     const { t } = useLocalizationStore();
-    const { currentAccountId } = useAccountStore();
+    const currentAccountId = useAccountStore().currentAccountId;
+    const runAccountId = accountId ?? currentAccountId;
     const { toast } = useToast();
     const [running, setRunning] = useState<string | null>(null);
 
     const runNow = async (actionKey: string) => {
-        if (!currentAccountId || running) return;
+        if (!runAccountId || running) return;
         setRunning(actionKey);
         try {
-            await jobsApi.runAction(currentAccountId, actionKey);
+            await jobsApi.runAction(runAccountId, actionKey);
             toast({ title: t('AUTO_RUN_NOW_DONE', [t(`ACTION_${actionKey}`)]) });
         } catch (error) {
             console.error('Run action failed:', error);
@@ -71,7 +74,7 @@ export function AutomationSection({ config, onChange, onResetCron }: AutomationS
 
     const runButton = (actionKey: string) => (
         <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" title={t('AUTO_RUN_NOW')}
-            disabled={!currentAccountId || running !== null} onClick={() => runNow(actionKey)}>
+            disabled={!runAccountId || running !== null} onClick={() => runNow(actionKey)}>
             {running === actionKey ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
         </Button>
     );
@@ -118,8 +121,8 @@ export function AutomationSection({ config, onChange, onResetCron }: AutomationS
                 <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
                     {defaultActions.map((actionKey) => (
                         <div key={actionKey} className="flex items-center justify-between space-x-2 rounded-lg border p-2">
-                            <Label htmlFor={`${listKey}-${actionKey}`} className="flex flex-col space-y-1">
-                                <span className="text-sm">{t(`ACTION_${actionKey}`)}</span>
+                            <Label htmlFor={`${listKey}-${actionKey}`} className="min-w-0 flex-1">
+                                <span className="text-sm [overflow-wrap:anywhere]">{t(`ACTION_${actionKey}`)}</span>
                             </Label>
                             <div className="flex items-center gap-1">
                                 {runButton(actionKey)}
@@ -157,8 +160,8 @@ export function AutomationSection({ config, onChange, onResetCron }: AutomationS
                         <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
                             {simpleSwitches.map(({ key, labelKey }) => (
                                 <div key={key} className="flex items-center justify-between space-x-2 rounded-lg border p-2">
-                                    <Label htmlFor={key} className="flex flex-col space-y-1">
-                                        <span>{t(labelKey)}</span>
+                                    <Label htmlFor={key} className="min-w-0 flex-1">
+                                        <span className="[overflow-wrap:anywhere]">{t(labelKey)}</span>
                                     </Label>
                                     <Switch
                                         id={key}
@@ -261,7 +264,7 @@ export function AutomationSection({ config, onChange, onResetCron }: AutomationS
                                 <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
                                     {manualActions.map((actionKey) => (
                                         <div key={actionKey} className="flex items-center justify-between space-x-2 rounded-lg border p-2">
-                                            <span className="text-sm">{t(`ACTION_${actionKey}`)}</span>
+                                            <span className="min-w-0 text-sm [overflow-wrap:anywhere]">{t(`ACTION_${actionKey}`)}</span>
                                             {runButton(actionKey)}
                                         </div>
                                     ))}

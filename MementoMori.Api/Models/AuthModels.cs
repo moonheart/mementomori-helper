@@ -14,6 +14,8 @@ public class AccountDto
     public bool IsLoggedIn { get; set; }
     public DateTime? LastLoginTime { get; set; }
     public long? CurrentWorldId { get; set; }
+    /// <summary>有值 = 这是另一个账号在固定世界单独跑的角色, 登录游戏用这个 UserId</summary>
+    public long? GameUserId { get; set; }
 }
 
 [ExportTsClass]

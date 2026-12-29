@@ -23,7 +23,8 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Loader2, MoreVertical, Plus, Trash2, LogIn, ArrowRight, Copy, RefreshCw, UserPlus } from 'lucide-react';
+import { Loader2, MoreVertical, Plus, Trash2, LogIn, ArrowRight, Copy, RefreshCw, UserPlus, ChevronDown, ChevronRight, Globe } from 'lucide-react';
+import type { AccountDto } from '@/api/generated/accountDto';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useLocalizationStore } from '@/store/localization-store';
@@ -34,6 +35,7 @@ export function AccountManagement() {
     const [showAddDialog, setShowAddDialog] = useState(false);
     const [deleteUserId, setDeleteUserId] = useState<number | null>(null);
     const [loginLoading, setLoginLoading] = useState<number | null>(null);
+    const [collapsed, setCollapsed] = useState<number[]>([]);
     const { toast } = useToast();
     const { t } = useTranslation();
     const currentLanguage = useLocalizationStore((state) => state.currentLanguage);
@@ -164,6 +166,45 @@ export function AccountManagement() {
         if (await handleLogin(userId, clientKey)) handleEnterAccount(userId);
     };
 
+    // 同一个游戏账号在别的世界单独跑的角色, 显示在主账号下面 (不是另一个账号)
+    const worldsOf = (account: AccountDto) => accounts.filter(a => a.gameUserId === account.userId);
+    const topLevel = accounts.filter(a => a.gameUserId == null || !accounts.some(p => p.userId === a.gameUserId));
+    const deleting = accounts.find(a => a.userId === deleteUserId);
+
+    const renderActions = (account: AccountDto) => {
+        const busy = loginLoading === account.userId;
+        return (
+                <div className="flex w-full items-center justify-end gap-1 sm:w-auto">
+                    <Button onClick={() => openAccount(account.userId, account.clientKey, account.isLoggedIn)} disabled={busy} className="min-w-28">
+                        {busy ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : account.isLoggedIn ? (
+                            <>{t('ACCOUNT_OPEN')}<ArrowRight className="ml-2 h-4 w-4" /></>
+                        ) : (
+                            <><LogIn className="mr-2 h-4 w-4" />{t('ACCOUNT_LOGIN')}</>
+                        )}
+                    </Button>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" aria-label={t('ACCOUNT_MORE')}>
+                                <MoreVertical className="h-4 w-4" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => handleLogin(account.userId, account.clientKey)} disabled={busy}>
+                                <RefreshCw className="mr-2 h-4 w-4" />
+                                {t('ACCOUNT_RELOGIN')}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="text-destructive" onClick={() => setDeleteUserId(account.userId)}>
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                {account.gameUserId != null ? t('ACCOUNT_STOP_WORLD') : t('ACCOUNT_REMOVE')}
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
+        );
+    };
+
     return (
         <div className="space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
@@ -197,9 +238,10 @@ export function AccountManagement() {
                 </Card>
             ) : (
                 <ul className="space-y-3">
-                    {accounts.map((account) => {
+                    {topLevel.map((account) => {
                         const isCurrent = currentAccountId === account.userId;
-                        const busy = loginLoading === account.userId;
+                        const worlds = worldsOf(account);
+                        const open = !collapsed.includes(account.userId);
                         return (
                             <li key={account.userId}>
                                 <Card className={isCurrent ? 'border-primary/40 shadow-sm' : ''}>
@@ -223,7 +265,7 @@ export function AccountManagement() {
                                                 {isCurrent && <Badge variant="secondary" className="text-xs">{t('ACCOUNT_CURRENT')}</Badge>}
                                             </div>
                                             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted-foreground">
-                                                <WorldSelect userId={account.userId} currentWorldId={account.currentWorldId} onSwitched={loadAccounts} />
+                                                <WorldSelect userId={account.userId} currentWorldId={account.currentWorldId} pinned={account.gameUserId != null} onSwitched={loadAccounts} />
                                                 <button
                                                     type="button"
                                                     onClick={() => copyId(account.userId)}
@@ -239,35 +281,43 @@ export function AccountManagement() {
                                             </div>
                                         </div>
 
-                                        <div className="flex w-full items-center justify-end gap-1 sm:w-auto">
-                                            <Button onClick={() => openAccount(account.userId, account.clientKey, account.isLoggedIn)} disabled={busy} className="min-w-28">
-                                                {busy ? (
-                                                    <Loader2 className="h-4 w-4 animate-spin" />
-                                                ) : account.isLoggedIn ? (
-                                                    <>{t('ACCOUNT_OPEN')}<ArrowRight className="ml-2 h-4 w-4" /></>
-                                                ) : (
-                                                    <><LogIn className="mr-2 h-4 w-4" />{t('ACCOUNT_LOGIN')}</>
-                                                )}
-                                            </Button>
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button variant="ghost" size="icon" aria-label={t('ACCOUNT_MORE')}>
-                                                        <MoreVertical className="h-4 w-4" />
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end">
-                                                    <DropdownMenuItem onClick={() => handleLogin(account.userId, account.clientKey)} disabled={busy}>
-                                                        <RefreshCw className="mr-2 h-4 w-4" />
-                                                        {t('ACCOUNT_RELOGIN')}
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuItem className="text-destructive" onClick={() => setDeleteUserId(account.userId)}>
-                                                        <Trash2 className="mr-2 h-4 w-4" />
-                                                        {t('ACCOUNT_REMOVE')}
-                                                    </DropdownMenuItem>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
-                                        </div>
+                                        {renderActions(account)}
                                     </CardContent>
+                                    {worlds.length > 0 && (
+                                        <div className="border-t px-4 pb-3 pt-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => setCollapsed(c => open ? [...c, account.userId] : c.filter(x => x !== account.userId))}
+                                                className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                                            >
+                                                {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+                                                {t('ACCOUNT_OTHER_WORLDS', [worlds.length])}
+                                            </button>
+                                            {open && (
+                                                <ul className="mt-2 space-y-1.5">
+                                                    {worlds.map(w => (
+                                                        <li key={w.userId} className={`flex flex-wrap items-center gap-3 rounded-md border px-3 py-2 ${currentAccountId === w.userId ? 'border-primary/40' : ''}`}>
+                                                            <Globe className="h-4 w-4 shrink-0 text-muted-foreground" />
+                                                            <div className="min-w-0 flex-1">
+                                                                <div className="flex flex-wrap items-center gap-2 text-sm">
+                                                                    <span className="font-medium">{t('[TitleWarningListWorld]')} {w.currentWorldId}</span>
+                                                                    <span className="truncate text-muted-foreground">{w.name}</span>
+                                                                    <span className={`text-xs ${w.isLoggedIn ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`}>
+                                                                        {w.isLoggedIn ? t('[Online]') : t('ACCOUNT_OFFLINE')}
+                                                                    </span>
+                                                                    {currentAccountId === w.userId && <Badge variant="secondary" className="text-xs">{t('ACCOUNT_CURRENT')}</Badge>}
+                                                                </div>
+                                                                {w.lastLoginTime && (
+                                                                    <span className="text-xs text-muted-foreground">{t('ACCOUNT_LAST_LOGIN', [formatLastLogin(w.lastLoginTime)])}</span>
+                                                                )}
+                                                            </div>
+                                                            {renderActions(w)}
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            )}
+                                        </div>
+                                    )}
                                 </Card>
                             </li>
                         );
@@ -283,9 +333,9 @@ export function AccountManagement() {
             <AlertDialog open={!!deleteUserId} onOpenChange={() => setDeleteUserId(null)}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>{t('ACCOUNT_CONFIRM_DELETE')}</AlertDialogTitle>
+                        <AlertDialogTitle>{deleting?.gameUserId != null ? t('ACCOUNT_CONFIRM_STOP_WORLD', [deleting.currentWorldId]) : t('ACCOUNT_CONFIRM_DELETE')}</AlertDialogTitle>
                         <AlertDialogDescription>
-                            {t('ACCOUNT_CONFIRM_DELETE_DESC')}
+                            {deleting?.gameUserId != null ? t('ACCOUNT_CONFIRM_STOP_WORLD_DESC') : t('ACCOUNT_CONFIRM_DELETE_DESC')}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

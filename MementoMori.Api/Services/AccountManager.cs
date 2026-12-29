@@ -195,6 +195,31 @@ public partial class AccountManager
         return MapToDto(entity);
     }
 
+    /// <summary>把一个账号在另一个世界的角色加成单独的 bot 账户 (主键用那个角色的 PlayerId), 和原账户同时跑</summary>
+    public AccountDto AddWorldAccount(AccountDto parent, long playerId, long worldId, string name)
+    {
+        if (_fsql.Select<AccountEntity>().Where(a => a.UserId == playerId).Any())
+            throw new InvalidOperationException($"World {worldId} already runs as its own account");
+
+        var parentEntity = _fsql.Select<AccountEntity>().Where(a => a.UserId == parent.UserId).First();
+        var entity = new AccountEntity
+        {
+            UserId = playerId,
+            GameUserId = parent.GameUserId ?? parent.UserId,
+            ClientKey = parent.ClientKey,
+            Name = name,
+            CurrentWorldId = worldId,
+            OrtegaUuid = parentEntity?.OrtegaUuid ?? string.Empty // 同一台 "设备"
+        };
+        _fsql.Insert(entity).ExecuteAffrows();
+        return MapToDto(entity);
+    }
+
+    /// <summary>这个游戏账号已经单独在跑的世界</summary>
+    public List<long> GetSeparateWorlds(long gameUserId) => _fsql.Select<AccountEntity>()
+        .Where(a => a.GameUserId == gameUserId && a.CurrentWorldId != null)
+        .ToList(a => a.CurrentWorldId!.Value);
+
     /// <summary>
     /// 删除账号
     /// </summary>
@@ -295,6 +320,7 @@ public partial class AccountManager
             Name = entity.Name,
             LastLoginTime = entity.LastLoginTime,
             CurrentWorldId = entity.CurrentWorldId,
+            GameUserId = entity.GameUserId,
             IsLoggedIn = false // 初始状态为未登录，由 UpdateLoginStatus 或内存状态决定
         };
     }

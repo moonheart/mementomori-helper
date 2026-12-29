@@ -94,6 +94,12 @@ public partial class SettingsController : ControllerBase
             {
                 return BadRequest(new { error = "Invalid JSON data" });
             }
+
+            // 今日刷新次数是机器人自己记的进度, 不让网页 (或从别的账户粘贴的设置) 覆盖
+            if (typedValue is BountyQuestOption bountyQuest)
+            {
+                bountyQuest.TodayRefreshCount = (await _settingService.GetBountyQuestSettingsAsync(userId)).TodayRefreshCount;
+            }
             
             // 保存到数据库 (统一使用小写键名)
             await _settingService.SaveSettingAsync(userId, key, typedValue);
