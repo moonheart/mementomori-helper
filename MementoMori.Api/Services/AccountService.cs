@@ -107,6 +107,7 @@ public partial class AccountService
         var world = (await GetWorldsAsync(userId)).FirstOrDefault(w => w.WorldId == worldId)
                     ?? throw new InvalidOperationException($"No character in world {worldId}");
         var added = _accountManager.AddWorldAccount(context.AccountInfo, world.PlayerId, worldId, world.Name);
+        await _settingService.InitializeDefaultSettingsAsync(added.UserId);
         return await LoginAsync(added.UserId, added.ClientKey);
     }
 

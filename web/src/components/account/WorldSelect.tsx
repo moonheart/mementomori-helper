@@ -32,12 +32,12 @@ export function WorldSelect({ userId, currentWorldId, pinned, onSwitched }: { us
         if (worldId === currentWorldId) return;
         setBusy(true);
         try {
-            if (also) {
-                await accountApi.addWorldAccount(userId, worldId);
-                toast({ title: t('WORLD_ADDED_SEPARATE', [worldId]) });
+            // LoginAsync 出错时也是 200 + success=false
+            const result = also ? await accountApi.addWorldAccount(userId, worldId) : await accountApi.switchWorld(userId, worldId);
+            if (result.success) {
+                toast({ title: t(also ? 'WORLD_ADDED_SEPARATE' : 'WORLD_SWITCHED', [worldId]) });
             } else {
-                await accountApi.switchWorld(userId, worldId);
-                toast({ title: t('WORLD_SWITCHED', [worldId]) });
+                toast({ title: t('WORLD_SWITCH_FAILED'), description: result.message, variant: 'destructive' });
             }
             setWorlds(null);
             onSwitched();
