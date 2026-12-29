@@ -66,7 +66,10 @@ export function SettingsPage() {
     const [guildTower, setGuildTower] = useState<GuildTowerOption>(() => ({ ...new GuildTowerOption() }));
 
     // 加载配置数据
+    // 切换查看的账户时, 慢回来的旧账户数据不能盖掉新账户的 (不然改一下就把旧账户的设置存到新账户)
+    const loadSeq = useRef(0);
     const loadSettings = useCallback(async (userId: number) => {
+        const seq = ++loadSeq.current;
         setLoading(true);
         try {
             const [
@@ -96,6 +99,7 @@ export function SettingsPage() {
                 settingsApi.getSetting<ItemsConfig>(userId, 'items'),
                 settingsApi.getSetting<GuildTowerOption>(userId, 'guildtower')
             ]);
+            if (seq !== loadSeq.current) return;
 
             if (autoJobData) setAutoJob(autoJobData);
             if (battleLeagueData) setBattleLeague(battleLeagueData);
@@ -118,7 +122,7 @@ export function SettingsPage() {
                 description: t('SETTINGS_LOAD_FAILED_DESC')
             });
         } finally {
-            setLoading(false);
+            if (seq === loadSeq.current) setLoading(false);
         }
     }, [t, toast]);
 
@@ -138,6 +142,7 @@ export function SettingsPage() {
     valuesRef.current = values;
 
     // 保存配置处理: 显示的账户整项保存; 同时编辑的账户只覆盖这次改动的字段, 其他字段保留它们自己的
+    const alsoChain = useRef<Promise<unknown>>(Promise.resolve());
     const handleSave = async (key: string, value: unknown, fields?: string[]) => {
         if (!viewId) return;
         const prev = valuesRef.current[key] as Record<string, unknown> | undefined;
@@ -146,12 +151,15 @@ export function SettingsPage() {
             const next = value as Record<string, unknown>;
             // 粘贴时传入粘贴的字段 (全部写过去); 普通编辑时只写改了的字段
             const changed = fields ?? Object.keys(next).filter(f => JSON.stringify(next[f]) !== JSON.stringify(prev?.[f]));
-            if (changed.length > 0) {
-                await Promise.all(alsoIds.map(async (id) => {
+            if (changed.length > 0 && alsoIds.length > 0) {
+                // 一个接一个: 两次快速修改并行 "读-合并-写" 的话, 后写的会把前一次改的字段覆盖回去
+                const run = alsoChain.current.then(() => Promise.all(alsoIds.map(async (id) => {
                     const current = await settingsApi.getSetting<Record<string, unknown>>(id, key);
                     const patch = Object.fromEntries(changed.map(f => [f, next[f]]));
                     await settingsApi.saveSetting(id, key, { ...current, ...patch });
-                }));
+                })));
+                alsoChain.current = run.catch(() => undefined);
+                await run;
             }
             toast({
                 title: t('SETTINGS_SAVE_SUCCESS_TITLE'),

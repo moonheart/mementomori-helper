@@ -102,13 +102,18 @@ public partial class AccountService
     public async Task<SimpleLoginResponse> AddWorldAccountAsync(long userId, long worldId)
     {
         var context = await _accountManager.GetOrCreateAsync(userId);
+        if (context.AccountInfo.GameUserId != null)
+            throw new InvalidOperationException("Add other worlds from the main account");
         if (context.AccountInfo.CurrentWorldId == worldId)
             throw new InvalidOperationException($"World {worldId} is the one this account already runs");
         var world = (await GetWorldsAsync(userId)).FirstOrDefault(w => w.WorldId == worldId)
                     ?? throw new InvalidOperationException($"No character in world {worldId}");
         var added = _accountManager.AddWorldAccount(context.AccountInfo, world.PlayerId, worldId, world.Name);
         await _settingService.InitializeDefaultSettingsAsync(added.UserId);
-        return await LoginAsync(added.UserId, added.ClientKey);
+        var login = await LoginAsync(added.UserId, added.ClientKey);
+        // 第一次登录失败就别留下这一行, 不然这个世界显示 "已单独运行" 却没登录, 也没法重试
+        if (!login.Success) await DeleteAccountAsync(added.UserId);
+        return login;
     }
 
     /// <summary>换到另一个世界的角色并重新登录 (之后自动登录也会留在这个世界)</summary>
@@ -159,7 +164,14 @@ public partial class AccountService
             // 单独跑的世界不能退回别的世界, 不然会和主账户登进同一个角色
             if (latestWorld == null && context.AccountInfo.GameUserId != null)
                 throw new InvalidOperationException($"No character in world {context.AccountInfo.CurrentWorldId}");
-            latestWorld ??= playerDataList.OrderByDescending(p => p.PlayerRank).ThenByDescending(p => p.LastLoginTime).First();
+            // 主账户退回时跳过已经单独在跑的世界 (同一个角色两个会话会互相挤掉)
+            if (latestWorld == null)
+            {
+                var separate = _accountManager.GetSeparateWorlds(GameUserId(context.AccountInfo));
+                latestWorld = playerDataList.Where(p => !separate.Contains(p.WorldId))
+                    .OrderByDescending(p => p.PlayerRank).ThenByDescending(p => p.LastLoginTime).FirstOrDefault()
+                    ?? throw new InvalidOperationException("Every world of this account already runs on its own");
+            }
             
             // 4. 执行真正登录流程（发送 LoginPlayerRequest，建立 Session）
             _logger.LogInformation("Attempting full login for user {UserId} on World {WorldId}", userId, latestWorld.WorldId);
