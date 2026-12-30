@@ -21,7 +21,7 @@ import (
 	"time"
 )
 
-const launcherVersion = "0.1.0"
+const launcherVersion = "0.1.1"
 
 type ReleaseInfo struct {
 	Tag         string `json:"tag_name"`
