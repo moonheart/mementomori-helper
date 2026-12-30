@@ -18,6 +18,7 @@ import { LoginDailyRewardInfo } from '@/api/generated/loginDailyRewardInfo';
 import { LoginCountRewardInfo } from '@/api/generated/loginCountRewardInfo';
 import { useMasterData } from '@/hooks/useMasterData';
 import { useItemName } from '@/hooks/useItemName';
+import { useTimeManager } from '@/hooks/useTimeManager';
 import { useTranslation } from '@/hooks/useTranslation';
 
 import { cn } from '@/lib/utils';
@@ -35,6 +36,7 @@ export function MonthlyLoginBonusDialog({ open, onOpenChange }: MonthlyLoginBonu
     const [receiveSuccess, setReceiveSuccess] = useState<{day: number, items: string} | null>(null);
     const [selectedDay, setSelectedDay] = useState<number | null>(null);
     const { t } = useTranslation();
+    const timeManager = useTimeManager();
     const { getItemName, isLoading: isItemNameLoading } = useItemName();
 
     // 获取当前月份的 Master 数据
@@ -60,10 +62,10 @@ export function MonthlyLoginBonusDialog({ open, onOpenChange }: MonthlyLoginBonu
         }
     }, [open]);
 
-    // 数据加载完成后，默认选中今天（如果今天未领取）
+    // 数据加载完成后，默认选中今天（如果今天未领取）; 今天按服务器日期算
     useEffect(() => {
         if (info && !loading) {
-            const currentDay = new Date().getDate();
+            const currentDay = timeManager.getServerDate().getUTCDate();
             const isTodayReceived = info.receivedDailyRewardDayList?.includes(currentDay);
             if (!isTodayReceived) {
                 setSelectedDay(currentDay);
@@ -122,8 +124,8 @@ export function MonthlyLoginBonusDialog({ open, onOpenChange }: MonthlyLoginBonu
     const isReceivedDaily = (day: number) => info?.receivedDailyRewardDayList?.includes(day) ?? false;
     const isReceivedCount = (dayCount: number) => info?.receivedLoginCountRewardDayList?.includes(dayCount) ?? false;
 
-    // 根据实际日期计算今天是这个月的第几天
-    const today = new Date().getDate();
+    // 根据服务器日期计算今天是这个月的第几天
+    const today = timeManager.getServerDate().getUTCDate();
 
     const isAllLoading = loading || loadingMb || loadingRewardList || isItemNameLoading;
 

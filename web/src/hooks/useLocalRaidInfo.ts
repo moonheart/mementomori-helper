@@ -66,8 +66,9 @@ export function useLocalRaidInfo() {
         }
 
         const schedule = bonusScheduleTable[0];
-        const now = new Date(timeManager.getServerNowMs());
-        const currentTime = now.getHours() * 100 + now.getMinutes();
+        // 服务器时间戳取墙上时间须用 UTC getter
+        const now = timeManager.getServerDate();
+        const currentTime = now.getUTCHours() * 100 + now.getUTCMinutes();
         const toHHMM = (timeValue: number) => Math.floor(timeValue / 100);
 
         for (const time of schedule.localRaidStartEndTimes) {

@@ -139,8 +139,8 @@ export function TimeSpaceCavePage() {
         if (!battleInfo) return;
 
         const updateTimer = () => {
-            const now = timeManager.getServerNowMs();
-            const remaining = battleInfo.utcEndTimeStamp - now;
+            // utcEndTimeStamp 是 UTC epoch, 与服务器本地时间戳口径不同, 直接和 Date.now() 比较
+            const remaining = battleInfo.utcEndTimeStamp - Date.now();
             if (remaining > 0) {
                 setRefreshTimeLeft(timeManager.formatTimeSpan(remaining));
             } else {

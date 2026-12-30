@@ -28,7 +28,6 @@ import { toast } from '@/hooks/use-toast';
 import { reportApiError } from '@/lib/api-error-reporter';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useItemName } from '@/hooks/useItemName';
-import { useMasterTable } from '@/hooks/useMasterData';
 import { useTimeManager } from '@/hooks/useTimeManager';
 import { ItemType } from '@/api/generated/itemType';
 import { BountyQuestType } from '@/api/generated/bountyQuestType';
@@ -40,7 +39,6 @@ import { BountyQuestInfo } from '@/api/generated/bountyQuestInfo';
 import { UserBountyQuestDtoInfo } from '@/api/generated/userBountyQuestDtoInfo';
 import { BountyQuestConditionInfo } from '@/api/generated/bountyQuestConditionInfo';
 import { UserItem } from '@/api/generated/userItem';
-import { TimeServerMB } from '@/api/generated/timeServerMB';
 
 interface ProcessedQuest {
     id: number;
@@ -77,32 +75,13 @@ export function WishingFountainPage() {
     const [quests, setQuests] = useState<ProcessedQuest[]>([]);
     const [serverTime, setServerTime] = useState(() => timeManager.getServerNowMs());
 
-    const { data: timeServers } = useMasterTable<TimeServerMB>('TimeServerTable');
     const { getItemName } = useItemName();
     const items = useAccountStore((s) => s.getCurrentUserSyncData())?.userItemDtoInfo;
     const diamonds = getUserItemCount(items, ItemType.CurrencyFree, 1, true);
     const [quickId, setQuickId] = useState<number | null>(null);
     const [quicking, setQuicking] = useState(false);
 
-    // 初始化服务器时间偏移
-    useEffect(() => {
-        const initTime = async () => {
-            try {
-                const res = await ortegaApi.user.getUserData({});
-                if (res.userSyncData && timeServers) {
-                    const ts = timeServers.find(s => s.timeServerType === res.userSyncData?.timeServerId);
-                    if (ts) {
-                        timeManager.setDiffFromUtc(ts.differenceDateTimeFromUtc);
-                    }
-                }
-            } catch (error) {
-                console.error('Failed to init time manager:', error);
-            }
-        };
-        if (timeServers) {
-            initTime();
-        }
-    }, [timeServers]);
+    // 服务器时间偏移由 useTimeManager 自动初始化
 
     const fetchQuests = useCallback(async (silent = false) => {
         try {

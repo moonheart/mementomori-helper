@@ -20,8 +20,6 @@ import { useLocalizationStore } from '@/store/localization-store';
 import { useAccountStore } from '@/store/accountStore';
 import { useUserStore } from '@/store/userStore';
 import { useTimeManager } from '@/hooks/useTimeManager';
-import { useMasterStore } from '@/store/masterStore';
-import { TimeServerMB } from '@/api/generated/timeServerMB';
 import { untilReady } from '@/lib/retry';
 
 export function Header({ onMenu }: { onMenu: () => void }) {
@@ -31,11 +29,10 @@ export function Header({ onMenu }: { onMenu: () => void }) {
     const setCurrentAccount = useAccountStore((state) => state.setCurrentAccount);
     const setUserInfo = useUserStore((state) => state.setUserInfo);
     const timeManager = useTimeManager();
-    const getTable = useMasterStore((state) => state.getTable);
     const [status, setStatus] = useState<UserStatusDtoInfo | null>(null);
     const [serverTimeStr, setServerTimeStr] = useState('--:--:--');
 
-    // 获取用户数据，并初始化时间偏移
+    // 获取用户数据 (服务器时间偏移由 useTimeManager 自动初始化)
     useEffect(() => {
         let cancelled = false;
 
@@ -52,33 +49,21 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                 setStatus(statusInfo);
                 setUserInfo(statusInfo);
             }
-            // 初始化服务器时间偏移
-            try {
-                const timeServerId = response.userSyncData.timeServerId;
-                if (timeServerId) {
-                    const timeServers = await getTable<TimeServerMB>('TimeServerTable');
-                    const ts = timeServers.find(s => s.timeServerType === timeServerId);
-                    if (ts?.differenceDateTimeFromUtc) {
-                        timeManager.setDiffFromUtc(ts.differenceDateTimeFromUtc);
-                    }
-                }
-            } catch (error) {
-                console.error('Failed to fetch header user data:', error);
-            }
         }
 
         fetchHeaderData();
         return () => { cancelled = true; };
-    }, [currentAccountId, setUserInfo, getTable, timeManager]);
+    }, [currentAccountId, setUserInfo]);
 
     // 每秒刷新服务器时间显示
     useEffect(() => {
         const update = () => {
-            const d = new Date(timeManager.getServerNowMs());
+            // getServerNowMs 是服务器本地时间戳, 墙上时间须用 UTC getter 取
+            const d = timeManager.getServerDate();
             const pad = (n: number) => n.toString().padStart(2, '0');
             setServerTimeStr(
-                `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ` +
-                `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+                `${d.getUTCFullYear()}/${pad(d.getUTCMonth() + 1)}/${pad(d.getUTCDate())} ` +
+                `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`
             );
         };
         update();

@@ -28,12 +28,14 @@ import { PresentBoxDialog } from '@/components/present/PresentBoxDialog';
 import { EventPortalDialog } from '@/components/eventPortal/EventPortalDialog';
 import { WeeklyTopicsDialog } from '@/components/weeklyTopics/WeeklyTopicsDialog';
 import { AutopilotOverview } from '@/components/autopilot/AutopilotOverview';
+import { useTimeManager } from '@/hooks/useTimeManager';
 import { untilReady } from '@/lib/retry';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { fetchAppUpdate, AppUpdateInfo } from '@/lib/app-update';
 
 export function DashboardPage() {
     const navigate = useNavigate();
+    const timeManager = useTimeManager();
     const { t } = useLocalizationStore();
     const currentLanguage = useLocalizationStore(state => state.currentLanguage);
     const [userData, setUserData] = useState<UserSyncData | null>(null);
@@ -163,9 +165,10 @@ export function DashboardPage() {
         alerts.push({ type: 'success', message: t('DASHBOARD_ALERT_VIP_DAILY') });
     }
 
-    const now = new Date();
-    const currentHour = now.getHours();
-    const currentMinute = now.getMinutes();
+    // 幻影神殿/公会战时段是服务器时间, 用服务器时间取墙上时间 (UTC getter)
+    const now = timeManager.getServerDate();
+    const currentHour = now.getUTCHours();
+    const currentMinute = now.getUTCMinutes();
     const currentTimeMinutes = currentHour * 60 + currentMinute;
 
     // 幻影神殿活跃时段: 12:30-13:30, 19:30-20:30
