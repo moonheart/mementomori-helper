@@ -9,6 +9,7 @@ const (
 	LangZhHant = "zh-Hant"
 	LangJa     = "ja"
 	LangKo     = "ko"
+	LangEn     = "en"
 )
 
 type Strings struct {
@@ -106,6 +107,11 @@ type Strings struct {
 	AboutAndUpdate  string
 	CheckingUpdate  string
 	VerPrefixFmt    string
+	UpdateFoundFmt  string
+	UpdateLatestFmt string
+	UpdateNoneFmt   string
+	UpdateFailedPre string
+	UpdateHttpFmt   string
 
 	// Network Tab
 	SourceAndProxy string
@@ -128,7 +134,7 @@ type Strings struct {
 
 func normalizeLang(lang string) string {
 	switch lang {
-	case LangAuto, LangZhHans, LangZhHant, LangJa, LangKo:
+	case LangAuto, LangZhHans, LangZhHant, LangJa, LangKo, LangEn:
 		return lang
 	default:
 		return LangAuto
@@ -137,7 +143,7 @@ func normalizeLang(lang string) string {
 
 func resolveLang(setting, systemLocale string) string {
 	switch setting {
-	case LangZhHans, LangZhHant, LangJa, LangKo:
+	case LangZhHans, LangZhHant, LangJa, LangKo, LangEn:
 		return setting
 	}
 	loc := strings.ToLower(strings.TrimSpace(systemLocale))
@@ -156,8 +162,10 @@ func resolveLang(setting, systemLocale string) string {
 		return LangJa
 	case strings.HasPrefix(loc, "ko"):
 		return LangKo
+	case strings.HasPrefix(loc, "en"):
+		return LangEn
 	default:
-		return LangZhHans
+		return LangEn
 	}
 }
 
@@ -169,8 +177,10 @@ func stringsFor(lang string) Strings {
 		return jaStrings
 	case LangKo:
 		return koStrings
+	case LangEn:
+		return enStrings
 	default:
-		return zhHansStrings
+		return enStrings
 	}
 }
 
@@ -260,6 +270,11 @@ var zhHansStrings = Strings{
 	AboutAndUpdate:  "关于与检查更新",
 	CheckingUpdate:  "正在检查启动器更新...",
 	VerPrefixFmt:    "当前版本 v%s",
+	UpdateFoundFmt:  "发现新版本 %s（当前 v%s）",
+	UpdateLatestFmt: "当前已是最新版本（v%s）",
+	UpdateNoneFmt:   "当前版本 v%s（暂无 launcher-v* 发布）",
+	UpdateFailedPre: "检查失败: ",
+	UpdateHttpFmt:   "GitHub API 返回 HTTP %d",
 	SourceAndProxy:  "下载源、镜像与代理",
 	RepoLabel:       "GitHub 仓库（owner/repo）",
 	MirrorLabel:     "自定义镜像前缀（留空直连 GitHub）",
@@ -360,6 +375,11 @@ var zhHantStrings = Strings{
 	AboutAndUpdate:  "關於與檢查更新",
 	CheckingUpdate:  "正在檢查啟動器更新...",
 	VerPrefixFmt:    "目前版本 v%s",
+	UpdateFoundFmt:  "發現新版本 %s（目前 v%s）",
+	UpdateLatestFmt: "目前已是最新版本（v%s）",
+	UpdateNoneFmt:   "目前版本 v%s（暫無 launcher-v* 發布）",
+	UpdateFailedPre: "檢查失敗: ",
+	UpdateHttpFmt:   "GitHub API 回傳 HTTP %d",
 	SourceAndProxy:  "下載來源、鏡像與代理",
 	RepoLabel:       "GitHub 儲存庫（owner/repo）",
 	MirrorLabel:     "自訂鏡像前綴（留空直連 GitHub）",
@@ -460,6 +480,11 @@ var jaStrings = Strings{
 	AboutAndUpdate:  "バージョン情報・更新確認",
 	CheckingUpdate:  "更新を確認中...",
 	VerPrefixFmt:    "現在のバージョン v%s",
+	UpdateFoundFmt:  "新バージョン %s が見つかりました（現在の v%s）",
+	UpdateLatestFmt: "最新バージョンです（v%s）",
+	UpdateNoneFmt:   "現在のバージョン v%s（launcher-v* リリースはまだありません）",
+	UpdateFailedPre: "チェック失敗: ",
+	UpdateHttpFmt:   "GitHub API が HTTP %d を返しました",
 	SourceAndProxy:  "ダウンロード元・ミラー・プロキシ",
 	RepoLabel:       "GitHub リポジトリ（owner/repo）",
 	MirrorLabel:     "カスタムミラー接頭辞（空欄で GitHub 直結）",
@@ -560,6 +585,11 @@ var koStrings = Strings{
 	AboutAndUpdate:  "정보 및 업데이트 확인",
 	CheckingUpdate:  "업데이트 확인 중...",
 	VerPrefixFmt:    "현재 버전 v%s",
+	UpdateFoundFmt:  "새 버전 %s 발견 (현재 v%s)",
+	UpdateLatestFmt: "최신 버전을 사용 중입니다 (v%s)",
+	UpdateNoneFmt:   "현재 버전 v%s (아직 launcher-v* 릴리스 없음)",
+	UpdateFailedPre: "검사 실패: ",
+	UpdateHttpFmt:   "GitHub API가 HTTP %d를 반환했습니다",
 	SourceAndProxy:  "다운로드 소스, 미러 및 프록시",
 	RepoLabel:       "GitHub 저장소 (owner/repo)",
 	MirrorLabel:     "사용자 지정 미러 접두사 (비워두면 GitHub 직접 연결)",
@@ -572,4 +602,109 @@ var koStrings = Strings{
 	DownloadFailed:  "다운로드 실패: ",
 	LogsCountFmt:    "실행 로그 (%d / %d줄)",
 	FilterPh:        "키워드 필터...",
+}
+
+var enStrings = Strings{
+	LangAuto:        "Auto",
+	AppTitle:        "Helper Launcher",
+	SettingsTitle:   "Launcher Settings",
+	LogsTitle:       "Runtime Logs",
+	Platform:        "Platform",
+	Mode:            "Mode",
+	ModeWebView:     "Embedded WebView",
+	ModeBrowser:     "System Browser",
+	SaveSettings:    "Save Settings",
+	Saved:           "Settings saved",
+	Browse:          "Browse…",
+	OpenDir:         "Open Folder",
+	OpenLogsDir:     "Open Logs Folder",
+	Clear:           "Clear",
+	CopyAll:         "Copy All",
+	Copied:          "Copied",
+	Close:           "Close",
+	Quit:            "Quit",
+	Delete:          "Delete",
+	RefreshList:     "Refresh List",
+	Download:        "Download & Install",
+	CancelDownload:  "Cancel Download",
+	UseAndStart:     "Use & Start",
+	CheckUpdate:     "Check for Updates",
+	OpenDownload:    "Go to Download",
+	TestConn:        "Test Connection",
+	Testing:         "Testing...",
+	Available:       "Available: ",
+	Failed:          "Failed: ",
+	Current:         " (current)",
+	Prerelease:      " (prerelease)",
+	ShowMainWindow:  "Show Main Window",
+	OpenInBrowser:   "Open in Browser",
+	StartService:    "Start Service",
+	StopService:     "Stop Service",
+	RestartService:  "Restart Service",
+	OpenSettings:    "Settings & Version Management",
+	ViewLogs:        "View Logs",
+	OpenDataDir:     "Open Data Folder",
+	NotInstalled:    "No backend version installed yet",
+	NotInstalledTip: "Open \"Settings & Version Management\", configure a mirror/proxy (optional), and download a version.",
+	ServiceStopped:  "Service stopped",
+	ServiceStarting: "Starting service...",
+	ServiceRunning:  "Service running: %s",
+	FirstStartTip:   "The first launch downloads the game Master data automatically, which may take a few minutes.",
+	Installing:      "Installing %s...",
+	DownloadProg:    "Download Progress",
+	PortFallbackFmt: "Preferred port %d is in use, switched to %d; Master data download is required on first launch.",
+	PortFallbackRun: "%s (preferred port %d in use, switched)",
+	CurrentVerFmt:   "Current version: %s",
+	TabOverview:     "Overview",
+	TabGeneral:      "General",
+	TabInstances:    "Instances",
+	TabNetwork:      "Network & Proxy",
+	TabVersions:     "Version Management",
+	HomeTab:         "Home",
+	OpenTab:         "Open",
+	AddInstance:     "+ New Instance",
+	InstanceName:    "Instance Name",
+	SetActive:       "Set as Active",
+	StartAll:        "Start All",
+	StopAll:         "Stop All",
+	AutoRestart:     "Auto-restart on crash (up to 3 times)",
+	ConfirmDelete:   "Confirm Delete",
+	Cancel:          "Cancel",
+	DeleteKeepData:  "Remove config only, keep data folder",
+	GitHubTokenLabel: "GitHub Token (optional, avoids the 60/hour rate limit)",
+	CleanUnusedVers: "Clean Unused Versions",
+	CleanResultFmt:  "Cleaned %d unused version(s)",
+	BackendUpdateFmt: "New version %s available",
+	ReloadTab:       "Reload",
+	NoVersionPick:   "No version selected",
+	KeepOneInstTip:  "At least one instance must be kept",
+	DisplayAndStart: "Display & Startup",
+	Language:        "Interface Language",
+	OpenMode:        "Open Mode",
+	PreferredPort:   "Preferred Port",
+	AutoStart:       "Auto-run backend service on launch",
+	LaunchAtLogin:   "Launch at Login",
+	DataDirSection:  "Data Folder (SQLite / Master / Logs)",
+	DataDirPh:       "Data folder path",
+	DataDirTip:      "Backend versions and the data folder are completely separate; upgrading or rolling back never overwrites your database, configuration, or Master data.",
+	AboutAndUpdate:  "About & Update Check",
+	CheckingUpdate:  "Checking for launcher updates...",
+	VerPrefixFmt:    "Current version v%s",
+	UpdateFoundFmt:  "New version %s found (current v%s)",
+	UpdateLatestFmt: "You're on the latest version (v%s)",
+	UpdateNoneFmt:   "Current version v%s (no launcher-v* releases yet)",
+	UpdateFailedPre: "Check failed: ",
+	UpdateHttpFmt:   "GitHub API returned HTTP %d",
+	SourceAndProxy:  "Download Source, Mirror & Proxy",
+	RepoLabel:       "GitHub Repository (owner/repo)",
+	MirrorLabel:     "Custom Mirror Prefix (leave empty to connect to GitHub directly)",
+	MirrorDirect:    "Direct to GitHub",
+	ProxyLabel:      "Proxy Address (leave empty for none, http:// or socks5://)",
+	ProxyBackend:    "Also use this proxy for the backend service",
+	ChannelAll:      "All",
+	InstalledVers:   "Installed Versions",
+	AvailableVers:   "Available Versions (GitHub Releases)",
+	DownloadFailed:  "Download failed: ",
+	LogsCountFmt:    "Runtime Logs (%d / %d lines)",
+	FilterPh:        "Filter keyword...",
 }

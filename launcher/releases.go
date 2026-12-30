@@ -54,6 +54,10 @@ type LauncherUpdateInfo struct {
 	LatestTag  string
 	ReleaseURL string
 	Message    string
+	// Kind classifies Message for display-time localization in the UI:
+	// "found" | "latest" | "none" | "failed" | "http"; empty uses Message as-is.
+	Kind       string
+	HTTPStatus int
 }
 
 type ghRelease struct {
@@ -182,31 +186,31 @@ func applyAuthHeader(req *http.Request, token string) {
 func checkLauncherUpdate(repo, mirror, proxy, token string) LauncherUpdateInfo {
 	normRepo, err := normalizeRepo(repo)
 	if err != nil {
-		return LauncherUpdateInfo{Checked: true, Message: err.Error()}
+		return LauncherUpdateInfo{Checked: true, Kind: "failed", Message: err.Error()}
 	}
 	apiURL := applyMirror(fmt.Sprintf("https://api.github.com/repos/%s/releases?per_page=30", normRepo), mirror)
 	client, err := buildHTTPClient(proxy, 15*time.Second)
 	if err != nil {
-		return LauncherUpdateInfo{Checked: true, Message: err.Error()}
+		return LauncherUpdateInfo{Checked: true, Kind: "failed", Message: err.Error()}
 	}
 	req, err := http.NewRequest(http.MethodGet, apiURL, nil)
 	if err != nil {
-		return LauncherUpdateInfo{Checked: true, Message: err.Error()}
+		return LauncherUpdateInfo{Checked: true, Kind: "failed", Message: err.Error()}
 	}
 	req.Header.Set("User-Agent", "Helper-Launcher/"+launcherVersion)
 	req.Header.Set("Accept", "application/vnd.github+json")
 	applyAuthHeader(req, token)
 	resp, err := client.Do(req)
 	if err != nil {
-		return LauncherUpdateInfo{Checked: true, Message: "检查失败: " + err.Error()}
+		return LauncherUpdateInfo{Checked: true, Kind: "failed", Message: err.Error()}
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return LauncherUpdateInfo{Checked: true, Message: fmt.Sprintf("GitHub API 返回 HTTP %d", resp.StatusCode)}
+		return LauncherUpdateInfo{Checked: true, Kind: "http", HTTPStatus: resp.StatusCode}
 	}
 	var raw []ghRelease
 	if err := json.NewDecoder(resp.Body).Decode(&raw); err != nil {
-		return LauncherUpdateInfo{Checked: true, Message: err.Error()}
+		return LauncherUpdateInfo{Checked: true, Kind: "failed", Message: err.Error()}
 	}
 	for _, r := range raw {
 		if strings.HasPrefix(r.TagName, "launcher-v") {
@@ -216,19 +220,19 @@ func checkLauncherUpdate(repo, mirror, proxy, token string) LauncherUpdateInfo {
 					HasUpdate:  true,
 					LatestTag:  r.TagName,
 					ReleaseURL: r.HTMLURL,
-					Message:    fmt.Sprintf("发现新版本 %s（当前 v%s）", r.TagName, launcherVersion),
+					Kind:       "found",
 				}
 			}
 			return LauncherUpdateInfo{
 				Checked:   true,
 				LatestTag: r.TagName,
-				Message:   fmt.Sprintf("当前已是最新版本（v%s）", launcherVersion),
+				Kind:      "latest",
 			}
 		}
 	}
 	return LauncherUpdateInfo{
 		Checked: true,
-		Message: fmt.Sprintf("当前版本 v%s（暂无 launcher-v* 发布）", launcherVersion),
+		Kind:    "none",
 	}
 }
 

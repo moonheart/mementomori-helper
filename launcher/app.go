@@ -107,8 +107,9 @@ func App(app *core.Scope) {
 
 	desktop.LaunchAtLogin(app, func(on bool) { la.loginAtStartup.Set(on) })
 
+	mainGuarded := false
 	openMain := func() {
-		desktop.OpenWindow(app, desktop.WindowOptions{
+		w := desktop.OpenWindow(app, desktop.WindowOptions{
 			Title:          "Helper Launcher",
 			Key:            "main",
 			Width:          1200,
@@ -116,6 +117,17 @@ func App(app *core.Scope) {
 			TitleBar:       desktop.TitleBarHidden,
 			TitleBarHeight: 42,
 		}, la.mainView)
+		// Closing the main window hides it to the tray instead of destroying
+		// it: the tray icon is owned by this window on Windows, so destroying
+		// it would remove the icon and strand a windowless process.
+		if w != nil && !mainGuarded {
+			mainGuarded = true
+			win := w
+			win.OnClosing(app, func(c *core.WindowClosing) {
+				c.Cancel()
+				win.Hide()
+			})
+		}
 	}
 	openHomeSection := func(section string) {
 		la.activeTab.Set("home")
@@ -133,7 +145,11 @@ func App(app *core.Scope) {
 		openMain()
 	}
 
-	desktop.NewTray(app, desktop.TrayOptions{
+	// Open the main window before creating the tray: the tray mount item is
+	// delivered to existing windows, so creating the tray first can lose it.
+	openMain()
+
+	tray := desktop.NewTray(app, desktop.TrayOptions{
 		Tooltip: "Helper Launcher",
 		Icon:    appIconPNG,
 		OnClick: openUI,
@@ -196,13 +212,17 @@ func App(app *core.Scope) {
 				desktop.MenuItem{Label: s.ViewLogs, OnSelect: func() { openHomeSection("logs") }},
 				desktop.MenuItem{Label: s.OpenDataDir, OnSelect: func() { _ = openDirectory(la.activeInstance().DataDir) }},
 				desktop.MenuItem{Separator: true},
-				desktop.MenuItem{Label: s.Quit, Role: desktop.MenuQuit},
+				// No MenuQuit role: the framework fills its label from the system
+				// locale (e.g. 退出 on zh systems) even over an explicit English
+				// "Quit", so localize ourselves and request quit directly.
+				desktop.MenuItem{Label: s.Quit, OnSelect: func() { desktop.RequestQuit(app) }},
 			)
 			return items
 		},
 	})
-
-	openMain()
+	// Re-send the tray config now that the main window exists, so the icon
+	// is applied to it even if the initial mount raced window creation.
+	tray.SetIcon(appIconPNG, false)
 
 	// Silent launcher update + releases check in background.
 	go func() {
@@ -237,6 +257,27 @@ func App(app *core.Scope) {
 
 func (la *launcherApp) s() Strings {
 	return stringsFor(resolveLang(la.config.Get().Language, la.scope.Env().Locale()))
+}
+
+// launcherUpdateText formats the update-check result in the current UI
+// language (the check itself runs in the background and stores raw state).
+func (la *launcherApp) launcherUpdateText() string {
+	info := la.launcherUpdate.Get()
+	s := la.s()
+	switch info.Kind {
+	case "found":
+		return fmt.Sprintf(s.UpdateFoundFmt, info.LatestTag, launcherVersion)
+	case "latest":
+		return fmt.Sprintf(s.UpdateLatestFmt, launcherVersion)
+	case "none":
+		return fmt.Sprintf(s.UpdateNoneFmt, launcherVersion)
+	case "failed":
+		return s.UpdateFailedPre + info.Message
+	case "http":
+		return fmt.Sprintf(s.UpdateHttpFmt, info.HTTPStatus)
+	default:
+		return info.Message
+	}
 }
 
 func statusDotColor(phase string) core.Color {
@@ -936,7 +977,7 @@ func (la *launcherApp) homeWorkspace(cx *core.Scope) core.Node {
 				When: func() bool { return la.launcherUpdate.Get().HasUpdate },
 				Then: func(*core.Scope) core.Node {
 					return core.Box("flex-row items-center justify-between rounded-lg border border-blue-200 bg-blue-50 dark:border-blue-900 dark:bg-blue-950 px-3 py-2",
-						core.Text{Class: "text-xs text-blue-700 dark:text-blue-300", ContentFunc: func() string { return la.launcherUpdate.Get().Message }},
+						core.Text{Class: "text-xs text-blue-700 dark:text-blue-300", ContentFunc: func() string { return la.launcherUpdateText() }},
 						ui.Button{TextFunc: func() string { return la.s().OpenDownload }, Size: ui.SizeSmall, Variant: ui.ButtonOutline, OnPress: func() {
 							if u := la.launcherUpdate.Get().ReleaseURL; u != "" {
 								la.scope.OpenURL(u, nil)
@@ -1099,6 +1140,7 @@ func (la *launcherApp) homeWorkspace(cx *core.Scope) core.Node {
 						OptionsFunc: func() []ui.Option[string] {
 							return []ui.Option[string]{
 								{Value: LangAuto, Label: la.s().LangAuto},
+								{Value: LangEn, Label: "English"},
 								{Value: LangZhHans, Label: "简体"},
 								{Value: LangZhHant, Label: "繁體"},
 								{Value: LangJa, Label: "日本語"},
@@ -1147,7 +1189,7 @@ func (la *launcherApp) homeWorkspace(cx *core.Scope) core.Node {
 						if la.checkingUpdate.Get() {
 							return la.s().CheckingUpdate
 						}
-						return la.launcherUpdate.Get().Message
+						return la.launcherUpdateText()
 					}},
 					core.Box("flex-row gap-2",
 						core.Show{
@@ -1696,21 +1738,28 @@ func (la *launcherApp) logsView(cx *core.Scope) core.Node {
 		core.Scroll{
 			Class: "flex-1 p-3",
 			Children: []core.Node{
-				core.Box("gap-0.5",
-					core.Each(filteredLogs, func(e logEntry) uint64 { return e.ID }, func(_ *core.Scope, item func() logEntry, _ func() int) core.Node {
-						return core.Text{
-							Class: "text-xs font-mono text-neutral-800 dark:text-neutral-200",
-							StyleFunc: func() core.Style {
-								t := item().Text
-								if strings.HasPrefix(t, "[ERR]") || strings.Contains(t, "fail:") || strings.Contains(t, "crit:") {
-									return core.Style{Color: core.RGB(0xdc2626)}
-								}
-								return core.Style{}
-							},
-							ContentFunc: func() string { return item().Text },
-						}
-					}),
-				),
+				// Selectable view: mouse drag / double-click selects across log lines, Ctrl+C copies.
+				core.View{
+					Class:      "gap-0.5",
+					Selectable: true,
+					Children: []core.Node{
+						core.Each(filteredLogs, func(e logEntry) uint64 { return e.ID }, func(_ *core.Scope, item func() logEntry, _ func() int) core.Node {
+							return core.Text{
+								Class:      "text-xs font-mono text-neutral-800 dark:text-neutral-200",
+								Selectable: core.SelectableOn,
+								StyleFunc: func() core.Style {
+									s := core.Style{SelectionColor: cx.Palette().Selection}
+									t := item().Text
+									if strings.HasPrefix(t, "[ERR]") || strings.Contains(t, "fail:") || strings.Contains(t, "crit:") {
+										s.Color = core.RGB(0xdc2626)
+									}
+									return s
+								},
+								ContentFunc: func() string { return item().Text },
+							}
+						}),
+					},
+				},
 			},
 		},
 	)

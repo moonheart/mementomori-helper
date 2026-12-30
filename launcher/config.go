@@ -28,7 +28,7 @@ type InstanceProfile struct {
 }
 
 type LauncherConfig struct {
-	Language    string            `json:"language"`    // "auto", "zh-Hans", "zh-Hant", "ja", "ko"
+	Language    string            `json:"language"`    // "auto", "en", "zh-Hans", "zh-Hant", "ja", "ko"
 	DisplayMode string            `json:"displayMode"` // "webview" or "browser"
 	Repo        string            `json:"repo"`
 	Channel     string            `json:"channel"` // "all", "v2", "v1"
