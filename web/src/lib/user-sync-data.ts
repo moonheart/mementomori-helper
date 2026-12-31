@@ -313,7 +313,11 @@ export const mergeUserSyncData = (
         );
     }
     if (isNonEmptyArray(source.userDeckDtoInfos)) {
-        result.userDeckDtoInfos = source.userDeckDtoInfos;
+        result.userDeckDtoInfos = mergeArrayByKey(
+            result.userDeckDtoInfos,
+            source.userDeckDtoInfos,
+            (item) => `${item.deckUseContentType}_${item.deckNo}`
+        );
     }
     if (isNonEmptyArray(source.userEquipmentDtoInfos)) {
         result.userEquipmentDtoInfos = mergeUserEquipmentList(

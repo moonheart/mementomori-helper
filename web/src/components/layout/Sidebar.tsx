@@ -31,6 +31,7 @@ export const NAV_GROUPS: NavGroup[] = [
         labelKey: 'NAV_GROUP_GROWTH',
         items: [
             { titleKey: '[CommonFooterCharacterButtonLabel]', href: '/characters', icon: Users },
+            { titleKey: '[DialogCommonFormationTitleCommon]', href: '/teams', icon: Users },
             { titleKey: '[ItemBoxTabEquipment]', href: '/equipment', icon: Package },
             { titleKey: '[CommonFooterItemBoxButtonLabel]', href: '/items', icon: Boxes },
         ],
