@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -216,13 +217,18 @@ export function AutomationPage() {
     }
 
     return (
-        <div className="space-y-6 pb-12">
-            <div className="flex justify-end items-center">
-                <p className="text-muted-foreground mr-4">
-                    {t('SETTINGS_CONFIGURING_ACCOUNT')}: <span className="text-primary font-medium">{activeAccountName}</span>
-                </p>
-                {loading && <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />}
-            </div>
+        <div className="mx-auto max-w-[1400px] space-y-4 pb-12">
+            <PageHeader
+                title={t('SIDEBAR_AUTOMATION')}
+                actions={
+                    <div className="flex items-center gap-3">
+                        <p className="text-xs text-muted-foreground">
+                            {t('SETTINGS_CONFIGURING_ACCOUNT')}: <span className="font-medium text-primary">{activeAccountName}</span>
+                        </p>
+                        {loading && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
+                    </div>
+                }
+            />
 
             <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0">

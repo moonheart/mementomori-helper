@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -165,7 +166,8 @@ export function PVPPage() {
     const legendChallengesRemainingPercent = Math.max(0, Math.min(100, (legendChallengesRemaining / 10) * 100));
 
     return (
-        <div className="space-y-6">
+        <div className="mx-auto max-w-[1400px] space-y-4">
+            <PageHeader title={t('[LockEquipmentDeckTypeLeague]')} />
             {/* Main Tabs */}
             <Tabs defaultValue="ancient" onValueChange={setActiveMainTab} className="space-y-6">
                 <TabsList className="grid w-full grid-cols-2">
@@ -176,10 +178,7 @@ export function PVPPage() {
                 {/* Ancient Arena */}
                 <TabsContent value="ancient" className="space-y-6">
                     <div className="grid gap-6 md:grid-cols-2">
-                        <Card className="relative overflow-hidden">
-                            <div className="absolute top-0 right-0 opacity-10">
-                                <Trophy className="h-32 w-32" />
-                            </div>
+                        <Card>
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2">
                                     <Trophy className="h-6 w-6 text-yellow-500" />
@@ -189,7 +188,7 @@ export function PVPPage() {
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 <div className="text-center py-4">
-                                    <div className="text-6xl font-bold text-primary mb-2">
+                                    <div className="mb-2 font-display text-4xl font-semibold text-primary">
                                         #{pvpInfo?.currentRank || '---'}
                                     </div>
                                     <div className="text-sm text-muted-foreground">

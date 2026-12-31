@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { KeyRound, Loader2, RefreshCcw, Search } from 'lucide-react';
+import { KeyRound, Loader2, RefreshCcw, Search, Diamond, Ticket, Link2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAccountStore } from '@/store/accountStore';
 import { useToast } from '@/hooks/use-toast';
@@ -174,7 +175,8 @@ export function TeamTiersPage() {
     );
 
     return (
-        <div className="space-y-6">
+        <div className="mx-auto max-w-[1400px] space-y-4">
+            <PageHeader title={t('SIDEBAR_TEAM_TIERS')} />
             <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0">
                     <div className="space-y-1">
@@ -282,7 +284,7 @@ export function TeamTiersPage() {
                         <div className="space-y-1">
                             <CardTitle className="text-base">{t('TT_BANNERS')}</CardTitle>
                             <CardDescription>{t('TT_BANNERS_DESC')}</CardDescription>
-                            {banners?.[0] && <p className="text-xs tabular-nums">💎 {t('TT_FREE_DIAMONDS', [banners[0].freeDiamonds.toLocaleString()])}</p>}
+                            {banners?.[0] && <p className="text-xs tabular-nums"><Diamond className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />{t('TT_FREE_DIAMONDS', [banners[0].freeDiamonds.toLocaleString()])}</p>}
                         </div>
                         <Button variant="ghost" size="icon" onClick={loadBanners} aria-label={t('AP_REFRESH')}>
                             <RefreshCcw className="h-4 w-4" />
@@ -301,7 +303,7 @@ export function TeamTiersPage() {
                                             <p className="truncate text-sm font-medium">{b.name}</p>
                                             <p className={cn('text-xs', b.worth ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground')}>{b.verdict}</p>
                                             {b.ticketName && (
-                                                <p className="text-xs tabular-nums text-muted-foreground">🎟 {b.ticketName}: {b.ticketsOwned.toLocaleString()} ({t('TT_TICKETS_PER_PULL', [b.ticketCost.toLocaleString()])})</p>
+                                                <p className="text-xs tabular-nums text-muted-foreground"><Ticket className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />{b.ticketName}: {b.ticketsOwned.toLocaleString()} ({t('TT_TICKETS_PER_PULL', [b.ticketCost.toLocaleString()])})</p>
                                             )}
                                         </div>
                                         {b.ticketButtonId != null && (
@@ -358,7 +360,7 @@ export function TeamTiersPage() {
                                         {r.overridden && <Badge variant="outline" className="ml-2">{t('TT_EDITED')}</Badge>}
                                     </td>
                                     <td className="py-1.5 pr-3 capitalize text-muted-foreground">{r.role ?? '—'}</td>
-                                    <td className="py-1.5 pr-3 tabular-nums">{r.level}{r.linked && <span className="ml-1 text-xs text-muted-foreground" title={t('TT_LINKED_HINT')}>🔗 {t('TT_LINKED')}</span>}</td>
+                                    <td className="py-1.5 pr-3 tabular-nums">{r.level}{r.linked && <span className="ml-1 text-xs text-muted-foreground" title={t('TT_LINKED_HINT')}><Link2 className="mr-0.5 inline h-3 w-3 align-[-1px]" />{t('TT_LINKED')}</span>}</td>
                                     <td className="py-1.5 text-xs text-muted-foreground">{r.notes ?? ''}</td>
                                 </tr>
                             ))}

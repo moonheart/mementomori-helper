@@ -6,7 +6,8 @@ import {
     sortEquipment, 
     calculateEquipmentPower 
 } from '@/lib/equipmentUtils';
-import { Book, Loader2, Sparkles, Flame } from 'lucide-react';
+import { Book, Loader2, Sparkles, Flame, Package } from 'lucide-react';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -329,14 +330,16 @@ export function EquipmentPage() {
     }
 
     return (
-        <div className="space-y-6">
-            {/* 工具栏 */}
-            <div className="flex flex-wrap gap-2 justify-end">
-                <Button variant="outline" size="sm" disabled={toolBusy} onClick={handleMatchlessSmeltInherit}>
-                    <Flame className="w-4 h-4 mr-1" />
-                    Matchless Smelt &amp; Inherit
-                </Button>
-            </div>
+        <div className="mx-auto max-w-[1400px] space-y-4">
+            <PageHeader
+                title={t('[ItemBoxTabEquipment]')}
+                actions={
+                    <Button variant="outline" size="sm" disabled={toolBusy} onClick={handleMatchlessSmeltInherit}>
+                        <Flame className="w-4 h-4 mr-1" />
+                        Matchless Smelt &amp; Inherit
+                    </Button>
+                }
+            />
 
             {/* 筛选器 */}
             <EquipmentFilters
@@ -371,7 +374,7 @@ export function EquipmentPage() {
                 </div>
             ) : (
                 <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-                    <div className="text-6xl mb-4 opacity-20">📦</div>
+                    <Package className="mb-3 h-12 w-12 text-muted-foreground/40" />
                     <h3 className="text-lg font-semibold mb-2">{t('EQUIPMENT_NO_MATCH')}</h3>
                     <p className="text-muted-foreground mb-4">
                         {t('EQUIPMENT_NO_MATCH_HINT')}

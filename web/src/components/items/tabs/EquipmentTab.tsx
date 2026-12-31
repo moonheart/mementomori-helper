@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Sparkles, CircleDot, Package } from 'lucide-react';
+import { Sparkles, CircleDot, Package, Swords } from 'lucide-react';
 import { UserItemDtoInfo, UserEquipmentDtoInfo, ItemType, EquipmentMB, EquipmentRarityFlags, EquipmentSlotType } from '@/api/generated';
 import { getItemName } from '@/lib/itemUtils';
 import { useMasterStore } from '@/store/masterStore';
@@ -106,7 +106,7 @@ function getRarityGradient(rarity: EquipmentRarityFlags): string {
         case EquipmentRarityFlags.LR:
             return 'from-yellow-50 to-amber-100';
         case EquipmentRarityFlags.UR:
-            return 'from-purple-50 to-purple-100';
+            return 'from-[#6b4c8f]/10 to-[#6b4c8f]/20';
         case EquipmentRarityFlags.SSR:
             return 'from-red-50 to-red-100';
         case EquipmentRarityFlags.SR:
@@ -362,7 +362,7 @@ export function EquipmentTab({ items, userEquipments }: EquipmentTabProps) {
     if (totalCount === 0) {
         return (
             <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
-                <div className="text-6xl mb-4 opacity-20">⚔️</div>
+                <Swords className="mb-3 h-12 w-12 text-muted-foreground/40" />
                 <p>{t('ITEMS_EMPTY_EQUIPMENT')}</p>
             </div>
         );

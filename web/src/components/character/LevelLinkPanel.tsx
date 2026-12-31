@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { ArrowDownUp, Loader2, X } from 'lucide-react';
+import { ArrowDownUp, Diamond, Loader2, X } from 'lucide-react';
 import { rpcClient } from '@/api/rpc-client';
 import { useAccountStore } from '@/store/accountStore';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -118,7 +118,7 @@ export function LevelLinkPanel() {
                                     <>
                                         <span className="flex-1 text-muted-foreground">{t('LL_LINK_COOLDOWN', [formatLeft(coolLeft)])}</span>
                                         <Button variant="outline" size="sm" onClick={() => setPending({ kind: 'reset', cellNo: m.cellNo, name: '' })}>
-                                            💎{RESET_COOLTIME_DIAMONDS}
+                                            <Diamond className="mr-0.5 inline h-3 w-3" />{RESET_COOLTIME_DIAMONDS}
                                         </Button>
                                     </>
                                 ) : (

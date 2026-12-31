@@ -88,7 +88,7 @@ export function BookSortGrid({ syncData, maxClearQuestId, onUnlockCell, onBulkUn
                             <Key className="w-8 h-8 text-yellow-500 animate-pulse drop-shadow-[0_0_8px_rgba(234,179,8,0.5)]" />
                         )}
                         {cellData.isWin && !cellData.isKey && (
-                            <Gift className="w-8 h-8 text-purple-500 animate-bounce drop-shadow-[0_0_8px_rgba(168,85,247,0.5)]" />
+                            <Gift className="w-8 h-8 text-primary" />
                         )}
                         {!cellData.isKey && !cellData.isWin && (
                             <span className="text-xs text-muted-foreground">{translate('BOOKSORT_GRID_CLEANED')}</span>
@@ -116,7 +116,7 @@ export function BookSortGrid({ syncData, maxClearQuestId, onUnlockCell, onBulkUn
                                     {step < 5 && <div className="h-[2px] w-6 bg-muted-foreground/30 mx-1 rounded-full" />}
                                 </div>
                             ))}
-                            <Gift className="w-5 h-5 text-pink-500 ml-2 animate-bounce" />
+                            <Gift className="w-5 h-5 text-primary ml-2" />
                         </div>
                     </div>
                     <Button
@@ -161,7 +161,7 @@ export function BookSortGrid({ syncData, maxClearQuestId, onUnlockCell, onBulkUn
                                                         </Badge>
                                                     ))}
                                                 </div>
-                                                <Button size="sm" variant="default" className="shrink-0 shadow-[0_0_10px_rgba(var(--primary),0.3)] bg-gradient-to-r from-primary to-primary/80">
+                                                <Button size="sm" variant="default" className="shrink-0">
                                                     {translate('[ItemBoxButtonSelect]')}
                                                 </Button>
                                             </CardContent>

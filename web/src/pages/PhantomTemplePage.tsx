@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -225,19 +226,22 @@ export function PhantomTemplePage() {
     }
 
     return (
-        <div className="space-y-6">
-            <div className="flex justify-end">
-                <Button variant="outline" size="sm" onClick={() => { refresh(); refreshLogs(); }}>
-                    <RefreshCw className="h-4 w-4 mr-2" />
-                    {t('TEMPLE_REFRESH')}
-                </Button>
-            </div>
+        <div className="mx-auto max-w-[1400px] space-y-4">
+            <PageHeader
+                title={t('[CommonHeaderLocalRaidLabel]')}
+                actions={
+                    <Button variant="outline" size="sm" onClick={() => { refresh(); refreshLogs(); }}>
+                        <RefreshCw className="h-4 w-4 mr-2" />
+                        {t('TEMPLE_REFRESH')}
+                    </Button>
+                }
+            />
 
             {/* 加成时段提示 */}
             {bonusTimeInfo.inBonus && (
-                <Alert className="bg-gradient-to-r from-yellow-50 to-orange-50 dark:from-yellow-950 dark:to-orange-950 border-yellow-500">
+                <Alert className="border-[#a3732a]/45 bg-[#a3732a]/10 text-[#6c4a11] dark:text-[#e7be7c]">
                     <Zap className="h-4 w-4 text-yellow-600" />
-                    <AlertDescription className="text-yellow-800 dark:text-yellow-200">
+                    <AlertDescription>
                         <strong>{t('TEMPLE_BONUS_TITLE')}</strong>
                         {t('TEMPLE_BONUS_DESC', [bonusTimeInfo.bonusRate, bonusExtraRate])}
                     </AlertDescription>
@@ -272,13 +276,13 @@ export function PhantomTemplePage() {
                 <Card>
                     <CardHeader className="pb-2">
                         <CardTitle className="flex items-center gap-2 text-base">
-                            <Crown className="h-5 w-5 text-purple-500" />
+                            <Crown className="h-5 w-5 text-primary" />
                             {t('TEMPLE_LEVEL')}
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
                         <div className="text-center py-2">
-                            <div className="text-2xl font-bold text-purple-600 dark:text-purple-400">
+                            <div className="text-2xl font-bold text-primary">
                                 {localRaidLevelText}
                             </div>
                             <div className="text-xs text-muted-foreground mt-1">
@@ -357,7 +361,7 @@ export function PhantomTemplePage() {
                                         <CardHeader>
                                             <div className="flex items-center justify-between">
                                                 <div className="flex items-center gap-3">
-                                                    <div className="p-2 rounded-lg bg-gradient-to-br from-purple-500 to-pink-500">
+                                                    <div className="p-2 rounded-lg bg-[#8f2d3a] text-[#fdf4e3]">
                                                         <Swords className="h-6 w-6 text-white" />
                                                     </div>
                                                     <div>

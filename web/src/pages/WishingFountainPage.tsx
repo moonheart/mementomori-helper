@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -10,6 +11,7 @@ import { useAccountStore } from '@/store/accountStore';
 import { getUserItemCount } from '@/lib/itemUtils';
 import { rpcClient } from '@/api/rpc-client';
 import {
+    Diamond,
     Sparkles,
     Users,
     Zap,
@@ -410,7 +412,7 @@ export function WishingFountainPage() {
                             </Button>
                         ) : quest.status === 'OnGoing' ? (
                             <Button variant="outline" className="w-full" onClick={() => setQuickId(quest.id)}>
-                                <span className="mr-1">💎</span>
+                                <Diamond className="mr-1 h-3.5 w-3.5" />
                                 {t('[BountyQuestFastCompletion]')}
                                 <span className="ml-1 text-muted-foreground">≤{quest.quickCost.toLocaleString()}</span>
                             </Button>
@@ -457,17 +459,16 @@ export function WishingFountainPage() {
     const hasAvailableGuerrilla = guerrillaQuests.some(q => q.status === 'NotStarted');
 
     return (
-        <div className="space-y-6">
-            <div className="flex justify-end">
-                <Button
-                    variant="outline"
-                    onClick={() => handleReward()}
-                    disabled={quests.every(q => q.status !== 'NotReceived')}
-                >
-                    <Trophy className="mr-2 h-4 w-4" />
-                    {t('[BountyQuestAllReceive]')}
-                </Button>
-            </div>
+        <div className="mx-auto max-w-[1400px] space-y-4">
+            <PageHeader
+                title={t('[CommonHeaderBountyQuestLabel]')}
+                actions={
+                    <Button variant="outline" size="sm" onClick={() => handleReward()} disabled={quests.every(q => q.status !== 'NotReceived')}>
+                        <Trophy className="mr-2 h-4 w-4" />
+                        {t('[BountyQuestAllReceive]')}
+                    </Button>
+                }
+            />
 
             <Tabs defaultValue="regular" className="space-y-6">
                 <TabsList className="grid w-full grid-cols-3">
@@ -493,7 +494,7 @@ export function WishingFountainPage() {
                                 {t('[BountyQuestAutoPlacement]')}
                             </Button>
                             <Button variant="outline" size="sm" onClick={() => setRemakeConfirm(true)}>
-                                <span className="mr-1">💎</span>
+                                <Diamond className="mr-1 h-3.5 w-3.5" />
                                 {t('[BountyQuestUpdate]')}
                             </Button>
                         </div>

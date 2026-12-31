@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -332,7 +333,8 @@ export function TowerPage() {
         .slice(0, 5);
 
     return (
-        <div className="space-y-6">
+        <div className="mx-auto max-w-[1400px] space-y-4">
+            <PageHeader title={t('[CommonHeaderTowerBattleLabel]')} />
             <Tabs defaultValue="infinite" className="space-y-6">
                 <TabsList className="grid w-full grid-cols-3">
                     <TabsTrigger value="infinite">{t('[TowerTypeInfinite]')}</TabsTrigger>

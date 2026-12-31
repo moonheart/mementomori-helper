@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { User, Settings, Swords, Users, ShoppingBag, Loader2, Copy, ClipboardPaste, UsersRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -208,7 +209,8 @@ export function SettingsPage() {
     }
 
     return (
-        <div className="space-y-6 pb-12">
+        <div className="mx-auto max-w-[1400px] space-y-4 pb-12">
+            <PageHeader title={t('[MenuSettingButton]')} />
             <div className="flex flex-wrap items-center justify-end gap-2">
                 {loading && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
                 <span className="text-sm text-muted-foreground">{t('SETTINGS_CONFIGURING_ACCOUNT')}:</span>

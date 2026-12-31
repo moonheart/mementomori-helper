@@ -40,7 +40,8 @@ import { getRuneSlotUsage, getSlotIcon, getSlotName } from '@/lib/equipmentUtils
 import { EquipmentIconManager, SphereIconManager } from '@/lib/asset-manager';
 import { CharacterIcon } from '@/components/character/CharacterIcon';
 import { Live2DDialog } from '@/components/character/Live2DDialog';
-import { BookOpen, ChevronRight, Loader2, Shield, Sparkles, Swords, TrendingUp, Zap } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { BookOpen, ChevronRight, Loader2, Shield, Sparkles, Swords, TrendingUp, Zap, Flame, Droplet, Leaf, Sun, Moon, CircleHelp } from 'lucide-react';
 import type { UICharacter } from './types';
 import { calculateCharacterDetailInfo, getUserCharacterInfoByGuid } from '@/lib/character-parameter-utils';
 
@@ -52,15 +53,15 @@ interface Props {
 }
 
 function getElementData(element: ElementType) {
-    const data: Record<number, { nameKey: string; color: string; icon: string }> = {
-        [ElementType.Red]: { nameKey: '[ElementTypeRed]', color: 'text-red-500', icon: '🔥' },
-        [ElementType.Blue]: { nameKey: '[ElementTypeBlue]', color: 'text-blue-500', icon: '💧' },
-        [ElementType.Green]: { nameKey: '[ElementTypeGreen]', color: 'text-green-500', icon: '🍃' },
-        [ElementType.Yellow]: { nameKey: '[ElementTypeYellow]', color: 'text-yellow-600', icon: '⚡' },
-        [ElementType.Light]: { nameKey: '[ElementTypeLight]', color: 'text-yellow-400', icon: '☀️' },
-        [ElementType.Dark]: { nameKey: '[ElementTypeDark]', color: 'text-purple-500', icon: '🌙' },
+    const data: Record<number, { nameKey: string; color: string; icon: ReactNode }> = {
+        [ElementType.Red]: { nameKey: '[ElementTypeRed]', color: 'text-[#a12c3e]', icon: <Flame className="mr-0.5 inline h-3.5 w-3.5" /> },
+        [ElementType.Blue]: { nameKey: '[ElementTypeBlue]', color: 'text-[#2f5f8a]', icon: <Droplet className="mr-0.5 inline h-3.5 w-3.5" /> },
+        [ElementType.Green]: { nameKey: '[ElementTypeGreen]', color: 'text-[#2e6b4a]', icon: <Leaf className="mr-0.5 inline h-3.5 w-3.5" /> },
+        [ElementType.Yellow]: { nameKey: '[ElementTypeYellow]', color: 'text-[#a3732a]', icon: <Zap className="mr-0.5 inline h-3.5 w-3.5" /> },
+        [ElementType.Light]: { nameKey: '[ElementTypeLight]', color: 'text-[#b08a2e]', icon: <Sun className="mr-0.5 inline h-3.5 w-3.5" /> },
+        [ElementType.Dark]: { nameKey: '[ElementTypeDark]', color: 'text-[#6b4c8f]', icon: <Moon className="mr-0.5 inline h-3.5 w-3.5" /> },
     };
-    return data[element] || { nameKey: '[CommonNoneLabel]', color: 'text-gray-500', icon: '❓' };
+    return data[element] || { nameKey: '[CommonNoneLabel]', color: 'text-muted-foreground', icon: <CircleHelp className="mr-0.5 inline h-3.5 w-3.5" /> };
 }
 
 function getJobData(job: JobFlags) {

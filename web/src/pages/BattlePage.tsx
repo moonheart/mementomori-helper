@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -321,15 +322,16 @@ export function BattlePage() {
     }
 
     return (
-        <div className="space-y-6">
+        <div className="mx-auto max-w-[1400px] space-y-4">
+            <PageHeader title={t('NAV_BATTLE')} />
             {/* 主要功能区 */}
             <div className="grid gap-6 md:grid-cols-3">
                 {/* 自动战斗 */}
                 <Card className="hover:shadow-lg transition-shadow">
                     <CardHeader>
                         <div className="flex items-center gap-3">
-                            <div className="p-3 bg-blue-100 dark:bg-blue-900 rounded-lg">
-                                <Clock className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+                            <div className="p-3 bg-secondary rounded-[4px]">
+                                <Clock className="h-6 w-6 text-primary" />
                             </div>
                             <div className="flex-1">
                                 <CardTitle>{t('[AutoBattleQuestButtonAutoBattle]')}</CardTitle>
@@ -374,8 +376,8 @@ export function BattlePage() {
                 <Card className="hover:shadow-lg transition-shadow">
                     <CardHeader>
                         <div className="flex items-center gap-3">
-                            <div className="p-3 bg-orange-100 dark:bg-orange-900 rounded-lg">
-                                <Zap className="h-6 w-6 text-orange-600 dark:text-orange-400" />
+                            <div className="p-3 bg-secondary rounded-[4px]">
+                                <Zap className="h-6 w-6 text-primary" />
                             </div>
                             <div className="flex-1">
                                 <CardTitle>{t('[AutoBattleButtonQuickForward]')}</CardTitle>
@@ -387,7 +389,7 @@ export function BattlePage() {
                         <div className="p-3 bg-gradient-to-r from-orange-50 to-yellow-50 dark:from-orange-950 dark:to-yellow-950 rounded-lg border border-orange-200 dark:border-orange-800">
                             <div className="text-sm text-muted-foreground mb-1">{t('BATTLE_EXPECTED')}</div>
                             <div className="flex items-baseline gap-2">
-                                <span className="text-2xl font-bold text-orange-600">
+                                <span className="font-display text-2xl font-semibold text-foreground">
                                     ~{Math.round((currentQuest?.goldPerMinute || 0) * 120 / 1000)}K
                                 </span>
                                 <span className="text-sm text-muted-foreground">{t('[ItemName5]')}</span>
@@ -428,7 +430,7 @@ export function BattlePage() {
                 <Card className="hover:shadow-lg transition-shadow">
                     <CardHeader>
                         <div className="flex items-center gap-3">
-                            <div className="p-3 bg-red-100 dark:bg-red-900 rounded-lg">
+                            <div className="p-3 bg-secondary rounded-[4px]">
                                 <Trophy className="h-6 w-6 text-red-600 dark:text-red-400" />
                             </div>
                             <div className="flex-1">
@@ -702,43 +704,24 @@ export function BattlePage() {
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                                <div className="p-4 bg-gradient-to-br from-yellow-50 to-yellow-100 dark:from-yellow-950 dark:to-yellow-900 rounded-lg">
-                                    <div className="flex items-center gap-2 mb-2">
-                                        <Coins className="h-5 w-5 text-yellow-600" />
-                                        <span className="text-sm font-medium text-muted-foreground">{t('BATTLE_GOLD_PER_HOUR')}</span>
-                                    </div>
-                                    <div className="text-2xl font-bold">
-                                        {((currentQuest?.goldPerMinute || 0) * 60).toLocaleString()}
-                                    </div>
+                            <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
+                                <div className="border-l-2 border-gold/50 pl-3">
+                                    <dt className="flex items-center gap-1.5 text-xs text-muted-foreground"><Coins className="h-3.5 w-3.5 text-[#a3732a]" />{t('BATTLE_GOLD_PER_HOUR')}</dt>
+                                    <dd className="mt-1 font-display text-2xl font-semibold tabular-nums text-foreground">{((currentQuest?.goldPerMinute || 0) * 60).toLocaleString()}</dd>
                                 </div>
-
-                                <div className="p-4 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950 dark:to-purple-900 rounded-lg">
-                                    <div className="flex items-center gap-2 mb-2">
-                                        <Star className="h-5 w-5 text-purple-600" />
-                                        <span className="text-sm font-medium text-muted-foreground">{t('BATTLE_EXP_PER_HOUR')}</span>
-                                    </div>
-                                    <div className="text-2xl font-bold">
-                                        {((currentQuest?.minPlayerExp || 0) * 60).toLocaleString()}
-                                    </div>
+                                <div className="border-l-2 border-gold/50 pl-3">
+                                    <dt className="flex items-center gap-1.5 text-xs text-muted-foreground"><Star className="h-3.5 w-3.5 text-[#6b4c8f]" />{t('BATTLE_EXP_PER_HOUR')}</dt>
+                                    <dd className="mt-1 font-display text-2xl font-semibold tabular-nums text-foreground">{((currentQuest?.minPlayerExp || 0) * 60).toLocaleString()}</dd>
                                 </div>
-
-                                <div className="p-4 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 rounded-lg">
-                                    <div className="flex items-center gap-2 mb-2">
-                                        <Target className="h-5 w-5 text-blue-600" />
-                                        <span className="text-sm font-medium text-muted-foreground">{t('BATTLE_ORBS_PER_DAY')}</span>
-                                    </div>
-                                    <div className="text-2xl font-bold">{currentQuest?.potentialJewelPerDay || 0}</div>
+                                <div className="border-l-2 border-gold/50 pl-3">
+                                    <dt className="flex items-center gap-1.5 text-xs text-muted-foreground"><Target className="h-3.5 w-3.5 text-[#2f5f8a]" />{t('BATTLE_ORBS_PER_DAY')}</dt>
+                                    <dd className="mt-1 font-display text-2xl font-semibold tabular-nums text-foreground">{currentQuest?.potentialJewelPerDay || 0}</dd>
                                 </div>
-
-                                <div className="p-4 bg-gradient-to-br from-green-50 to-green-100 dark:from-green-950 dark:to-green-900 rounded-lg">
-                                    <div className="flex items-center gap-2 mb-2">
-                                        <TrendingUp className="h-5 w-5 text-green-600" />
-                                        <span className="text-sm font-medium text-muted-foreground">{t('BATTLE_EFFICIENCY')}</span>
-                                    </div>
-                                    <div className="text-2xl font-bold">100%</div>
+                                <div className="border-l-2 border-gold/50 pl-3">
+                                    <dt className="flex items-center gap-1.5 text-xs text-muted-foreground"><TrendingUp className="h-3.5 w-3.5 text-[#2e6b4a]" />{t('BATTLE_EFFICIENCY')}</dt>
+                                    <dd className="mt-1 font-display text-2xl font-semibold tabular-nums text-foreground">100%</dd>
                                 </div>
-                            </div>
+                            </dl>
                         </CardContent>
                     </Card>
                 </TabsContent>
@@ -755,7 +738,7 @@ export function BattlePage() {
                                     </CardDescription>
                                 </div>
                                 <div className="text-right">
-                                    <div className="text-3xl font-bold text-primary">
+                                    <div className="font-display text-2xl font-semibold text-primary">
                                         {citizenStats.total.toLocaleString()}
                                     </div>
                                     <div className="text-sm text-muted-foreground">{t('BATTLE_CITIZENS_TOTAL')}</div>

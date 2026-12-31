@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card } from '@/components/ui/card';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Loader2, Package } from 'lucide-react';
 import { useAccountStore } from '@/store/accountStore';
 import { useMasterStore } from '@/store/masterStore';
@@ -95,9 +96,10 @@ export function ItemsPage() {
     }
 
     return (
-        <div className="w-full p-6 space-y-6">
+        <div className="mx-auto max-w-[1400px] space-y-4">
+            <PageHeader title={t('[CommonFooterItemBoxButtonLabel]')} />
             {/* Tab导航和内容 */}
-            <Card className="p-6">
+            <div className="paper-pane rounded-[4px] p-4">
                 {refreshing && (
                     <div className="flex items-center gap-2 text-sm text-muted-foreground mb-3">
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -149,7 +151,7 @@ export function ItemsPage() {
                         <SetPieceTab items={items} />
                     </TabsContent>
                 </Tabs>
-            </Card>
+            </div>
 
             {/* 使用道具对话框 */}
             <UseItemDialog

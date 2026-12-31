@@ -4,7 +4,17 @@ import dayjs from 'dayjs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ChevronRight, Flag, Link2, Medal, Play, Shield, Castle, Swords } from 'lucide-react';
+import { ChevronRight, Flag, Link2, Medal, Play, Shield, Castle, Swords, Loader2 } from 'lucide-react';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { cn } from '@/lib/utils';
 import { useAccountStore } from '@/store/accountStore';
 import { useToast } from '@/hooks/use-toast';
@@ -103,6 +113,8 @@ export function AutopilotOverview() {
     const [overview, setOverview] = useState<Overview | null>(null);
     const [snapshots, setSnapshots] = useState<ProgressSnapshot[]>([]);
     const [events, setEvents] = useState<GrowthEvent[]>([]);
+    const [confirmOpen, setConfirmOpen] = useState(false);
+    const [running, setRunning] = useState(false);
 
     const load = useCallback(async () => {
         if (!userId) return;
@@ -127,9 +139,22 @@ export function AutopilotOverview() {
     const delta = (k: keyof typeof now) => (dayAgo ? (now[k] as number) - (dayAgo[k] as number) : undefined);
 
     const run = async () => {
-        if (!userId) return;
-        await autopilotApi.run(userId);
-        toast({ title: t('AP_STARTED'), description: t('AP_STARTED_DESC') });
+        if (!userId || running) return;
+        setRunning(true);
+        try {
+            await autopilotApi.run(userId);
+            toast({ title: t('AP_STARTED'), description: t('AP_STARTED_DESC') });
+            await load();
+        } catch (error) {
+            toast({
+                title: t('AP_RUN_FAILED'),
+                description: error instanceof Error ? error.message : undefined,
+                variant: 'destructive',
+            });
+        } finally {
+            setRunning(false);
+            setConfirmOpen(false);
+        }
     };
 
     return (
@@ -151,7 +176,10 @@ export function AutopilotOverview() {
                         <Button variant="outline" asChild>
                             <Link to="/autopilot">{t('HOME_CONFIGURE')}<ChevronRight className="ml-1 h-4 w-4" /></Link>
                         </Button>
-                        <Button onClick={run}><Play className="mr-2 h-4 w-4" />{t('AP_RUN_NOW')}</Button>
+                        <Button onClick={() => setConfirmOpen(true)} disabled={running}>
+                            {running ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Play className="mr-2 h-4 w-4" />}
+                            {t('AP_RUN_NOW')}
+                        </Button>
                     </div>
                 </CardContent>
             </Card>
@@ -204,6 +232,22 @@ export function AutopilotOverview() {
                     <GrowthFeed events={events} />
                 </CardContent>
             </Card>
+
+            <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>{t('AP_RUN_CONFIRM_TITLE')}</AlertDialogTitle>
+                        <AlertDialogDescription>{t('AP_RUN_CONFIRM_DESC')}</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel disabled={running}>{t('COMMON_CANCEL')}</AlertDialogCancel>
+                        <AlertDialogAction onClick={(event) => { event.preventDefault(); void run(); }} disabled={running}>
+                            {running && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            {t('AP_RUN_NOW')}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }

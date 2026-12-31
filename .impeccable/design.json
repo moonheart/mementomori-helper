@@ -1,0 +1,200 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-31T22:40:00Z",
+  "title": "Design System: MementoMori 助手",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Ruby Ribbon",
+        "canonical": "#8f2d3a"
+      },
+      "primary-dark": {
+        "role": "primary",
+        "displayName": "Night Gilt",
+        "canonical": "#d9b25e"
+      },
+      "cloth": {
+        "role": "neutral",
+        "displayName": "Bookcloth Teal",
+        "canonical": "#16333a"
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Rag Paper",
+        "canonical": "#f6efdf"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#2a2419"
+      },
+      "gold": {
+        "role": "secondary",
+        "displayName": "Gilt Gold",
+        "canonical": "#c9a24b"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page answer lines and major headings."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Secondary page and modal titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card and pane headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Rows, settings, copy in five languages."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Group mastheads, progress fractions, metadata."
+      }
+    },
+    "shadows": [
+      {
+        "name": "paper-lift",
+        "value": "inset 0 1px 0 rgba(255,255,255,.45), 0 4px 12px rgba(14,36,41,.07)",
+        "purpose": "Light-mode cards and panes."
+      },
+      {
+        "name": "night-lift",
+        "value": "inset 0 1px 0 rgba(255,255,255,.06), 0 4px 14px rgba(0,0,0,.28)",
+        "purpose": "Dark-mode panes."
+      },
+      {
+        "name": "ribbon-edge",
+        "value": "0 3px 0 rgba(108,32,43,.7)",
+        "purpose": "Lower edge of the bookmark ribbon."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state-change",
+        "value": "transition-colors 150ms ease-out",
+        "purpose": "Hover, focus and state colour changes."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ruby action button for the single most important action in a pane.",
+      "html": "<button class=\"ds-btn-primary\">立即执行</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border:0;border-radius:3px;background:#8f2d3a;color:#fdf4e3;font:500 14px 'Noto Sans SC','Microsoft YaHei',sans-serif;cursor:pointer;transition:background .15s ease-out}.ds-btn-primary:hover{background:rgba(143,45,58,.9)}.ds-btn-primary:focus-visible{outline:2px solid #c9a24b;outline-offset:2px}.ds-btn-primary:disabled{opacity:.5;pointer-events:none}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary action on leaf paper with a tan rule.",
+      "html": "<button class=\"ds-btn-outline\">查看</button>",
+      "css": ".ds-btn-outline{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border:1px solid #c8b68c;border-radius:3px;background:#fbf6e8;color:#2a2419;font:500 14px 'Noto Sans SC','Microsoft YaHei',sans-serif;cursor:pointer}.ds-btn-outline:hover{background:#eadfc4}.ds-btn-outline:focus-visible{outline:2px solid #c9a24b;outline-offset:2px}"
+    },
+    {
+      "name": "Paper Pane",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Leaf-paper surface with a gold-tinted header band and rule.",
+      "html": "<section class=\"ds-pane\"><header>今日清单</header><div class=\"ds-pane-body\">内容</div></section>",
+      "css": ".ds-pane{border:1px solid #d8c9a6;border-radius:4px;background:#fbf6e8;color:#2a2419;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 4px 12px rgba(14,36,41,.07);overflow:hidden}.ds-pane header{padding:12px 16px;border-bottom:1px solid #d8c9a6;background:linear-gradient(180deg,#f3e9d1,#efe3c7);font:600 15px 'Noto Serif SC','Songti SC',serif}.ds-pane-body{padding:16px}"
+    },
+    {
+      "name": "Sidebar Active Item",
+      "kind": "nav",
+      "refersTo": "sidebar-active",
+      "description": "Cream slip with ruby text and a ribbon flag marking the current page.",
+      "html": "<a class=\"ds-nav-active\" href=\"#\">今天</a>",
+      "css": ".ds-nav-active{position:relative;display:flex;align-items:center;gap:10px;padding:3px 8px;border-radius:3px;background:#f2e8d2;color:#143038;font:600 13px/1.5 'Noto Sans SC','Microsoft YaHei',sans-serif;text-decoration:none}.ds-nav-active::after{content:'';position:absolute;top:0;bottom:0;right:-12px;width:9px;background:#8f2d3a;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,45% 88%)}"
+    },
+    {
+      "name": "Bookmark Ribbon",
+      "kind": "custom",
+      "refersTo": "bookmark-ribbon",
+      "description": "Ruby strip that lists what still remains today.",
+      "html": "<div class=\"ds-ribbon\"><b>今天还剩 5 项</b><button>挑战首领 1/3</button><button>竞技场 3/5</button></div>",
+      "css": ".ds-ribbon{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 20px;border-radius:4px;background:#8f2d3a;color:#fdf1dd;box-shadow:0 3px 0 rgba(108,32,43,.7);font:400 12.5px 'Noto Sans SC','Microsoft YaHei',sans-serif}.ds-ribbon b{font:600 14px 'Noto Serif SC','Songti SC',serif}.ds-ribbon button{border:0;border-bottom:1px solid rgba(251,239,217,.45);padding:0 0 1px;background:none;color:#fbefd9;font:inherit;cursor:pointer}"
+    },
+    {
+      "name": "Status Pill",
+      "kind": "chip",
+      "refersTo": "status-pill",
+      "description": "Small progress pill with tan border on paper.",
+      "html": "<span class=\"ds-pill\">2/14 已完成</span>",
+      "css": ".ds-pill{display:inline-flex;align-items:center;border:1px solid rgba(201,162,75,.5);border-radius:999px;padding:2px 10px;background:rgba(251,246,232,.7);color:#7d5a18;font:500 11px 'Noto Sans SC','Microsoft YaHei',sans-serif}"
+    },
+    {
+      "name": "Ledger Row",
+      "kind": "custom",
+      "description": "Daily checklist row with status circle, item name, fraction and go action.",
+      "html": "<div class=\"ds-row\"><span class=\"ds-dot\"></span><span class=\"ds-name\">挑战首领</span><span class=\"ds-num\">1 / 3</span><button class=\"ds-go\">前往</button></div>",
+      "css": ".ds-row{display:flex;align-items:center;gap:10px;padding:7px 16px;border-top:1px dashed rgba(216,201,166,.7);font:400 13px 'Noto Sans SC','Microsoft YaHei',sans-serif;color:#2a2419}.ds-dot{width:16px;height:16px;border-radius:999px;border:1px solid #d8c9a6;flex:none}.ds-name{flex:1;min-width:0}.ds-num{font-size:12px;color:#75684f;font-variant-numeric:tabular-nums}.ds-go{padding:2px 8px;border:1px solid #d8c9a6;border-radius:3px;background:transparent;color:#8f2d3a;font:400 11.5px 'Noto Sans SC','Microsoft YaHei',sans-serif;cursor:pointer}.ds-go:hover{background:#eadfc4}"
+    },
+    {
+      "name": "Alert Note",
+      "kind": "custom",
+      "description": "Tinted full-border note with icon and text.",
+      "html": "<div class=\"ds-note\">幻影神殿开放 19:30–20:30</div>",
+      "css": ".ds-note{display:flex;gap:8px;align-items:flex-start;padding:10px 14px;border:1px solid rgba(47,95,138,.35);border-radius:4px;background:rgba(47,95,138,.10);color:#23496c;font:400 12.5px/1.6 'Noto Sans SC','Microsoft YaHei',sans-serif}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Clothbound Storybook",
+    "overview": "The helper is bound like a volume of the game's own storybook: a teal bookcloth spine carries the navigation, cream paper panes carry the work, and one ruby ribbon marks the page you are on and what remains today. The world enters only through type, palette, density and a single signature move — never through a game-screen layout or painted scenery.\n\nThe interface is first a working tool for multi-account players: navigation groups by task, the default view answers \"今天还剩什么\" before any long-term report, and failures, loading and zeros never pretend to be each other. Game-native sprites and names remain the recognition anchors; the visual direction stays a light borrowing of the game's watercolour/ink identity, not a reskin.",
+    "keyCharacteristics": [
+      "Teal cloth sidebar with gilt lettering and a ruby ribbon marker for the active page.",
+      "Warm rag-paper panes with hairline tan rules and gold-tinted header bands.",
+      "Serif display headings against a compact sans UI body.",
+      "Ruby as the single action colour; gold reserved for rules, focus and quiet accents.",
+      "Dark theme reads as the same book after dark: ink-blue cloth, deep teal paper, cream type."
+    ],
+    "rules": [],
+    "dos": [
+      "Do keep the teal cloth shell (#16333a), paper panes (#fbf6e8) and ruby action colour (#8f2d3a) as the fixed frame on every page.",
+      "Do put \"今天还剩什么\" and its remaining-count ribbon in the first viewport of the default page.",
+      "Do render loading, error and empty states as distinct panes; the dashboard error state must hide resources and checklist rather than showing zeros.",
+      "Do use real `<button>` / `<a>` elements for every click target with a 2px gold focus ring.",
+      "Do keep game sprites, item names and system names as the recognition anchors.",
+      "Do pair colour with text, icon or numeric progress in every state."
+    ],
+    "donts": [
+      "Don't reintroduce purple/pink gradients, gradient text, or bouncing notification icons.",
+      "Don't turn the app into a literal game screen or cover it in watercolour scenery; the world enters as palette, type, density and the one ribbon/signature move.",
+      "Don't use one-sided coloured bars on rounded boxes for alerts or status.",
+      "Don't place cards inside cards or use equal-size icon-and-text card grids as the page structure.",
+      "Don't use the default shadcn rounded-xl white card look or a neutral grey-on-white admin palette.",
+      "Don't make the game's daily checklist secondary to long-term growth reports."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "ec767ed6578faec3c40615a02ea8952619cec2751ddcd67a2964bef5da286472"
+  }
+}

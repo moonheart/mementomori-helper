@@ -26,6 +26,7 @@ import { PlayerInfo } from '@/api/generated/playerInfo';
 import { useTimeManager } from '@/hooks/useTimeManager';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useLocalizationStore } from '@/store/localization-store';
+import { PageHeader, PageStat } from '@/components/layout/PageHeader';
 import { AssetManager } from '@/lib/asset-manager';
 import { reportApiError } from '@/lib/api-error-reporter';
 import { PlayerInfoDialog } from '@/components/player/PlayerInfoDialog';
@@ -443,7 +444,7 @@ export function FriendsPage() {
                         const parent = (e.target as HTMLImageElement).parentElement;
                         if (parent) {
                             const fallback = document.createElement('div');
-                            fallback.className = `flex items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-purple-500 text-white font-bold ${sizeClasses[size]}`;
+                            fallback.className = `flex items-center justify-center rounded-lg bg-[#2e7d7a] text-white font-bold ${sizeClasses[size]}`;
                             fallback.textContent = (player.playerName || player.npcNameKey || '?').charAt(0).toUpperCase();
                             parent.appendChild(fallback);
                         }
@@ -456,7 +457,7 @@ export function FriendsPage() {
         const initial = name.charAt(0).toUpperCase();
 
         return (
-            <div className={`flex items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-purple-500 text-white font-bold ${sizeClasses[size]}`}>
+            <div className={`flex items-center justify-center rounded-lg bg-[#2e7d7a] text-white font-bold ${sizeClasses[size]}`}>
                 {initial}
             </div>
         );
@@ -562,82 +563,24 @@ export function FriendsPage() {
                 onOpenChange={setPlayerDialogOpen}
                 player={playerDialogTarget}
             />
-            {/* 统计卡片 */}
-            <div className="grid gap-6 md:grid-cols-3">
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-base">
-                            <Users className="h-5 w-5 text-blue-500" />
-                            {t('[FriendNum]')}
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-center">
-                            <div className="text-3xl font-bold text-blue-600">
-                                {stats.friendCount} / {stats.maxFriends}
-                            </div>
-                            <div className="text-sm text-muted-foreground mt-1">
-                                {t('FRIENDS_CURRENT_FRIEND_COUNT')}
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-base">
-                            <Gift className="h-5 w-5 text-pink-500" />
-                            {t('FRIENDS_SENT_TODAY')}
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-center">
-                            <div className="text-3xl font-bold text-pink-600">
-                                {stats.sentCount} / {stats.maxSend}
-                            </div>
-                            <div className="text-sm text-muted-foreground mt-1">
-                                {t('FRIENDS_SENT_POINTS_COUNT')}
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-base">
-                            <Heart className="h-5 w-5 text-red-500" />
-                            {t('FRIENDS_PENDING_RECEIVE')}
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="space-y-3">
-                            <div className="text-center">
-                                <div className="text-3xl font-bold text-red-600">
-                                    {stats.canReceiveCount}
-                                </div>
-                                <div className="text-sm text-muted-foreground mt-1">
-                                    {t('FRIENDS_RECEIVABLE_POINTS_COUNT', [stats.receivedCount, stats.maxReceive])}
-                                </div>
-                            </div>
-                            {stats.canReceiveCount > 0 && (
-                                <Button
-                                    className="w-full"
-                                    size="sm"
-                                    onClick={() => handleBulkTransferPoints(true)}
-                                    disabled={actionLoading === 'bulk-receive'}
-                                >
-                                    {actionLoading === 'bulk-receive' ? (
-                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                    ) : (
-                                        <Heart className="mr-2 h-4 w-4" />
-                                    )}
-                                    {t('FRIENDS_RECEIVE_ALL')}
-                                </Button>
-                            )}
-                        </div>
-                    </CardContent>
-                </Card>
-            </div>
+            <PageHeader
+                title={t('[CommonHeaderFriendLabel]')}
+                meta={
+                    <>
+                        <PageStat label={t('[FriendNum]')} value={`${stats.friendCount} / ${stats.maxFriends}`} />
+                        <span className="hidden h-4 w-px bg-border sm:block" aria-hidden="true" />
+                        <PageStat label={t('FRIENDS_SENT_TODAY')} value={`${stats.sentCount} / ${stats.maxSend}`} />
+                        <span className="hidden h-4 w-px bg-border sm:block" aria-hidden="true" />
+                        <PageStat label={t('FRIENDS_PENDING_RECEIVE')} value={stats.canReceiveCount} />
+                    </>
+                }
+                actions={stats.canReceiveCount > 0 ? (
+                    <Button size="sm" onClick={() => handleBulkTransferPoints(true)} disabled={actionLoading === 'bulk-receive'}>
+                        {actionLoading === 'bulk-receive' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Heart className="mr-2 h-4 w-4" />}
+                        {t('FRIENDS_RECEIVE_ALL')}
+                    </Button>
+                ) : undefined}
+            />
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
                 <TabsList className="grid w-full grid-cols-5">

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Gift } from 'lucide-react';
 import { ItemCard } from '../ItemCard';
 import { UserItemDtoInfo, ItemType, ItemMB, TreasureChestMB, CharacterMB, ItemRarityFlags } from '@/api/generated';
 
@@ -121,7 +122,7 @@ export function ConsumptionTab({ items, onUseItem }: ConsumptionTabProps) {
     if (consumptionItems.length === 0) {
         return (
             <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
-                <div className="text-6xl mb-4 opacity-20">🎁</div>
+                <Gift className="mb-3 h-12 w-12 text-muted-foreground/40" />
                 <p>{t('ITEMS_EMPTY_CONSUMPTION')}</p>
             </div>
         );

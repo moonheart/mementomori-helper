@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -594,7 +595,8 @@ export function TimeSpaceCavePage() {
     }
 
     return (
-        <div className="container mx-auto p-6 space-y-6">
+        <div className="mx-auto max-w-[1400px] space-y-4">
+            <PageHeader title={t('[CommonHeaderDungeonBattleLabel]')} />
             {/* 当前进度概览 */}
             {progressData && (
                 <Card>

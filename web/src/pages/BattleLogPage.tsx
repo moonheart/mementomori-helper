@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -135,7 +136,8 @@ export function BattleLogPage() {
     };
 
     return (
-        <div className="space-y-6">
+        <div className="mx-auto max-w-[1400px] space-y-4">
+            <PageHeader title={t('[LocalRaidBattleHistoryDialogTitle]')} />
             {/* 筛选栏 */}
             <Card>
                 <CardContent className="p-4">

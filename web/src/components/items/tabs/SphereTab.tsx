@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Gem } from 'lucide-react';
 import { ItemCard } from '../ItemCard';
 import { UserItemDtoInfo, ItemType, SphereMB, ItemRarityFlags } from '@/api/generated';
 
@@ -93,7 +94,7 @@ export function SphereTab({ items }: SphereTabProps) {
     if (sphereItems.length === 0) {
         return (
             <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
-                <div className="text-6xl mb-4 opacity-20">💎</div>
+                <Gem className="mb-3 h-12 w-12 text-muted-foreground/40" />
                 <p>{t('ITEMS_EMPTY_SPHERE')}</p>
             </div>
         );

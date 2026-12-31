@@ -8,7 +8,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Gift, Package, Trash2, CheckCheck, RefreshCw } from 'lucide-react';
+import { Loader2, Gift, Package, Trash2, CheckCheck, RefreshCw, Check } from 'lucide-react';
 import { ortegaApi } from '@/api/ortega-client';
 import { UserPresentDtoInfo } from '@/api/generated/userPresentDtoInfo';
 import { PresentGetListResponse } from '@/api/generated/PresentgetListResponse';
@@ -192,7 +192,7 @@ export function PresentBoxDialog({ open, onOpenChange }: PresentBoxDialogProps) 
                             {/* 领取结果提示 */}
                             {resultItems && resultItems.length > 0 && (
                                 <div className="mx-4 mt-3 p-3 rounded-lg bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 shrink-0">
-                                    <p className="text-xs font-medium text-green-700 dark:text-green-400 mb-2">✓ {t('PRESENT_BOX_RECEIVED_ITEMS')}</p>
+                                    <p className="mb-2 flex items-center gap-1 text-xs font-medium text-[#2e6b4a] dark:text-[#8fd0aa]"><Check className="h-3.5 w-3.5" />{t('PRESENT_BOX_RECEIVED_ITEMS')}</p>
                                     <div className="flex flex-wrap gap-2">
                                         {resultItems.map((ri, idx) => (
                                             <div key={idx} className="flex items-center gap-1.5 bg-white dark:bg-green-900/50 rounded px-2 py-1 text-xs shadow-sm">

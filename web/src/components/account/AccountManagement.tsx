@@ -148,7 +148,7 @@ export function AccountManagement() {
 
     // 头像颜色: 按名字固定一个颜色, 不同账号一眼能分开
     const avatarColor = (name: string) => {
-        const colors = ['bg-rose-500', 'bg-amber-500', 'bg-emerald-500', 'bg-sky-500', 'bg-violet-500', 'bg-pink-500', 'bg-teal-500'];
+        const colors = ['bg-[#8f2d3a]', 'bg-[#a3732a]', 'bg-[#2e6b4a]', 'bg-[#2f5f8a]', 'bg-[#6b4c8f]', 'bg-[#9a4a5a]', 'bg-[#2e7d7a]'];
         let h = 0;
         for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
         return colors[h % colors.length];
@@ -210,7 +210,7 @@ export function AccountManagement() {
         <div className="space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                    <h1 className="text-2xl font-semibold tracking-tight">{t('ACCOUNT_MANAGEMENT_TITLE')}</h1>
+                    <h1 className="font-display text-2xl font-semibold tracking-tight">{t('ACCOUNT_MANAGEMENT_TITLE')}</h1>
                     <p className="text-sm text-muted-foreground">{t('ACCOUNT_PAGE_DESC')}</p>
                 </div>
                 <div className="flex items-center gap-2">

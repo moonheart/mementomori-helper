@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -11,7 +12,8 @@ import {
     CheckCircle2,
     BookOpen,
     Target,
-    Loader2
+    Loader2,
+    Lock
 } from 'lucide-react';
 import { useAccountStore } from '@/store/accountStore';
 import { ortegaApi } from '@/api/ortega-client';
@@ -55,12 +57,14 @@ function MeritRewardCard({
                     {meritBoxes.map((box) => {
                         const canOpen = box.status === MissionActivityRewardStatusType.NotReceived;
                         return (
-                            <div
+                            <button
                                 key={box.id}
-                                className={`p-2 rounded-md text-center transition-all border ${box.claimed
+                                type="button"
+                                disabled={!canOpen}
+                                className={`p-2 rounded-[4px] text-center transition-colors border ${box.claimed
                                     ? 'bg-muted opacity-50'
                                     : canOpen
-                                        ? 'bg-yellow-100 border-yellow-400 text-yellow-800 cursor-pointer hover:scale-105'
+                                        ? 'border-gold/60 bg-[#c9a24b]/15 text-foreground hover:border-gold'
                                         : 'bg-muted border-transparent'
                                     }`}
                                 onClick={() => {
@@ -69,11 +73,11 @@ function MeritRewardCard({
                                     }
                                 }}
                             >
-                                <div className="text-xl mb-1">
-                                    {box.claimed ? '✅' : canOpen ? '🎁' : '🔒'}
-                                </div>
-                                <div className="text-[10px] font-semibold">{box.required}</div>
-                            </div>
+                                <span className="mb-1 flex justify-center">
+                                    {box.claimed ? <CheckCircle2 className="h-5 w-5 text-[#2e6b4a]" /> : canOpen ? <Gift className="h-5 w-5 text-[#a3732a]" /> : <Lock className="h-4 w-4 text-muted-foreground" />}
+                                </span>
+                                <span className="block text-[10px] font-semibold">{box.required}</span>
+                            </button>
                         );
                     })}
                 </div>
@@ -293,17 +297,22 @@ export function MissionsPage() {
     }
 
     return (
-        <div className="space-y-6">
-            <div className="flex justify-end gap-2">
-                <Button onClick={handleClaimAll} variant="secondary" disabled={loading}>
-                    {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    {t('MISSIONS_CLAIM_ALL')}
-                </Button>
-                <Button onClick={fetchMissionInfo} disabled={loading} variant="outline">
-                    {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                    {t('TEMPLE_REFRESH')}
-                </Button>
-            </div>
+        <div className="mx-auto max-w-[1400px] space-y-4">
+            <PageHeader
+                title={t('[MyPageMenuButtonMissionLabel]')}
+                actions={
+                    <>
+                        <Button onClick={handleClaimAll} variant="secondary" disabled={loading}>
+                            {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            {t('MISSIONS_CLAIM_ALL')}
+                        </Button>
+                        <Button onClick={fetchMissionInfo} disabled={loading} variant="outline">
+                            {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                            {t('TEMPLE_REFRESH')}
+                        </Button>
+                    </>
+                }
+            />
 
             <Tabs value={activeTab} onValueChange={setActiveTab}>
                 <TabsList className="grid w-full max-w-md grid-cols-3">

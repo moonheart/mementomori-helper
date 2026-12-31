@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Package } from 'lucide-react';
 import { ItemCard } from '../ItemCard';
 import { UserItemDtoInfo, ItemType, ItemMB, EquipmentSetMaterialMB, ItemRarityFlags } from '@/api/generated';
 
@@ -119,7 +120,7 @@ export function MaterialTab({ items }: MaterialTabProps) {
     if (materialItems.length === 0) {
         return (
             <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
-                <div className="text-6xl mb-4 opacity-20">📦</div>
+                <Package className="mb-3 h-12 w-12 text-muted-foreground/40" />
                 <p>{t('ITEMS_EMPTY_MATERIAL')}</p>
             </div>
         );

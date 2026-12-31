@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
@@ -89,7 +90,8 @@ export function AutopilotPage() {
     }
 
     return (
-        <div className="space-y-6">
+        <div className="mx-auto max-w-[1400px] space-y-4">
+            <PageHeader title={t('SIDEBAR_AUTOPILOT')} />
             <Tour steps={[
                 { target: 'step-AutoPullGacha', title: t('TOUR_GACHA_T'), body: t('TOUR_GACHA_B') },
                 { target: 'spend-diamonds', title: t('TOUR_DIAMONDS_T'), body: t('TOUR_DIAMONDS_B') },

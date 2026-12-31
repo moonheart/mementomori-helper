@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageHeader, PageStat } from '@/components/layout/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -110,8 +111,8 @@ export function GuildPage() {
 
     const getPositionBadge = (position: PlayerGuildPositionType) => {
         const badges: Record<number, JSX.Element> = {
-            [PlayerGuildPositionType.Leader]: <Badge className="bg-gradient-to-r from-yellow-500 to-orange-500"><Crown className="h-3 w-3 mr-1" />{t('[PlayerGuildPositionTypeLeader]')}</Badge>,
-            [PlayerGuildPositionType.SubLeader]: <Badge className="bg-gradient-to-r from-purple-500 to-pink-500">{t('[PlayerGuildPositionTypeSubLeader]')}</Badge>,
+            [PlayerGuildPositionType.Leader]: <Badge className="bg-[#a3732a] text-white"><Crown className="h-3 w-3 mr-1" />{t('[PlayerGuildPositionTypeLeader]')}</Badge>,
+            [PlayerGuildPositionType.SubLeader]: <Badge className="bg-[#6b4c8f] text-white">{t('[PlayerGuildPositionTypeSubLeader]')}</Badge>,
             [PlayerGuildPositionType.Commander]: <Badge className="bg-blue-500">{t('[PlayerGuildPositionTypeCommander]')}</Badge>,
             [PlayerGuildPositionType.Veteran]: <Badge className="bg-green-500">{t('[PlayerGuildPositionTypeVeteran]')}</Badge>,
             [PlayerGuildPositionType.Member]: <Badge variant="secondary">{t('[PlayerGuildPositionTypeMember]')}</Badge>,
@@ -147,44 +148,34 @@ export function GuildPage() {
     const canOpenRaid = myPosition !== PlayerGuildPositionType.Member && myPosition !== PlayerGuildPositionType.None;
     const gvg = base.localGuildGvgInfo;
 
-    const stat = (icon: JSX.Element, label: string, value: string, color: string) => (
-        <Card>
-            <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                        {icon}
-                        <span className="text-sm text-muted-foreground">{label}</span>
-                    </div>
-                    <span className={`font-bold ${color}`}>{value}</span>
-                </div>
-            </CardContent>
-        </Card>
-    );
-
     return (
-        <div className="space-y-6">
-            <div className="flex items-center justify-between">
-                <div>
-                    <h2 className="text-xl font-bold">{info.guildOverView?.guildName}</h2>
-                    {info.guildOverView?.guildDescription && <p className="text-sm text-muted-foreground">{info.guildOverView.guildDescription}</p>}
-                </div>
-                <div className="flex items-center gap-2">
-                    <Button variant="outline" size="sm" onClick={() => setGvgMapOpen(true)}>
-                        <Swords className="mr-1.5 h-4 w-4" />
-                        {t('GVG_MAP_TITLE')}
-                    </Button>
-                    <Button variant="ghost" size="icon" onClick={load} disabled={loading}>
-                        <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-                    </Button>
-                </div>
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-4">
-                {stat(<Users className="h-5 w-5 text-blue-500" />, t('GUILD_MEMBERS'), String(members.length || info.guildMemberCount), 'text-blue-600')}
-                {stat(<TrendingUp className="h-5 w-5 text-green-500" />, t('GUILD_LEVEL'), `Lv.${info.guildLevel}`, 'text-green-600')}
-                {stat(<Trophy className="h-5 w-5 text-purple-500" />, t('GUILD_TOTAL_POWER'), sync.guildBattlePower.toLocaleString(), 'text-purple-600')}
-                {stat(<Award className="h-5 w-5 text-orange-500" />, t('GUILD_FAME_LABEL'), info.guildFame.toLocaleString(), 'text-orange-600')}
-            </div>
+        <div className="mx-auto max-w-[1400px] space-y-4">
+            <PageHeader
+                title={t('[CommonFooterGuildButtonLabel]')}
+                description={info.guildOverView?.guildName ? [info.guildOverView.guildName, info.guildOverView.guildDescription].filter(Boolean).join(' · ') : undefined}
+                meta={
+                    <>
+                        <PageStat label={t('GUILD_MEMBERS')} value={members.length || info.guildMemberCount} />
+                        <span className="hidden h-4 w-px bg-border sm:block" aria-hidden="true" />
+                        <PageStat label={t('GUILD_LEVEL')} value={`Lv.${info.guildLevel}`} />
+                        <span className="hidden h-4 w-px bg-border sm:block" aria-hidden="true" />
+                        <PageStat label={t('GUILD_TOTAL_POWER')} value={sync.guildBattlePower.toLocaleString()} />
+                        <span className="hidden h-4 w-px bg-border sm:block" aria-hidden="true" />
+                        <PageStat label={t('GUILD_FAME_LABEL')} value={info.guildFame.toLocaleString()} />
+                    </>
+                }
+                actions={
+                    <>
+                        <Button variant="outline" size="sm" onClick={() => setGvgMapOpen(true)}>
+                            <Swords className="mr-1.5 h-4 w-4" />
+                            {t('GVG_MAP_TITLE')}
+                        </Button>
+                        <Button variant="ghost" size="icon" onClick={load} disabled={loading} aria-label={t('TEMPLE_REFRESH')}>
+                            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+                        </Button>
+                    </>
+                }
+            />
 
             <Card>
                 <CardContent className="flex items-center justify-between gap-4 p-4">

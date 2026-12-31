@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Plus, X, Users, Tent } from 'lucide-react';
+import { Plus, X, Users, Tent, Ticket, Sparkles, FlaskConical, Droplet } from 'lucide-react';
 import { useItemName } from '@/hooks/useItemName';
 import { FriendManageOption } from '@/api/generated/friendManageOption';
 import { LocalRaidConfig } from '@/api/generated/localRaidConfig';
@@ -328,10 +328,10 @@ export function SocialSection({
                                 return (
                                     <div key={idx} className="flex items-center justify-between space-x-4 rounded-lg border p-3 bg-card/50">
                                         <div className="flex items-center space-x-3">
-                                            <div className="h-10 w-10 rounded-md bg-muted flex items-center justify-center border text-xl shadow-sm">
-                                                {defaultItem.itemType === ItemType.ExchangePlaceItem && '🎫'}
-                                                {defaultItem.itemType === ItemType.CharacterTrainingMaterial && (defaultItem.itemId === 2 ? '🔮' : '🔴')}
-                                                {defaultItem.itemType === ItemType.EquipmentReinforcementItem && (defaultItem.itemId === 2 ? '🧪' : '💧')}
+                                            <div className="flex h-10 w-10 items-center justify-center rounded-[4px] border bg-muted text-muted-foreground">
+                                                {defaultItem.itemType === ItemType.ExchangePlaceItem && <Ticket className="h-5 w-5" />}
+                                                {defaultItem.itemType === ItemType.CharacterTrainingMaterial && (defaultItem.itemId === 2 ? <Sparkles className="h-5 w-5" /> : <span className="h-4 w-4 rounded-full bg-[#a12c3e]" />)}
+                                                {defaultItem.itemType === ItemType.EquipmentReinforcementItem && (defaultItem.itemId === 2 ? <FlaskConical className="h-5 w-5" /> : <Droplet className="h-5 w-5" />)}
                                             </div>
                                             <div className="flex flex-col">
                                                 <span className="text-sm font-semibold leading-none mb-1">

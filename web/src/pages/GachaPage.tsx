@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -237,13 +238,16 @@ export function GachaPage() {
     }
 
     return (
-        <div className="space-y-6">
-            <div className="flex justify-end">
-                <Button variant="outline" size="sm" onClick={loadData} disabled={loading}>
-                    <Clock className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
-                    {t('SHOP_REFRESH')}
-                </Button>
-            </div>
+        <div className="mx-auto max-w-[1400px] space-y-4">
+            <PageHeader
+                title={t('[CommonFooterGachaButtonLabel]')}
+                actions={
+                    <Button variant="outline" size="sm" onClick={loadData} disabled={loading}>
+                        <Clock className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+                        {t('SHOP_REFRESH')}
+                    </Button>
+                }
+            />
 
             {/* 错误提示 */}
             {alertMessage && (
