@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here.
 
-## [Unreleased]
+## [2.6.0] - 2027-01-01
 
 ### 中文
 
@@ -15,6 +15,7 @@ All notable changes to this project are documented here.
 
 #### 改进
 
+- **图鉴角色立绘加载占位**：角色图鉴详情左侧立绘加载时显示低清预览、脉冲占位与加载提示，加载完成后淡入显示，加载失败时显示明确的失败图标。
 - **2.x 配置无损自动迁移**：升级后自动将旧版 `AutoJobModel` 与 `AutopilotConfig`（含定时规则、禁用项、7 个限时任务、成长步骤参数与推图后再执行步骤）无损迁入统一策略，同时保留旧配置键以便回滚，并新增自动化后端单元测试套件。
 - **Helper Launcher（NSGo v0.1.1）**：新增完整英文界面与自动语言检测，日志窗口支持鼠标框选与 `Ctrl+C` 复制，修复关闭窗口时销毁托盘导致进程驻留的问题并改为最小化至托盘。
 
@@ -35,6 +36,7 @@ All notable changes to this project are documented here.
 
 #### Improvements
 
+- **Gallery Portrait Loading Placeholder**: the character gallery detail portrait now shows a blurred low-res preview, pulsing placeholder, and loading spinner while loading, fades in when ready, and falls back to an explicit error icon on failure.
 - **Lossless 2.x Auto-Migration**: automatically migrates legacy `AutoJobModel` and `AutopilotConfig` settings (Crons, disabled actions, 7 timed jobs, growth step options, and post-climb repeat steps) into unified routines while keeping legacy DB keys intact for safe rollback, backed by a new backend xUnit test suite.
 - **Helper Launcher (NSGo v0.1.1)**: added a full English UI with locale auto-detection, selectable/copyable logs (`Ctrl+C`), and improved tray stability (closing the main window hides to tray instead of stranding a windowless process).
 
