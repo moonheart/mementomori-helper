@@ -18,20 +18,37 @@ public partial class GameActionService
     private readonly IServiceProvider _serviceProvider;
     private readonly ActionExecutor _executor;
     private readonly PlayerSettingService _settingService;
+    private readonly AccountCoordinator _coordinator;
+    private readonly AutomationPlanService _automationPlan;
+
+    public sealed record SingleActionResult(bool Found, bool Busy, string? RunningOperation = null);
 
     /// <summary>
-    /// 只执行一个动作 (界面上单独点运行); 不存在的 key 返回 false
+    /// 只执行一个动作 (界面上单独点运行); 不存在的 key 返回 Found=false, 被占用返回 Busy=true
     /// </summary>
-    public async Task<bool> ExecuteSingleActionAsync(long userId, string actionKey)
+    public async Task<SingleActionResult> ExecuteSingleActionAsync(long userId, string actionKey, CancellationToken cancellationToken = default)
     {
         var metadata = GameActionRegistry.GetMetadata(actionKey);
-        if (metadata == null || _serviceProvider.GetService(metadata.HandlerType) is not IGameActionHandler handler) return false;
+        if (metadata == null || _serviceProvider.GetService(metadata.HandlerType) is not IGameActionHandler handler)
+            return new SingleActionResult(Found: false, Busy: false);
+
+        using var lease = await _coordinator.TryAcquireAsync(
+            userId,
+            $"Action:{actionKey}",
+            AccountExecutionPriority.Manual,
+            TimeSpan.FromSeconds(5),
+            cancellationToken);
+        if (lease == null)
+        {
+            return new SingleActionResult(Found: true, Busy: true, _coordinator.GetCurrentOperation(userId)?.Operation);
+        }
+
         var context = await _accountManager.GetOrCreateAsync(userId);
         using (ActionExecutor.BeginManualSingleActionScope())
         {
             await _executor.ExecuteActionsAsync(context, new[] { handler });
         }
-        return true;
+        return new SingleActionResult(Found: true, Busy: false);
     }
 
     /// <summary>
@@ -43,16 +60,18 @@ public partial class GameActionService
         var autoJobConfig = await _settingService.GetAutoJobSettingsAsync(userId);
         await _jobLogger.LogAsync(userId, Text.T("JobFullRunStarting"));
 
-        var handlers = new List<IGameActionHandler>();
-        var disabledActions = autoJobConfig.DisabledDailyActions ?? new List<string>();
-
-        foreach (var actionKey in GameActionRegistry.DefaultDailyActionKeys)
+        var (actionKeys, delegatedKeys) = await _automationPlan.ResolveRoutineActionKeysAsync(
+            userId,
+            GameActionRegistry.DefaultDailyActionKeys,
+            autoJobConfig.DisabledDailyActions);
+        if (delegatedKeys.Count > 0)
         {
-            if (disabledActions.Contains(actionKey))
-            {
-                continue;
-            }
+            await _jobLogger.LogAsync(userId, $"Delegated to Autopilot (skipping in daily): {string.Join(", ", delegatedKeys)}");
+        }
 
+        var handlers = new List<IGameActionHandler>();
+        foreach (var actionKey in actionKeys)
+        {
             var metadata = GameActionRegistry.GetMetadata(actionKey);
             if (metadata == null) continue;
             if (_serviceProvider.GetService(metadata.HandlerType) is IGameActionHandler handler)
@@ -75,16 +94,18 @@ public partial class GameActionService
         var autoJobConfig = await _settingService.GetAutoJobSettingsAsync(userId);
         await _jobLogger.LogAsync(userId, Text.T("JobHourlyRunStarting"));
 
-        var handlers = new List<IGameActionHandler>();
-        var disabledActions = autoJobConfig.DisabledHourlyActions ?? new List<string>();
-
-        foreach (var actionKey in GameActionRegistry.DefaultHourlyActionKeys)
+        var (actionKeys, delegatedKeys) = await _automationPlan.ResolveRoutineActionKeysAsync(
+            userId,
+            GameActionRegistry.DefaultHourlyActionKeys,
+            autoJobConfig.DisabledHourlyActions);
+        if (delegatedKeys.Count > 0)
         {
-            if (disabledActions.Contains(actionKey))
-            {
-                continue;
-            }
+            await _jobLogger.LogAsync(userId, $"Delegated to Autopilot (skipping in hourly): {string.Join(", ", delegatedKeys)}");
+        }
 
+        var handlers = new List<IGameActionHandler>();
+        foreach (var actionKey in actionKeys)
+        {
             var metadata = GameActionRegistry.GetMetadata(actionKey);
             if (metadata == null) continue;
             if (_serviceProvider.GetService(metadata.HandlerType) is IGameActionHandler handler)

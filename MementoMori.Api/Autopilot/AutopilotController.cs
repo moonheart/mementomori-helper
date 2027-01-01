@@ -25,6 +25,8 @@ public partial class AutopilotController : ControllerBase
     private readonly IServiceProvider _services;
     private readonly TamamoService _tamamo;
     private readonly TeamPlannerService _planner;
+    private readonly AccountCoordinator _coordinator;
+    private readonly AutopilotCapabilityService _capabilities;
 
     public record StepInfo(string Key, string Name);
 
@@ -36,24 +38,72 @@ public partial class AutopilotController : ControllerBase
     public List<StepInfo> GetSteps() =>
         AutopilotJob.Steps.Select(t => new StepInfo(AutopilotJob.Key(t), ((Handlers.IGameActionHandler) _services.GetRequiredService(t)).ActionName)).ToList();
 
+    /// <summary>内置成长模板 (只返回定义, 应用时才复制成账号配置)</summary>
+    [HttpGet("templates")]
+    public List<AutopilotTemplateInfo> GetTemplates() => AutopilotTemplates.All.ToList();
+
+    /// <summary>预览应用内置模板将带来的变更</summary>
+    [HttpGet("{userId}/templates/{templateId}/preview")]
+    public async Task<ActionResult<AutopilotTemplatePreview>> PreviewTemplate(long userId, string templateId)
+    {
+        var template = AutopilotTemplates.Get(templateId);
+        if (template == null) return NotFound($"unknown template {templateId}");
+        var existing = await _capabilities.GetNormalizedConfigAsync(userId);
+        return Ok(AutopilotTemplates.PreviewOverlay(template, existing));
+    }
+
+    /// <summary>应用内置模板到指定账号 (Overlay 模式: 保留用户自定义安全红线)</summary>
+    [HttpPost("{userId}/templates/{templateId}")]
+    public async Task<ActionResult<AutopilotConfig>> ApplyTemplate(long userId, string templateId)
+    {
+        var template = AutopilotTemplates.Get(templateId);
+        if (template == null) return NotFound($"unknown template {templateId}");
+        var existing = await _capabilities.GetNormalizedConfigAsync(userId);
+        var config = AutopilotTemplates.ApplyOverlay(template, existing);
+        await _settings.SaveSettingAsync(userId, AutopilotJob.SettingKey, config);
+        await _jobs.RegisterJobsAsync(userId);
+        return Ok(config);
+    }
+
     [HttpGet("{userId}/config")]
-    public async Task<AutopilotConfig> GetConfig(long userId) =>
-        await _settings.GetSettingAsync<AutopilotConfig>(userId, AutopilotJob.SettingKey) ?? new();
+    public Task<AutopilotConfig> GetConfig(long userId) => _capabilities.GetNormalizedConfigAsync(userId);
 
     [HttpPost("{userId}/config")]
-    public async Task<ActionResult> SaveConfig(long userId, [FromBody] AutopilotConfig config)
+    public async Task<ActionResult<AutopilotConfig>> SaveConfig(long userId, [FromBody] AutopilotConfig config)
     {
+        var (valid, error) = JobManagerService.ValidateCron(config.Cron);
+        if (!valid) return BadRequest(new { error });
+
+        var existing = await _settings.GetSettingWithFallbackAsync<AutopilotConfig>(userId, AutopilotJob.SettingKey);
+        AutopilotPlan.Normalize(config, existing);
         await _settings.SaveSettingAsync(userId, AutopilotJob.SettingKey, config);
         await _jobs.RegisterJobsAsync(userId); // cron/开关变了要重新注册
+        return Ok(config);
+    }
+
+    /// <summary>立即跑一轮 (或只跑某一步); 账号暂停/禁用时默认返回 409，确认后传 force=true 可强行执行</summary>
+    [HttpPost("{userId}/run")]
+    public async Task<ActionResult> Run(long userId, [FromQuery] string? step = null, [FromQuery] bool force = false)
+    {
+        if (!force)
+        {
+            var blockReason = await _jobs.GetAutomationBlockReasonAsync(userId);
+            if (blockReason != null)
+            {
+                return Conflict(new { code = blockReason, message = $"Automation is {blockReason}; resume/enable automation or pass force=true to run." });
+            }
+        }
+
+        await _jobs.RunOnceAsync<AutopilotJob>(userId, step == null ? null : new Dictionary<string, string> {["step"] = step});
         return Ok();
     }
 
-    /// <summary>立即跑一轮 (或只跑某一步)</summary>
-    [HttpPost("{userId}/run")]
-    public async Task<ActionResult> Run(long userId, [FromQuery] string? step = null)
+    /// <summary>中断当前正在执行的 AutopilotJob</summary>
+    [HttpPost("{userId}/stop")]
+    public async Task<ActionResult> Stop(long userId)
     {
-        await _jobs.RunOnceAsync<AutopilotJob>(userId, step == null ? null : new Dictionary<string, string> {["step"] = step});
-        return Ok();
+        var stopped = await _jobs.InterruptAutopilotAsync(userId);
+        return Ok(new { stopped });
     }
 
     [HttpGet("{userId}/events")]
@@ -75,7 +125,7 @@ public partial class AutopilotController : ControllerBase
 
     public record TeamMember(long CharacterId, string Guid, CharacterRarityFlags RarityFlags, string Name, string? Tier, string Rarity, long Level, int Gear, int AvgReinforce);
 
-    public record Overview(bool Enabled, DateTime? NextRun, Stats Now, Stats? DayAgo, List<TeamMember> Team);
+    public record Overview(bool Enabled, DateTime? NextRun, Stats Now, Stats? DayAgo, List<TeamMember> Team, string? BlockedReason = null);
 
     /// <summary>Home 页面: autopilot 状态 + 当前数值 + 24 小时前的数值 + 主队</summary>
     /// <summary>tamamo.dev 上当前关卡的通关队伍 (没配 key 返回 204)</summary>
@@ -130,7 +180,13 @@ public partial class AutopilotController : ControllerBase
         var data = (await _accounts.GetOrCreateAsync(userId)).NetworkManager.UserSyncData;
         if (data?.UserStatusDtoInfo == null) return NotFound("not logged in");
         var config = await GetConfig(userId);
-        var nextRun = (await _jobs.GetJobStatusAsync(userId)).FirstOrDefault(j => j.JobType == nameof(AutopilotJob))?.NextRunTime;
+        var blockReason = await _jobs.GetAutomationBlockReasonAsync(userId);
+        var statuses = await _jobs.GetJobStatusAsync(userId);
+        var nextRun = statuses
+            .Where(j => j.JobType == nameof(AutopilotJob) || j.JobType.StartsWith("RoutineJob-growth", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(j => j.NextRunTime)
+            .FirstOrDefault()?.NextRunTime
+            ?? statuses.OrderBy(j => j.NextRunTime).FirstOrDefault()?.NextRunTime;
 
         var questId = data.UserBattleBossDtoInfo?.BossClearMaxQuestId ?? 0;
         var now = new Stats(questId, QuestTable.GetById(questId)?.Memo ?? "-", data.UserLevelLinkDtoInfo?.PartyLevel ?? 0,
@@ -151,7 +207,8 @@ public partial class AutopilotController : ControllerBase
                 data.GetEffectiveLevel(c), gear.Count, gear.Count == 0 ? 0 : (int) gear.Average(e => e.ReinforcementLv));
         }).ToList();
 
-        return new Overview(config.Enabled, nextRun, now, dayAgo, team);
+        return new Overview(config.Enabled && blockReason == null && nextRun != null, nextRun, now, dayAgo, team,
+            config.Enabled ? blockReason : null);
     }
 
     [HttpGet("{userId}/tiers")]
@@ -193,6 +250,18 @@ public partial class AutopilotController : ControllerBase
     [HttpPost("{userId}/banners/draw")]
     public async Task<ActionResult> Draw(long userId, [FromBody] DrawRequest request)
     {
+        using var lease = await _coordinator.TryAcquireAsync(
+            userId,
+            "Autopilot:Draw",
+            AccountExecutionPriority.Manual,
+            TimeSpan.FromSeconds(5),
+            HttpContext.RequestAborted);
+        if (lease == null)
+        {
+            var running = _coordinator.GetCurrentOperation(userId)?.Operation;
+            return Conflict(new { code = "busy", running, message = $"Account is busy running {running ?? "another task"}" });
+        }
+
         var ctx = await _accounts.GetOrCreateAsync(userId);
         await _advisor.DrawAsync(userId, ctx.NetworkManager, request.ButtonId, request.Name);
         return Ok();
@@ -222,6 +291,18 @@ public partial class AutopilotController : ControllerBase
     [HttpPost("{userId}/team-plan/apply")]
     public async Task<ActionResult<ApplyTeamPlanResult>> ApplyTeamPlan(long userId, [FromBody] ApplyTeamPlanRequest request)
     {
+        using var lease = await _coordinator.TryAcquireAsync(
+            userId,
+            "Autopilot:ApplyTeamPlan",
+            AccountExecutionPriority.Manual,
+            TimeSpan.FromSeconds(5),
+            HttpContext.RequestAborted);
+        if (lease == null)
+        {
+            var running = _coordinator.GetCurrentOperation(userId)?.Operation;
+            return Conflict(new { code = "busy", running, message = $"Account is busy running {running ?? "another task"}" });
+        }
+
         var ctx = await _accounts.GetOrCreateAsync(userId);
         var nm = ctx.NetworkManager;
         var data = nm.UserSyncData;

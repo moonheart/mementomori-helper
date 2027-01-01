@@ -100,6 +100,16 @@ public partial class SettingsController : ControllerBase
             {
                 bountyQuest.TodayRefreshCount = (await _settingService.GetBountyQuestSettingsAsync(userId)).TodayRefreshCount;
             }
+
+            // 保存 AutoJob 前校验 Cron，避免非法表达式落库破坏整号调度
+            if (typedValue is GameConfig.AutoJobModel autoJobModel)
+            {
+                var (valid, error) = JobManagerService.ValidateAutoJobCrons(autoJobModel);
+                if (!valid)
+                {
+                    return BadRequest(new { error });
+                }
+            }
             
             // 保存到数据库 (统一使用小写键名)
             await _settingService.SaveSettingAsync(userId, key, typedValue);

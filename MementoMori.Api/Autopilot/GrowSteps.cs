@@ -24,7 +24,7 @@ namespace MementoMori.Api.Autopilot;
 public partial class AutoLevelUpHandler : IGameActionHandler
 {
     private readonly GrowthTracker _tracker;
-    private readonly PlayerSettingService _settings;
+    private readonly AutopilotCapabilityService _capabilities;
     private readonly JobLogger _log;
     public string ActionName => "Level up";
 
@@ -34,9 +34,12 @@ public partial class AutoLevelUpHandler : IGameActionHandler
         var userId = context.AccountInfo.UserId;
         var data = nm.UserSyncData;
         var link = data.UserLevelLinkDtoInfo;
+        var config = AutopilotExecutionContext.Config ?? await _capabilities.GetNormalizedConfigAsync(userId);
+        var opt = config.StepOptions.AutoLevelUp;
+        var ticketsLeft = opt.UseRewardTickets ? opt.MaxTickets : 0;
         if (link is {IsPartyMode: true})
         {
-            // 组队模式: 同等级内 addExp, 跨等级 levelUp
+            // 组队模式: 同等级内 addExp, 跨等级 levelUp; 材料不足时同样支持用 1/2 小时挂机道具补足
             var before = $"{link.PartyLevel}.{link.PartySubLevel}";
             var table = LevelLinkTable.GetArray().OrderBy(d => d.Id).ToList();
             while (true)
@@ -46,7 +49,16 @@ public partial class AutoLevelUpHandler : IGameActionHandler
                 var cur = table.FindIndex(d => d.PartyLevel == link.PartyLevel && d.PartySubLevel == link.PartySubLevel);
                 if (cur < 0 || cur + 1 >= table.Count) break;
                 var next = table[cur + 1];
-                if (!nm.UserSyncData.CanAfford(next.RequiredLevelUpItems)) break;
+                if (next.RequiredLevelUpItems.Any(i => nm.UserSyncData.GetUserItemCount(i.ItemType, i.ItemId)
+                        < i.ItemCount + (i.ItemType == ItemType.Gold ? opt.GoldReserve : 0)))
+                {
+                    if (ticketsLeft > 0 && await UseRewardTicketAsync(nm, userId, next.RequiredLevelUpItems, opt.GoldReserve))
+                    {
+                        ticketsLeft--;
+                        continue;
+                    }
+                    break;
+                }
                 if (next.PartyLevel == link.PartyLevel)
                     await nm.SendRequest<LevelLinkApi.AddExpRequest, LevelLinkApi.AddExpResponse>(new LevelLinkApi.AddExpRequest());
                 else
@@ -63,8 +75,6 @@ public partial class AutoLevelUpHandler : IGameActionHandler
         var start = data.UserCharacterDtoInfos.ToDictionary(d => d.Guid, d => d.Level);
         var linkBefore = link?.PartyLevel ?? 0;
         var skip = new HashSet<string>();
-        var config = await _settings.GetSettingAsync<AutopilotConfig>(userId, AutopilotJob.SettingKey) ?? new();
-        var ticketsLeft = config.UseRewardTickets ? 50 : 0; // 每次运行最多用 50 个
         while (true)
         {
             data = nm.UserSyncData;
@@ -86,14 +96,15 @@ public partial class AutoLevelUpHandler : IGameActionHandler
                 var cost = CharacterLevelTable.GetArray().FirstOrDefault(d => d.Level == lv);
                 if (cost == null) break;
                 foreach (var i in cost.RequiredItemList) spent[(i.ItemType, i.ItemId)] = spent.GetValueOrDefault((i.ItemType, i.ItemId)) + i.ItemCount;
-                if (spent.Any(kv => data.GetUserItemCount(kv.Key.Item1, kv.Key.Item2) < kv.Value)) break;
+                if (spent.Any(kv => data.GetUserItemCount(kv.Key.Item1, kv.Key.Item2)
+                                    < kv.Value + (kv.Key.Item1 == ItemType.Gold ? opt.GoldReserve : 0))) break;
                 dest = lv;
             }
 
             if (dest == c.Level)
             {
                 // 下一级的材料不够: 用挂机奖励道具 (金币/经验珠/潜在宝珠 N 小时) 补, 补上了就再算一次
-                if (ticketsLeft > 0 && await UseRewardTicketAsync(nm, userId, CharacterLevelTable.GetArray().FirstOrDefault(d => d.Level == c.Level + 1)?.RequiredItemList))
+                if (ticketsLeft > 0 && await UseRewardTicketAsync(nm, userId, CharacterLevelTable.GetArray().FirstOrDefault(d => d.Level == c.Level + 1)?.RequiredItemList, opt.GoldReserve))
                 {
                     ticketsLeft--;
                     continue;
@@ -136,11 +147,12 @@ public partial class AutoLevelUpHandler : IGameActionHandler
         [QuestQuickTicketType.LuxuryHours1, QuestQuickTicketType.LuxuryHours2];
 
     /// <summary>用掉一个能补上缺的材料的道具; 没有可用的返回 false</summary>
-    private async Task<bool> UseRewardTicketAsync(NetworkManager nm, long userId, IEnumerable<UserItem>? cost)
+    private async Task<bool> UseRewardTicketAsync(NetworkManager nm, long userId, IEnumerable<UserItem>? cost, long goldReserve = 0)
     {
         if (cost == null) return false;
         var data = nm.UserSyncData;
-        var missing = cost.Where(i => data.GetUserItemCount(i.ItemType, i.ItemId) < i.ItemCount).ToList();
+        var missing = cost.Where(i => data.GetUserItemCount(i.ItemType, i.ItemId)
+            < i.ItemCount + (i.ItemType == ItemType.Gold ? goldReserve : 0)).ToList();
         if (missing.Count == 0) return false;
         var candidates = missing.SelectMany(i => Tickets.GetValueOrDefault((i.ItemType, i.ItemId), [])).Concat(Luxury);
         var ticket = candidates.Cast<QuestQuickTicketType?>().FirstOrDefault(t => data.GetUserItemCount(ItemType.QuestQuickTicket, (long) t!) > 0);
@@ -168,6 +180,7 @@ public partial class AutoLevelUpHandler : IGameActionHandler
 public partial class AutoEquipBestHandler : IGameActionHandler
 {
     private readonly GrowthTracker _tracker;
+    private readonly AutopilotCapabilityService _capabilities;
     private readonly JobLogger _log;
     public string ActionName => "Equip best gear";
 
@@ -175,17 +188,23 @@ public partial class AutoEquipBestHandler : IGameActionHandler
     {
         var nm = context.NetworkManager;
         var userId = context.AccountInfo.UserId;
+        var config = AutopilotExecutionContext.Config ?? await _capabilities.GetNormalizedConfigAsync(userId);
+        var opt = config.StepOptions.AutoEquipBest;
         foreach (var c in nm.UserSyncData.GetMainTeam())
         {
             var data = nm.UserSyncData;
+            if (data.HasLockedEquipmentSnapshot(c.Guid)) continue; // 锁装快照期间不自动改这个角色的装备
             var job = CharacterTable.GetById(c.CharacterId).JobFlags;
             var level = data.GetEffectiveLevel(c);
             var changes = new List<EquipmentChangeInfo>();
             var descriptions = new List<string>();
             foreach (var (slot, current) in data.GetEquipmentBySlot(c.Guid))
             {
+                if (current != null && current.IsSynchroLocked()) continue;
                 var currentPower = current == null ? -1 : EquipmentTable.GetById(current.EquipmentId).PerformancePoint;
-                bool Fits(EquipmentMB mb) => mb.SlotType == slot && (mb.EquippedJobFlags & job) != 0 && mb.EquipmentLv <= level && mb.PerformancePoint > currentPower;
+                bool Better(long candidatePower) => current == null
+                    || candidatePower * 100 > (long) currentPower * (100 + opt.MinPowerGainPercent);
+                bool Fits(EquipmentMB mb) => mb.SlotType == slot && (mb.EquippedJobFlags & job) != 0 && mb.EquipmentLv <= level && Better(mb.PerformancePoint);
 
                 // 背包里的: 未强化的叠在 item 里, 强化过的是没主人的 EquipmentDtoInfo
                 var bestItem = data.UserItemDtoInfo
@@ -193,7 +212,7 @@ public partial class AutoEquipBestHandler : IGameActionHandler
                     .Select(d => EquipmentTable.GetById(d.ItemId)).Where(mb => mb != null && Fits(mb))
                     .MaxBy(mb => mb.PerformancePoint);
                 var bestDto = data.UserEquipmentDtoInfos
-                    .Where(d => string.IsNullOrEmpty(d.CharacterGuid))
+                    .Where(d => string.IsNullOrEmpty(d.CharacterGuid) && !d.IsSynchroLocked())
                     .Select(d => (dto: d, mb: EquipmentTable.GetById(d.EquipmentId))).Where(x => x.mb != null && Fits(x.mb))
                     .OrderByDescending(x => x.mb.PerformancePoint).FirstOrDefault();
                 if (bestItem == null && bestDto.dto == null) continue;
@@ -238,15 +257,21 @@ public partial class AutoEquipBestHandler : IGameActionHandler
 public partial class AutoReinforceTeamHandler : IGameActionHandler
 {
     private readonly GrowthTracker _tracker;
+    private readonly AutopilotCapabilityService _capabilities;
     public string ActionName => "Reinforce team gear";
 
     public async Task ExecuteAsync(AccountContext context)
     {
         var nm = context.NetworkManager;
+        var userId = context.AccountInfo.UserId;
+        var config = AutopilotExecutionContext.Config ?? await _capabilities.GetNormalizedConfigAsync(userId);
+        var opt = config.StepOptions.AutoReinforceTeam;
         var team = nm.UserSyncData.GetMainTeam().ToDictionary(c => c.Guid, c => c.CharacterId);
-        bool OnTeam(UserEquipmentDtoInfo d) => team.ContainsKey(d.CharacterGuid ?? "");
+        bool OnTeam(UserEquipmentDtoInfo d) => team.ContainsKey(d.CharacterGuid ?? "")
+            && !d.IsSynchroLocked() && !nm.UserSyncData.HasLockedEquipmentSnapshot(d.CharacterGuid ?? "");
         var start = nm.UserSyncData.UserEquipmentDtoInfos.Where(OnTeam).ToDictionary(d => d.Guid, d => d.ReinforcementLv);
-        while (true)
+        var actions = 0;
+        while (opt.MaxActions == 0 || actions < opt.MaxActions)
         {
             var e = nm.UserSyncData.UserEquipmentDtoInfos
                 .Where(d => OnTeam(d) && EquipmentTable.GetById(d.EquipmentId).EquipmentLv > d.ReinforcementLv)
@@ -255,8 +280,10 @@ public partial class AutoReinforceTeamHandler : IGameActionHandler
             var mat = EquipmentReinforcementMaterialTable.GetArray().FirstOrDefault(d => d.ReinforcementLevel == e.ReinforcementLv + 1);
             if (mat == null) break;
             var cost = EquipmentTable.GetById(e.EquipmentId).SlotType == EquipmentSlotType.Weapon ? mat.WeaponRequiredItemList : mat.OthersRequiredItemList;
-            if (!nm.UserSyncData.CanAfford(cost)) break;
+            if (cost.Any(i => nm.UserSyncData.GetUserItemCount(i.ItemType, i.ItemId)
+                              < i.ItemCount + (i.ItemType == ItemType.Gold ? opt.GoldReserve : 0))) break;
             await nm.SendRequest<ReinforcementRequest, ReinforcementResponse>(new ReinforcementRequest {EquipmentGuid = e.Guid, NumberOfTimes = 1});
+            actions++;
         }
 
         var perChar = nm.UserSyncData.UserEquipmentDtoInfos
@@ -275,10 +302,8 @@ public partial class AutoReinforceTeamHandler : IGameActionHandler
 [AutoConstructor]
 public partial class AutoSphereHandler : IGameActionHandler
 {
-    // ponytail: 合成只花金币 (Lv1-5), 金币低于这个数就不合成, 优先留给升级
-    private const long ComposeGoldReserve = 1_000_000;
-
     private readonly GrowthTracker _tracker;
+    private readonly AutopilotCapabilityService _capabilities;
     private readonly JobLogger _log;
     public string ActionName => "Socket runes";
 
@@ -286,15 +311,19 @@ public partial class AutoSphereHandler : IGameActionHandler
     {
         var nm = context.NetworkManager;
         var userId = context.AccountInfo.UserId;
+        var config = AutopilotExecutionContext.Config ?? await _capabilities.GetNormalizedConfigAsync(userId);
+        var opt = config.StepOptions.AutoSphere;
         var team = nm.UserSyncData.GetMainTeam().ToDictionary(c => c.Guid, c => c.CharacterId);
         long Gold() => nm.UserSyncData.GetUserItemCount(ItemType.Gold, 1);
         List<(long id, long count)> Owned() => nm.UserSyncData.UserItemDtoInfo
             .Where(d => d.ItemType == ItemType.Sphere && d.ItemCount > 0)
             .Select(d => (d.ItemId, d.ItemCount)).ToList();
 
-        var cats = Owned().Where(s => s.count >= 2 && SphereTable.GetById(s.id).Lv <= 5)
-            .Select(s => SphereTable.GetById(s.id).CategoryId).Distinct().ToList();
-        if (cats.Count > 0 && Gold() >= ComposeGoldReserve)
+        var cats = opt.Combine
+            ? Owned().Where(s => s.count >= 2 && SphereTable.GetById(s.id).Lv <= opt.MaxComposeLevel)
+                .Select(s => SphereTable.GetById(s.id).CategoryId).Distinct().ToList()
+            : new List<long>();
+        if (cats.Count > 0 && Gold() >= opt.ComposeGoldReserve)
         {
             try
             {
@@ -308,14 +337,18 @@ public partial class AutoSphereHandler : IGameActionHandler
             }
         }
 
+        if (!opt.Socket && !opt.UnlockSlots) return;
+
         var placed = new List<string>();
-        foreach (var eq in nm.UserSyncData.UserEquipmentDtoInfos.Where(d => team.ContainsKey(d.CharacterGuid ?? "")).ToList())
+        foreach (var eq in nm.UserSyncData.UserEquipmentDtoInfos.Where(d => team.ContainsKey(d.CharacterGuid ?? "")
+                     && !d.IsSynchroLocked() && !nm.UserSyncData.HasLockedEquipmentSnapshot(d.CharacterGuid ?? "")).ToList())
         {
             if (Owned().Count == 0) break;
             var mb = EquipmentTable.GetById(eq.EquipmentId);
             var who = $"{CharName(team[eq.CharacterGuid])} {mb.SlotType}";
             if (eq.SphereUnlockedCount == 0)
             {
+                if (!opt.UnlockSlots) continue;
                 if (mb.GoldRequiredToOpeningFirstSphereSlot <= 0 || Gold() < mb.GoldRequiredToOpeningFirstSphereSlot) continue;
                 try
                 {
@@ -327,6 +360,7 @@ public partial class AutoSphereHandler : IGameActionHandler
                     continue;
                 }
             }
+            if (!opt.Socket) continue;
 
             var current = nm.UserSyncData.UserEquipmentDtoInfos.First(d => d.Guid == eq.Guid);
             var slots = new[] {current.SphereId1, current.SphereId2, current.SphereId3, current.SphereId4};
@@ -375,6 +409,8 @@ public partial class AutoFillLevelLinkHandler : IGameActionHandler
 {
     private readonly GrowthTracker _tracker;
     private readonly TierListService _tiers;
+    private readonly CharacterProtectionService _protections;
+    private readonly AutopilotCapabilityService _capabilities;
     private readonly JobLogger _log;
     public string ActionName => "Fill Level Link";
 
@@ -385,6 +421,9 @@ public partial class AutoFillLevelLinkHandler : IGameActionHandler
         var data = nm.UserSyncData;
         var link = data.UserLevelLinkDtoInfo;
         if (link == null) return;
+        var config = AutopilotExecutionContext.Config ?? await _capabilities.GetNormalizedConfigAsync(userId);
+        var opt = config.StepOptions.AutoFillLevelLink;
+        var protectedGuids = await _protections.GetDeckAndPresetGuidsAsync(userId, data);
         var members = data.UserLevelLinkMemberDtoInfos ?? new();
         var baseFive = data.UserCharacterDtoInfos.Where(d => !data.IsLevelLinkMember(d.Guid))
             .OrderByDescending(d => d.Level).Take(5).Select(d => d.Guid).ToHashSet();
@@ -402,10 +441,13 @@ public partial class AutoFillLevelLinkHandler : IGameActionHandler
         // 理想队伍里有人进不了链接 (链接满了) → 请走链接里不在理想队/主队的最弱角色; 格子要冷却, 之后的运行再放进来
         var emptyCells = link.MemberMaxCount - members.Count(m => !string.IsNullOrEmpty(m.UserCharacterGuid));
         var waiting = candidates.Count(wanted.Contains) - emptyCells;
-        if (waiting > 0)
+        if (opt.AllowEvict && waiting > 0)
         {
-            var victims = members.Where(m => !string.IsNullOrEmpty(m.UserCharacterGuid) && !wanted.Contains(m.CharacterId) && !team.Contains(m.UserCharacterGuid))
-                .OrderBy(m => _tiers.Score(m.CharacterId)).Take(waiting).ToList();
+            var take = opt.MaxEvictions > 0 ? Math.Min(waiting, opt.MaxEvictions) : waiting;
+            var victims = members.Where(m => !string.IsNullOrEmpty(m.UserCharacterGuid) && !wanted.Contains(m.CharacterId) && !team.Contains(m.UserCharacterGuid)
+                    && !protectedGuids.Contains(m.UserCharacterGuid)
+                    && data.UserCharacterDtoInfos.FirstOrDefault(c => c.Guid == m.UserCharacterGuid)?.IsLocked != true)
+                .OrderBy(m => _tiers.Score(m.CharacterId)).Take(take).ToList();
             foreach (var m in victims)
             {
                 try

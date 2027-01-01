@@ -44,21 +44,34 @@ public partial class AutoUseItemsHandler : IGameActionHandler
 
         try
         {
-            var autoJobSettings = await _playerSettingService.GetAutoJobSettingsAsync(userId);
-            if (!ActionExecutor.IsManualSingleAction && !autoJobSettings.AutoUseItems)
+            var autopilotConfig = Autopilot.AutopilotExecutionContext.Config;
+            var inAutopilot = autopilotConfig != null;
+
+            if (!inAutopilot)
             {
-                await _jobLogger.LogAsync(userId, Text.T("JobAutoUseItemsDisabled"));
-                return;
+                var autoJobSettings = await _playerSettingService.GetAutoJobSettingsAsync(userId);
+                if (!ActionExecutor.IsManualSingleAction && !autoJobSettings.AutoUseItems)
+                {
+                    await _jobLogger.LogAsync(userId, Text.T("JobAutoUseItemsDisabled"));
+                    return;
+                }
             }
 
+            // 单一数据源: 物品白名单统一从 ItemsConfig.AutoUseItemTypes 读取
             var itemSettings = await _playerSettingService.GetItemSettingsAsync(userId);
-            if (itemSettings.AutoUseItemTypes == null || itemSettings.AutoUseItemTypes.Count == 0)
+            var allowedTypes = (itemSettings.AutoUseItemTypes ?? new List<GameConfig.AutoUseItemType>())
+                .Where(t => t != GameConfig.AutoUseItemType.Others)
+                .Distinct()
+                .ToList();
+            var maxIterations = inAutopilot
+                ? autopilotConfig!.StepOptions.AutoUseItems.MaxIterations
+                : 20;
+            if (allowedTypes.Count == 0)
             {
                 return;
             }
 
             var openedCount = 0;
-            var maxIterations = 20; // 防止无限循环
             var iterations = 0;
 
             while (iterations < maxIterations)
@@ -78,7 +91,7 @@ public partial class AutoUseItemsHandler : IGameActionHandler
                         continue;
 
                     var match = AutoUseItemDict.FirstOrDefault(d => d.Value.Contains(userItemDtoInfo.ItemId));
-                    if (match.Value == null || !itemSettings.AutoUseItemTypes.Contains(match.Key))
+                    if (match.Value == null || !allowedTypes.Contains(match.Key))
                         continue;
 
                     if (userItemDtoInfo.ItemCount < treasureChestMb.MinOpenCount)

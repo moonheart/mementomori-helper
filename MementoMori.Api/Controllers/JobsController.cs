@@ -15,6 +15,24 @@ public partial class JobsController : ControllerBase
     private readonly JobManagerService _jobManager;
     private readonly PlayerSettingService _settingService;
     private readonly GameActionService _gameActionService;
+    private readonly AutomationPlanService _automationPlan;
+
+    /// <summary>
+    /// 校验 Quartz Cron 表达式并返回接下来 5 次服务器执行时间
+    /// </summary>
+    [HttpGet("cron/preview")]
+    public Task<JobManagerService.CronPreviewResult> PreviewCron(
+        [FromQuery] string cron,
+        [FromQuery] long? userId = null,
+        [FromQuery] int count = 5) =>
+        _jobManager.PreviewCronAsync(cron, userId, count);
+
+    /// <summary>
+    /// 获取账户生效中的自动化计划（含声明式归属状态与当前正在运行的任务）
+    /// </summary>
+    [HttpGet("{userId}/effective-plan")]
+    public Task<EffectiveAutomationPlanDto> GetEffectivePlan(long userId) =>
+        _automationPlan.BuildEffectivePlanAsync(userId);
 
     /// <summary>
     /// 获取账户的所有任务状态
@@ -42,6 +60,9 @@ public partial class JobsController : ControllerBase
     [HttpPost("{userId}/config")]
     public async Task<ActionResult> UpdateJobConfig(long userId, [FromBody] GameConfig.AutoJobModel config)
     {
+        var (valid, error) = JobManagerService.ValidateAutoJobCrons(config);
+        if (!valid) return BadRequest(new { error });
+
         await _settingService.SaveSettingAsync(userId, SettingKeys.AutoJob, config);
         
         // 刷新 Quartz 任务
@@ -77,8 +98,35 @@ public partial class JobsController : ControllerBase
     /// 立即执行一个动作 (例如 CharacterStoryReward), 等它跑完再返回
     /// </summary>
     [HttpPost("{userId}/action/{actionKey}")]
-    public async Task<ActionResult> RunAction(long userId, string actionKey) =>
-        await _gameActionService.ExecuteSingleActionAsync(userId, actionKey) ? Ok() : NotFound($"unknown action {actionKey}");
+    public async Task<ActionResult> RunAction(long userId, string actionKey, [FromQuery] bool force = false)
+    {
+        if (!force)
+        {
+            var pause = await _jobManager.GetPauseAsync(userId);
+            if (pause.Paused)
+            {
+                return Conflict(new
+                {
+                    code = "paused",
+                    message = "Account automation is paused; pass force=true to run anyway."
+                });
+            }
+        }
+
+        var result = await _gameActionService.ExecuteSingleActionAsync(userId, actionKey, HttpContext.RequestAborted);
+        if (!result.Found) return NotFound($"unknown action {actionKey}");
+        if (result.Busy)
+        {
+            return Conflict(new
+            {
+                code = "busy",
+                running = result.RunningOperation,
+                message = $"Account is busy running {result.RunningOperation ?? "another task"}."
+            });
+        }
+
+        return Ok();
+    }
 
     /// <summary>
     /// 立即触发某个任务

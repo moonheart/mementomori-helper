@@ -37,7 +37,8 @@ public partial class LocalRaidHandler : IGameActionHandler, IMagicOnionLocalRaid
         // 获取配置
         using var scope = _serviceProvider.CreateScope();
         var settingService = scope.ServiceProvider.GetRequiredService<PlayerSettingService>();
-        var localRaid = await settingService.GetLocalRaidSettingsAsync(userId);
+        var localRaid = Autopilot.AutopilotExecutionContext.Overrides?.LocalRaid
+                        ?? await settingService.GetLocalRaidSettingsAsync(userId);
 
         var rewardItems = localRaid.RewardItems;
         if (rewardItems.Count == 0)

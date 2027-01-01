@@ -16,6 +16,7 @@ public partial class CharacterRankUpHandler : IGameActionHandler
     private readonly ILogger<CharacterRankUpHandler> _logger;
     private readonly JobLogger _jobLogger;
     private readonly PlayerSettingService _playerSettingService;
+    private readonly CharacterProtectionService _protections;
 
     public string ActionName => Text.T("ActionCharacterRankUp");
 
@@ -28,20 +29,24 @@ public partial class CharacterRankUpHandler : IGameActionHandler
 
         try
         {
-            var autoJobSettings = await _playerSettingService.GetAutoJobSettingsAsync(userId);
-            if (!ActionExecutor.IsManualSingleAction && !autoJobSettings.AutoRankUpCharacter)
+            if (!Autopilot.AutopilotExecutionContext.IsActive && !ActionExecutor.IsManualSingleAction)
             {
-                await _jobLogger.LogAsync(userId, Text.T("JobRankUpDisabled"));
-                return;
+                var autoJobSettings = await _playerSettingService.GetAutoJobSettingsAsync(userId);
+                if (!autoJobSettings.AutoRankUpCharacter)
+                {
+                    await _jobLogger.LogAsync(userId, Text.T("JobRankUpDisabled"));
+                    return;
+                }
             }
+            var protectedGuids = await _protections.GetDeckAndPresetGuidsAsync(userId, nm.UserSyncData);
 
             var rankUpCount = 0;
 
             // R卡升阶 (需要3张)
-            rankUpCount += await RankUp(nm, CharacterRarityFlags.R, 3);
+            rankUpCount += await RankUp(nm, CharacterRarityFlags.R, 3, protectedGuids);
 
             // SR卡升阶 (需要2张)
-            rankUpCount += await RankUp(nm, CharacterRarityFlags.SR, 2);
+            rankUpCount += await RankUp(nm, CharacterRarityFlags.SR, 2, protectedGuids);
 
             if (rankUpCount > 0)
             {
@@ -58,7 +63,7 @@ public partial class CharacterRankUpHandler : IGameActionHandler
         }
     }
 
-    private async Task<int> RankUp(NetworkManager nm, CharacterRarityFlags rarityFlags, int requiredCount)
+    private async Task<int> RankUp(NetworkManager nm, CharacterRarityFlags rarityFlags, int requiredCount, HashSet<string> protectedGuids)
     {
         var rankUpCount = 0;
 
@@ -70,7 +75,10 @@ public partial class CharacterRankUpHandler : IGameActionHandler
 
         foreach (var grouping in characterGroups)
         {
-            var infos = grouping.OrderByDescending(d => d.Level).ToList();
+            // 锁定的、正在队伍/预设里的卡不能当材料; 主卡优先取非保护/高等级
+            var infos = grouping.OrderByDescending(d => protectedGuids.Contains(d.Guid))
+                .ThenByDescending(d => d.IsLocked)
+                .ThenByDescending(d => d.Level).ToList();
             var main = infos.First();
             infos.RemoveAt(0);
 
@@ -81,6 +89,7 @@ public partial class CharacterRankUpHandler : IGameActionHandler
             {
                 var last = infos.Last();
                 infos.Remove(last);
+                if (last.IsLocked || protectedGuids.Contains(last.Guid)) continue;
                 materials.Add(last);
                 needCount--;
             }

@@ -43,11 +43,14 @@ public partial class DungeonBattleHandler : IGameActionHandler
         try
         {
             var settings = await _playerSettingService.GetDungeonBattleSettingsAsync(userId);
-            var autoJobSettings = await _playerSettingService.GetAutoJobSettingsAsync(userId);
-            if (!ActionExecutor.IsManualSingleAction && !autoJobSettings.AutoDungeonBattle)
+            if (!Autopilot.AutopilotExecutionContext.IsActive && !ActionExecutor.IsManualSingleAction)
             {
-                await _jobLogger.LogAsync(userId, Text.T("DungeonAutoDisabled"));
-                return;
+                var autoJobSettings = await _playerSettingService.GetAutoJobSettingsAsync(userId);
+                if (!autoJobSettings.AutoDungeonBattle)
+                {
+                    await _jobLogger.LogAsync(userId, Text.T("DungeonAutoDisabled"));
+                    return;
+                }
             }
 
             await UnequipForEventAsync(nm, userId, settings);

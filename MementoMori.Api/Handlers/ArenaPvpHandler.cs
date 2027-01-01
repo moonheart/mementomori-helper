@@ -36,7 +36,8 @@ public partial class ArenaPvpHandler : IGameActionHandler
         using var scope = _serviceProvider.CreateScope();
         var settingService = scope.ServiceProvider.GetRequiredService<PlayerSettingService>();
         var battleLogService = scope.ServiceProvider.GetRequiredService<BattleLogService>();
-        var battleLeague = await settingService.GetBattleLeagueSettingsAsync(userId);
+        var battleLeague = Autopilot.AutopilotExecutionContext.Overrides?.ArenaPvp
+                           ?? await settingService.GetBattleLeagueSettingsAsync(userId);
         var characterDetailInfoDict = new Dictionary<long, List<(string? guid, CharacterDetailInfo? details)>>();
 
         await _jobLogger.LogAsync(userId, Text.T("ArenaChecking"));

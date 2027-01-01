@@ -35,7 +35,8 @@ public partial class LegendLeagueHandler : IGameActionHandler
         using var scope = _serviceProvider.CreateScope();
         var settingService = scope.ServiceProvider.GetRequiredService<PlayerSettingService>();
         var battleLogService = scope.ServiceProvider.GetRequiredService<BattleLogService>();
-        var legendLeague = await settingService.GetLegendLeagueSettingsAsync(userId);
+        var legendLeague = Autopilot.AutopilotExecutionContext.Overrides?.LegendLeague
+                           ?? await settingService.GetLegendLeagueSettingsAsync(userId);
 
         await _jobLogger.LogAsync(userId, Text.T("LegendChecking"));
 

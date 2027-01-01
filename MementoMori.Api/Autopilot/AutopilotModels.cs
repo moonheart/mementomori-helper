@@ -73,8 +73,25 @@ public class AutopilotConfig
     public bool Enabled { get; set; }
     public string Cron { get; set; } = "0 30 * ? * *";
 
-    /// <summary>启用的步骤 (handler 的 ActionKey), 执行顺序由 AutopilotSteps 决定</summary>
+    /// <summary>配置结构版本; 2 起参数放在 StepOptions</summary>
+    public int Version { get; set; }
+
+    /// <summary>每个步骤自己的参数</summary>
+    public AutopilotStepOptions StepOptions { get; set; } = new();
+
+    /// <summary>启用的步骤 (handler 的 ActionKey). CustomOrder=false 时按默认顺序执行, true 时按此列表顺序执行</summary>
     public List<string> Steps { get; set; } = new();
+
+    /// <summary>是否使用 Steps 的自定义顺序 (老配置为 false, 保持原来的固定顺序)</summary>
+    public bool CustomOrder { get; set; }
+
+    /// <summary>最近应用的模板 id, 仅用于界面展示; 实际配置是应用时复制出来的</summary>
+    public string? TemplateId { get; set; }
+
+    public int? TemplateVersion { get; set; }
+
+    /// <summary>推图/爬塔后再执行哪些成长步骤; null = 旧行为(已启用的升级/换装/强化), 空列表 = 不重复</summary>
+    public List<string>? RepeatAfterClimb { get; set; }
 
     /// <summary>允许用免费钻石抽卡; 默认关, 只用抽卡券</summary>
     public bool GachaSpendDiamonds { get; set; }

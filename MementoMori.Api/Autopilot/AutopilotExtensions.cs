@@ -8,6 +8,15 @@ namespace MementoMori.Api.Autopilot;
 
 public static class AutopilotExtensions
 {
+    /// <summary>装备同步中的武具不能自动换装/强化/镶嵌.</summary>
+    public static bool IsSynchroLocked(this UserEquipmentDtoInfo equipment) =>
+        equipment.SetBaseSynchroGroupId > 0 || equipment.BeforeSynchroEquipmentId > 0;
+
+    /// <summary>角色是否被任一玩法的装备锁定快照固定 (保守处理: 不自动改它的装备/符石/强化).</summary>
+    public static bool HasLockedEquipmentSnapshot(this UserSyncData data, string characterGuid) =>
+        !string.IsNullOrEmpty(characterGuid)
+        && data.LockedEquipmentCharacterGuidListMap?.Values?.Any(list => list != null && list.Contains(characterGuid)) == true;
+
     public static Dictionary<EquipmentSlotType, UserEquipmentDtoInfo?> GetEquipmentBySlot(this UserSyncData data, string characterGuid)
     {
         var result = EnumUtil.GetValueList<EquipmentSlotType>().ToDictionary(s => s, _ => (UserEquipmentDtoInfo?) null);

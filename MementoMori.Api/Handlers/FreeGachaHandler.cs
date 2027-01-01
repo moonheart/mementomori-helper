@@ -17,6 +17,7 @@ public partial class FreeGachaHandler : IGameActionHandler
     private readonly ILogger<FreeGachaHandler> _logger;
     private readonly JobLogger _jobLogger;
     private readonly PlayerSettingService _playerSettingService;
+    private readonly Autopilot.AutopilotCapabilityService _autopilotCapabilities;
 
     public string ActionName => Text.T("ActionFreeGacha");
 
@@ -29,15 +30,29 @@ public partial class FreeGachaHandler : IGameActionHandler
 
         try
         {
-            var autoJobSettings = await _playerSettingService.GetAutoJobSettingsAsync(userId);
-            if (!ActionExecutor.IsManualSingleAction && !autoJobSettings.AutoFreeGacha)
+            if (!Autopilot.AutopilotExecutionContext.IsActive && !ActionExecutor.IsManualSingleAction)
             {
-                await _jobLogger.LogAsync(userId, Text.T("GachaFreeDisabled"));
-                return;
+                var autoJobSettings = await _playerSettingService.GetAutoJobSettingsAsync(userId);
+                if (!autoJobSettings.AutoFreeGacha)
+                {
+                    await _jobLogger.LogAsync(userId, Text.T("GachaFreeDisabled"));
+                    return;
+                }
             }
 
             var gachaSettings = await _playerSettingService.GetGachaSettingsAsync(userId);
             var autoGachaConsumeItems = gachaSettings.AutoGachaConsumeUserItems ?? new List<MementoMori.Ortega.Share.Data.Item.UserItem>();
+            if (!ActionExecutor.IsManualSingleAction
+                && await _autopilotCapabilities.OwnsAsync<Autopilot.AutoPullGachaHandler>(userId))
+            {
+                // 抽卡券与钻石策略由成长计划接管; 保留友情点/金币等非成长计划覆盖的消耗项
+                await _jobLogger.LogAsync(userId, "Gacha ticket/diamond spending is handled by Autopilot; FreeGacha keeps free and friend-point/gold pulls.");
+                autoGachaConsumeItems = autoGachaConsumeItems
+                    .Where(i => i.ItemType != ItemType.GachaTicket
+                                && i.ItemType != ItemType.CurrencyFree
+                                && i.ItemType != ItemType.CurrencyPaid)
+                    .ToList();
+            }
 
             var ignoredButtonIds = new HashSet<long>();
             var drawnCount = 0;

@@ -44,6 +44,121 @@ public partial class JobManagerService
         await RegisterJobsAsync(userId);
     }
 
+    public sealed record CronPreviewResult(bool Valid, string? Error, List<string> NextFireTimes);
+
+    public static (bool Valid, string? Error) ValidateCron(string? cron)
+    {
+        if (string.IsNullOrWhiteSpace(cron))
+            return (false, "Cron expression cannot be empty.");
+        try
+        {
+            _ = new CronExpression(cron.Trim());
+            return (true, null);
+        }
+        catch (Exception ex)
+        {
+            return (false, ex.Message);
+        }
+    }
+
+    public static (bool Valid, string? Error) ValidateAutoJobCrons(GameConfig.AutoJobModel config)
+    {
+        var fields = new (string Name, string? Value, bool Required)[]
+        {
+            (nameof(config.DailyJobCron), config.DailyJobCron, true),
+            (nameof(config.HourlyJobCron), config.HourlyJobCron, true),
+            (nameof(config.PvpJobCron), config.PvpJobCron, config.AutoPvp),
+            (nameof(config.LegendLeagueJobCron), config.LegendLeagueJobCron, config.AutoLegendLeague),
+            (nameof(config.GuildRaidBossReleaseCron), config.GuildRaidBossReleaseCron, config.AutoOpenGuildRaid),
+            (nameof(config.AutoBuyShopItemJobCron), config.AutoBuyShopItemJobCron, config.AutoBuyShopItem),
+            (nameof(config.AutoLocalRaidJobCron), config.AutoLocalRaidJobCron, config.AutoLocalRaid),
+            (nameof(config.AutoChangeGachaRelicJobCron), config.AutoChangeGachaRelicJobCron, config.AutoChangeGachaRelic),
+            (nameof(config.AutoDrawGachaRelicJobCron), config.AutoDrawGachaRelicJobCron, config.AutoDrawGachaRelic),
+        };
+        foreach (var (name, value, required) in fields)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                if (required) return (false, $"{name} cannot be empty.");
+                continue;
+            }
+            var (ok, err) = ValidateCron(value);
+            if (!ok) return (false, $"{name}: {err}");
+        }
+        return (true, null);
+    }
+
+    public async Task<CronPreviewResult> PreviewCronAsync(string? cron, long? userId = null, int count = 5)
+    {
+        var (valid, err) = ValidateCron(cron);
+        if (!valid) return new CronPreviewResult(false, err, new());
+
+        var expr = new CronExpression(cron!.Trim());
+        var offset = TimeSpan.FromHours(9); // 默认 JST(+09:00)
+        if (userId is > 0)
+        {
+            var ctx = await _accountManager.GetOrCreateAsync(userId.Value);
+            offset = ctx.TimeManager.DiffFromUtc;
+        }
+
+        var tz = TimeZoneInfo.CreateCustomTimeZone(offset.ToString(), offset, null, null);
+        expr.TimeZone = tz;
+
+        var times = new List<string>();
+        DateTimeOffset? cursor = DateTimeOffset.UtcNow;
+        var max = Math.Clamp(count, 1, 20);
+        for (var i = 0; i < max; i++)
+        {
+            var next = expr.GetNextValidTimeAfter(cursor.Value);
+            if (!next.HasValue) break;
+            var serverTime = next.Value.ToOffset(offset);
+            times.Add(serverTime.ToString("yyyy-MM-dd HH:mm:ss"));
+            cursor = next.Value;
+        }
+
+        return new CronPreviewResult(true, null, times);
+    }
+
+    /// <summary>中断该账号正在执行的策略任务 (RoutineJob / AutopilotJob).</summary>
+    public async Task<bool> InterruptRoutinesAsync(long userId)
+    {
+        var scheduler = await _schedulerFactory.GetScheduler();
+        var executing = await scheduler.GetCurrentlyExecutingJobs();
+        var group = userId.ToString();
+        var interrupted = false;
+        foreach (var job in executing)
+        {
+            if (job.JobDetail.Key.Group == group
+                && (job.JobDetail.JobType == typeof(Automation.RoutineJob) || job.JobDetail.JobType == typeof(Autopilot.AutopilotJob)))
+            {
+                if (await scheduler.Interrupt(job.FireInstanceId))
+                {
+                    interrupted = true;
+                }
+            }
+        }
+        return interrupted;
+    }
+
+    public Task<bool> InterruptAutopilotAsync(long userId) => InterruptRoutinesAsync(userId);
+
+    /// <summary>
+    /// 当前账号的自动化是否被全局因素阻塞: 暂停 / AutoJobModel.DisableAll / 服务端 Jobs:Enabled=false.
+    /// null 表示可以执行; 用于让手动 Run 和首页状态与实际调度保持一致.
+    /// </summary>
+    public async Task<string?> GetAutomationBlockReasonAsync(long userId)
+    {
+        var pause = await GetPauseAsync(userId);
+        if (pause.Paused) return "paused";
+
+        using var scope = _serviceProvider.CreateScope();
+        var settingService = scope.ServiceProvider.GetRequiredService<PlayerSettingService>();
+        var config = await settingService.GetSettingAsync<GameConfig.AutoJobModel>(userId, SettingKeys.AutoJob);
+        if (config == null || config.DisableAll) return "disabled";
+        if (!_configuration.GetValue("Jobs:Enabled", true)) return "jobs_disabled";
+        return null;
+    }
+
     /// <summary>
     /// 为指定用户注册/刷新所有定时任务
     /// </summary>
@@ -92,60 +207,25 @@ public partial class JobManagerService
             _logger.LogInformation("Removed {Count} existing jobs for user {UserId}", jobKeys.Count, userId);
         }
 
-        // 注册核心任务（这些任务总是需要的）
-        await RegisterJobAsync<Jobs.DailyJob>(scheduler, userId, config.DailyJobCron, Text.T("JobDescDaily"), offset);
-        await RegisterJobAsync<Jobs.HourlyJob>(scheduler, userId, config.HourlyJobCron, Text.T("JobDescHourly"), offset);
+        // 统一从 AutomationRoutineService 加载策略并注册为 RoutineJob
+        var routineService = _serviceProvider.GetRequiredService<Automation.AutomationRoutineService>();
+        var routineSet = await routineService.GetOrMigrateAsync(userId);
 
-        // 自动购买商店物品
-        if (config.AutoBuyShopItem)
+        foreach (var routine in routineSet.Routines)
         {
-            await RegisterJobAsync<Jobs.AutoBuyShopItemJob>(scheduler, userId, config.AutoBuyShopItemJobCron, Text.T("ActionShopAutoBuy"), offset);
+            if (!routine.Enabled || routine.Steps.Count == 0) continue;
+            if (!ValidateCron(routine.Cron).Valid)
+            {
+                _logger.LogWarning("Skipping routine {RoutineId} for user {UserId}: invalid cron {Cron}", routine.Id, userId, routine.Cron);
+                continue;
+            }
+
+            var desc = !string.IsNullOrWhiteSpace(routine.Name) ? routine.Name : routine.Id;
+            await RegisterRoutineJobAsync(scheduler, userId, routine.Id, routine.Cron, desc, offset);
         }
 
-        // 自动更换圣装目标
-        if (config.AutoChangeGachaRelic)
-        {
-            await RegisterJobAsync<Jobs.AutoChangeGachaRelicJob>(scheduler, userId, config.AutoChangeGachaRelicJobCron, Text.T("ActionGachaRelicChange"), offset);
-        }
-
-        // 自动抽取圣装
-        if (config.AutoDrawGachaRelic)
-        {
-            await RegisterJobAsync<Jobs.AutoDrawGachaRelicJob>(scheduler, userId, config.AutoDrawGachaRelicJobCron, Text.T("ActionGachaRelicDraw"), offset);
-        }
-
-        // 自动开启公会副本
-        if (config.AutoOpenGuildRaid)
-        {
-            await RegisterJobAsync<Jobs.GuildRaidBossReleaseJob>(scheduler, userId, config.GuildRaidBossReleaseCron, Text.T("ActionGuildRaidOpen"), offset);
-        }
-
-        // 传奇竞技场自动对战
-        if (config.AutoLegendLeague)
-        {
-            await RegisterJobAsync<Jobs.LegendLeagueJob>(scheduler, userId, config.LegendLeagueJobCron, Text.T("ActionLegendLeague"), offset);
-        }
-
-        // 自动时空洞窟
-        if (config.AutoLocalRaid)
-        {
-            await RegisterJobAsync<Jobs.AutoLocalRaidJob>(scheduler, userId, config.AutoLocalRaidJobCron, Text.T("ActionLocalRaid"), offset);
-        }
-
-        // 竞技场自动对战
-        if (config.AutoPvp)
-        {
-            await RegisterJobAsync<Jobs.PvpJob>(scheduler, userId, config.PvpJobCron, Text.T("JobDescPvp"), offset);
-        }
-        
-        // Autopilot (自动成长/推图/抽卡, 单独的配置)
-        var autopilot = await settingService.GetSettingAsync<Autopilot.AutopilotConfig>(userId, Autopilot.AutopilotJob.SettingKey);
-        if (autopilot is {Enabled: true})
-        {
-            await RegisterJobAsync<Autopilot.AutopilotJob>(scheduler, userId, autopilot.Cron, "Autopilot", offset);
-        }
-
-        _logger.LogInformation("Successfully registered jobs for user {UserId}", userId);
+        _logger.LogInformation("Successfully registered {Count} routine jobs for user {UserId}",
+            routineSet.Routines.Count(r => r.Enabled && r.Steps.Count > 0), userId);
     }
 
     /// <summary>
@@ -220,6 +300,36 @@ public partial class JobManagerService
         foreach (var (k, v) in data ?? new Dictionary<string, string>()) builder.UsingJobData(k, v);
         var job = builder.Build();
         await scheduler.ScheduleJob(job, TriggerBuilder.Create().StartNow().Build());
+    }
+
+    private async Task RegisterRoutineJobAsync(IScheduler scheduler, long userId, string routineId, string cron, string description, TimeSpan offset)
+    {
+        if (string.IsNullOrEmpty(cron)) return;
+
+        var jobKey = new JobKey($"RoutineJob-{routineId}", userId.ToString());
+        var triggerKey = new TriggerKey($"RoutineJob-{routineId}-trigger", userId.ToString());
+
+        var jobDetail = JobBuilder.Create<Automation.RoutineJob>()
+            .WithIdentity(jobKey)
+            .WithDescription(description)
+            .UsingJobData("userId", userId)
+            .UsingJobData("routineId", routineId)
+            .Build();
+
+        var customTimeZone = TimeZoneInfo.CreateCustomTimeZone(offset.ToString(), offset, null, null);
+
+        var trigger = TriggerBuilder.Create()
+            .WithIdentity(triggerKey)
+            .ForJob(jobKey)
+            .WithCronSchedule(cron, builder => builder.InTimeZone(customTimeZone))
+            .Build();
+
+        if (await scheduler.CheckExists(jobKey))
+        {
+            await scheduler.DeleteJob(jobKey);
+        }
+
+        await scheduler.ScheduleJob(jobDetail, trigger);
     }
 
     private async Task RegisterJobAsync<T>(IScheduler scheduler, long userId, string cron, string description, TimeSpan offset) where T : IJob
