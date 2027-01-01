@@ -1,18 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Menu, ChevronDown, Users, Star, Calendar, MessageSquare, Clock, Check, ArrowRightLeft } from 'lucide-react';
+import { Menu, Star, Calendar, MessageSquare, Clock } from 'lucide-react';
 import { PauseButton } from './PauseButton';
 import { LanguageMenu, ThemeToggle } from './AppControls';
 import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
-import { useLocation, useNavigate } from 'react-router-dom';
 import { ortegaApi } from '@/api/ortega-client';
 import { UserGetUserDataResponse } from '@/api/generated/UsergetUserDataResponse';
 import { UserStatusDtoInfo } from '@/api/generated/userStatusDtoInfo';
@@ -21,15 +12,11 @@ import { useAccountStore } from '@/store/accountStore';
 import { useUserStore } from '@/store/userStore';
 import { useTimeManager } from '@/hooks/useTimeManager';
 import { untilReady } from '@/lib/retry';
-import { cn } from '@/lib/utils';
+import { AccountSwitcher } from '@/components/account/AccountSwitcher';
 
 export function Header({ onMenu }: { onMenu: () => void }) {
-    const navigate = useNavigate();
-    const location = useLocation();
     const { t, currentLanguage } = useLocalizationStore();
     const currentAccountId = useAccountStore((state) => state.currentAccountId);
-    const accounts = useAccountStore((state) => state.accounts);
-    const setCurrentAccount = useAccountStore((state) => state.setCurrentAccount);
     const setUserInfo = useUserStore((state) => state.setUserInfo);
     const timeManager = useTimeManager();
     const [status, setStatus] = useState<UserStatusDtoInfo | null>(null);
@@ -93,13 +80,6 @@ export function Header({ onMenu }: { onMenu: () => void }) {
         });
     };
 
-    const switchAccount = (userId: number) => {
-        if (userId === currentAccountId) return;
-        setCurrentAccount(userId);
-        setStatus(null);
-        if (location.pathname !== '/dashboard') navigate('/dashboard');
-    };
-
     return (
         <header className="flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-card px-3 py-2 sm:min-h-16 md:px-6">
             {/* Player Info */}
@@ -158,61 +138,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                 <ThemeToggle />
                 <LanguageMenu />
 
-                {/* Account Menu with quick switching */}
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="gap-2">
-                            <span className="hidden max-w-[120px] truncate sm:inline">
-                                {status?.name || '-'}
-                            </span>
-                            <ChevronDown className="h-4 w-4" />
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-64">
-                        <DropdownMenuLabel>{t('HEADER_MY_ACCOUNT')}</DropdownMenuLabel>
-                        <DropdownMenuSeparator />
-                        {accounts.map((account) => {
-                            const active = account.userId === currentAccountId;
-                            return (
-                                <DropdownMenuItem
-                                    key={account.userId}
-                                    onClick={() => switchAccount(account.userId)}
-                                    className={cn('flex items-center gap-2', active && 'bg-accent')}
-                                >
-                                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-gold/40 bg-secondary font-display text-xs text-primary">
-                                        {(account.name || '?').slice(0, 1).toUpperCase()}
-                                    </span>
-                                    <span className="min-w-0 flex-1">
-                                        <span className="block truncate text-sm">{account.name}</span>
-                                        <span className="block text-[11px] text-muted-foreground">
-                                            {t('[TitleWarningListWorld]')} {account.currentWorldId}
-                                            {account.isLoggedIn ? '' : ` · ${t('ACCOUNT_OFFLINE')}`}
-                                        </span>
-                                    </span>
-                                    {active && <Check className="h-4 w-4 text-primary" />}
-                                </DropdownMenuItem>
-                            );
-                        })}
-                        {accounts.length > 0 && <DropdownMenuSeparator />}
-                        <DropdownMenuItem onClick={() => navigate('/accounts')}>
-                            <ArrowRightLeft className="mr-2 h-4 w-4" />
-                            {t('HEADER_ACCOUNT_MANAGEMENT')}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => navigate('/settings')}>
-                            {t('HEADER_SETTINGS')}
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                            className="text-destructive"
-                            onClick={() => {
-                                setCurrentAccount(null);
-                                navigate('/accounts');
-                            }}
-                        >
-                            {t('HEADER_LOG_OUT')}
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                <AccountSwitcher displayName={status?.name} />
             </div>
         </header>
     );

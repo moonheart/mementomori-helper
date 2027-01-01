@@ -152,4 +152,14 @@ export const accountApi = {
         );
         return response.data;
     },
+
+    /**
+     * 退出该账号登录
+     */
+    logout: async (userId: number): Promise<LoginResult> => {
+        const response = await apiClient.post<LoginResult>(
+            `/api/auth/accounts/${userId}/logout`
+        );
+        return response.data;
+    },
 };

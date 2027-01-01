@@ -76,6 +76,31 @@ public partial class AccountService
         await _accountManager.DeleteAccountAsync(userId);
     }
 
+    public async Task<SimpleLoginResponse> LogoutAsync(long userId)
+    {
+        try
+        {
+            await _jobManager.UnregisterJobsAsync(userId);
+            await _accountManager.LogoutAsync(userId);
+            return new SimpleLoginResponse
+            {
+                Success = true,
+                UserId = userId,
+                Message = "Logged out"
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Logout failed for user {UserId}", userId);
+            return new SimpleLoginResponse
+            {
+                Success = false,
+                UserId = userId,
+                Message = ex.Message
+            };
+        }
+    }
+
     public record WorldInfo(long WorldId, long PlayerId, string Name, long PlayerRank, long LastLoginTime, bool Current, bool Separate);
 
     private static long GameUserId(AccountDto account) => account.GameUserId ?? account.UserId;

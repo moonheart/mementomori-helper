@@ -24,7 +24,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Loader2, MoreVertical, Plus, Trash2, LogIn, ArrowRight, Copy, RefreshCw, UserPlus, ChevronDown, ChevronRight, Globe } from 'lucide-react';
+import { Loader2, MoreVertical, Plus, Trash2, LogIn, LogOut, ArrowRight, Copy, RefreshCw, UserPlus, ChevronDown, ChevronRight, Globe } from 'lucide-react';
 import type { AccountDto } from '@/api/generated/accountDto';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -117,6 +117,23 @@ export function AccountManagement() {
         return false;
     };
 
+    const handleLogout = async (userId: number) => {
+        try {
+            const result = await accountApi.logout(userId);
+            if (result.success) {
+                if (currentAccountId === userId) setCurrentAccount(null);
+                useAccountStore.getState().setUserSyncData(userId, null);
+                await loadAccounts();
+                toast({ title: t('ACCOUNT_LOGOUT_SUCCESS') });
+            } else {
+                toast({ title: t('ACCOUNT_LOGOUT_FAILED'), description: result.message, variant: 'destructive' });
+            }
+        } catch (error) {
+            console.error('Failed to logout account:', error);
+            toast({ title: t('ACCOUNT_ERROR'), description: t('ACCOUNT_LOGOUT_FAILED'), variant: 'destructive' });
+        }
+    };
+
     const handleEnterAccount = (userId: number) => {
         setCurrentAccount(userId);
         toast({
@@ -196,6 +213,12 @@ export function AccountManagement() {
                                 <RefreshCw className="mr-2 h-4 w-4" />
                                 {t('ACCOUNT_RELOGIN')}
                             </DropdownMenuItem>
+                            {account.isLoggedIn && (
+                                <DropdownMenuItem onClick={() => void handleLogout(account.userId)} disabled={busy}>
+                                    <LogOut className="mr-2 h-4 w-4" />
+                                    {t('HEADER_LOG_OUT')}
+                                </DropdownMenuItem>
+                            )}
                             <DropdownMenuItem className="text-destructive" onClick={() => setDeleteUserId(account.userId)}>
                                 <Trash2 className="mr-2 h-4 w-4" />
                                 {account.gameUserId != null ? t('ACCOUNT_STOP_WORLD') : t('ACCOUNT_REMOVE')}

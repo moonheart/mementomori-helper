@@ -243,6 +243,35 @@ public partial class AccountManager
     }
 
     /// <summary>
+    /// 退出登录: 标记离线、清空持久化 token，并释放该账号的活跃上下文
+    /// </summary>
+    public async Task LogoutAsync(long userId)
+    {
+        UpdateLoginStatus(userId, false);
+        _fsql.Update<AccountEntity>()
+            .Set(a => a.OrtegaAccessToken, string.Empty)
+            .Where(a => a.UserId == userId)
+            .ExecuteAffrows();
+
+        if (_activeAccounts.TryRemove(userId, out var lazyContext))
+        {
+            try
+            {
+                if (lazyContext.IsValueCreated && lazyContext.Value.IsCompletedSuccessfully)
+                {
+                    var context = await lazyContext.Value;
+                    context.NetworkManager?.Dispose();
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to dispose account context during logout for user {UserId}", userId);
+            }
+            _logger.LogInformation("Logged out account {UserId}", userId);
+        }
+    }
+
+    /// <summary>
     /// 更新账号登录状态（仅内存更新持久化部分字段）
     /// </summary>
     public void UpdateLoginStatus(long userId, bool isLoggedIn, long? worldId = null)

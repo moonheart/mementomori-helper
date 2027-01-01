@@ -113,6 +113,12 @@ public partial class AuthController : ControllerBase
     }
 
     /// <summary>
+    /// Logout account (mark offline, clear persisted token and stop its jobs)
+    /// </summary>
+    [HttpPost("accounts/{userId}/logout")]
+    public async Task<ActionResult<SimpleLoginResponse>> Logout(long userId) => Ok(await _accountService.LogoutAsync(userId));
+
+    /// <summary>
     /// Login to account
     /// </summary>
     [HttpPost("login")]
