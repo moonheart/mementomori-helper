@@ -58,10 +58,13 @@ public partial class BackgroundTaskManager
     private readonly ILogger<BackgroundTaskManager> _logger;
     private readonly ILoggerFactory _loggerFactory;
     private readonly JobLogger _jobLogger;
-    private readonly BattleLogService _battleLogService;
+    private readonly AccountCoordinator _coordinator;
 
     // 用户ID + 任务类型 -> 会话
     private readonly ConcurrentDictionary<(long, BackgroundTaskType), BackgroundTaskSession> _sessions = new();
+
+    private bool HasAnyRunningTask(long userId) =>
+        _sessions.Any(kv => kv.Key.Item1 == userId && kv.Value.IsRunning);
 
     /// <summary>
     /// 启动自动刷主线任务
@@ -70,18 +73,17 @@ public partial class BackgroundTaskManager
     {
         var key = (userId, BackgroundTaskType.AutoBoss);
 
-        // 检查是否已有任务在运行
-        if (_sessions.TryGetValue(key, out var existingSession) && existingSession.IsRunning)
+        // 同一账号同一时刻只允许一个后台长任务 (AutoBoss / AutoTower 互斥)
+        if (HasAnyRunningTask(userId))
         {
-            _logger.LogWarning("Auto boss challenge already running for user {UserId}", userId);
+            _logger.LogWarning("Another background challenge is already running for user {UserId}", userId);
             return false;
         }
 
         // 清理旧会话
-        if (existingSession != null)
+        if (_sessions.TryRemove(key, out var existingSession))
         {
             existingSession.Dispose();
-            _sessions.TryRemove(key, out _);
         }
 
         // 创建新会话
@@ -95,18 +97,24 @@ public partial class BackgroundTaskManager
         // 创建并启动任务
         var worker = new AutoBossChallengeWorker(
             _loggerFactory.CreateLogger<AutoBossChallengeWorker>(),
-            _battleLogService);
+            _serviceProvider.GetRequiredService<ClimbService>());
 
         session.RunningTask = Task.Run(async () =>
         {
             try
             {
+                // 按场次获取 Background 优先级锁，每场间隙释放以便定时任务和手动操作插队
                 await worker.ExecuteAsync(
                     context,
                     targetQuestId,
                     (AutoBossProgress)session.Progress!,
                     msg => UpdateProgress(session, msg),
-                    session.CancellationTokenSource.Token);
+                    session.CancellationTokenSource.Token,
+                    ct => _coordinator.AcquireAsync(userId, "AutoBossChallenge", AccountExecutionPriority.Background, ct));
+            }
+            catch (OperationCanceledException)
+            {
+                // 用户停止或等待执行锁时被取消
             }
             catch (Exception ex)
             {
@@ -133,18 +141,17 @@ public partial class BackgroundTaskManager
     {
         var key = (userId, BackgroundTaskType.AutoTower);
 
-        // 检查是否已有任务在运行
-        if (_sessions.TryGetValue(key, out var existingSession) && existingSession.IsRunning)
+        // 同一账号同一时刻只允许一个后台长任务 (AutoBoss / AutoTower 互斥)
+        if (HasAnyRunningTask(userId))
         {
-            _logger.LogWarning("Auto tower challenge already running for user {UserId}", userId);
+            _logger.LogWarning("Another background challenge is already running for user {UserId}", userId);
             return false;
         }
 
         // 清理旧会话
-        if (existingSession != null)
+        if (_sessions.TryRemove(key, out var existingSession))
         {
             existingSession.Dispose();
-            _sessions.TryRemove(key, out _);
         }
 
         // 创建新会话
@@ -158,19 +165,25 @@ public partial class BackgroundTaskManager
         // 创建并启动任务
         var worker = new AutoTowerChallengeWorker(
             _loggerFactory.CreateLogger<AutoTowerChallengeWorker>(),
-            _battleLogService);
+            _serviceProvider.GetRequiredService<ClimbService>());
 
         session.RunningTask = Task.Run(async () =>
         {
             try
             {
+                // 按场次获取 Background 优先级锁，每场间隙释放以便定时任务和手动操作插队
                 await worker.ExecuteAsync(
                     context,
                     towerType,
                     targetFloor,
                     (AutoTowerProgress)session.Progress!,
                     msg => UpdateProgress(session, msg),
-                    session.CancellationTokenSource.Token);
+                    session.CancellationTokenSource.Token,
+                    ct => _coordinator.AcquireAsync(userId, $"AutoTowerChallenge:{towerType}", AccountExecutionPriority.Background, ct));
+            }
+            catch (OperationCanceledException)
+            {
+                // 用户停止或等待执行锁时被取消
             }
             catch (Exception ex)
             {

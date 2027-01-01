@@ -34,13 +34,18 @@ public partial class ActionExecutor
     /// <summary>
     /// 按顺序执行一系列动作
     /// </summary>
-    public async Task ExecuteActionsAsync(AccountContext context, IEnumerable<IGameActionHandler> handlers)
+    public async Task ExecuteActionsAsync(AccountContext context, IEnumerable<IGameActionHandler> handlers, CancellationToken cancellationToken = default)
     {
         var userId = context.AccountInfo.UserId;
         var relogged = false;
 
         foreach (var handler in handlers)
         {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                await _jobLogger.LogAsync(userId, "Execution cancelled by user.");
+                break;
+            }
             if (!context.AccountInfo.IsLoggedIn)
             {
                 // 没人在别处登录 (只是 NoSession, 比如游戏服务器出错把会话弄没了): 马上重新登录一次, 接着跑
@@ -66,8 +71,13 @@ public partial class ActionExecutor
                     await handler.ExecuteAsync(context);
 
                     // 动作之间的微小延迟，模拟真实操作节奏
-                    await Task.Delay(TimeSpan.FromSeconds(2));
+                    await Task.Delay(TimeSpan.FromSeconds(2), cancellationToken);
                     break;
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    await _jobLogger.LogAsync(userId, $"Action {handler.ActionName} cancelled.");
+                    return;
                 }
                 catch (NetworkManager.ApiErrorException ex)
                     when (ex.ErrorCode == ErrorCode.CommonNoSession && !relogged && !retriedAfterRelogin)

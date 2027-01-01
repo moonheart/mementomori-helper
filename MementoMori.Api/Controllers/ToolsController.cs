@@ -13,7 +13,6 @@ namespace MementoMori.Api.Controllers;
 [Route("api/[controller]")]
 public class ToolsController : ControllerBase
 {
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<long, SemaphoreSlim> UserToolLocks = new();
     private static readonly HashSet<BaseParameterType> ValidTrainingTypes = new()
     {
         BaseParameterType.Health,
@@ -23,12 +22,18 @@ public class ToolsController : ControllerBase
     };
 
     private readonly AccountManager _accountManager;
+    private readonly AccountCoordinator _coordinator;
     private readonly ILogger<ToolsController> _logger;
     private readonly IConfiguration _configuration;
 
-    public ToolsController(AccountManager accountManager, ILogger<ToolsController> logger, IConfiguration configuration)
+    public ToolsController(
+        AccountManager accountManager,
+        AccountCoordinator coordinator,
+        ILogger<ToolsController> logger,
+        IConfiguration configuration)
     {
         _accountManager = accountManager;
+        _coordinator = coordinator;
         _logger = logger;
         _configuration = configuration;
     }
@@ -99,9 +104,17 @@ public class ToolsController : ControllerBase
         if (!double.IsFinite(req.TargetPercent) || req.TargetPercent <= 0 || req.TargetPercent > 0.6)
             return BadRequest(new { message = "TargetPercent must be a finite number in (0, 0.6]" });
 
-        var userLock = UserToolLocks.GetOrAdd(userId, _ => new SemaphoreSlim(1, 1));
-        if (!await userLock.WaitAsync(0, ct))
-            return Conflict(new { message = "Another tool operation is already running for this user" });
+        using var lease = await _coordinator.TryAcquireAsync(
+            userId,
+            "Tools:EquipmentTraining",
+            AccountExecutionPriority.Manual,
+            TimeSpan.FromSeconds(2),
+            ct);
+        if (lease == null)
+        {
+            var running = _coordinator.GetCurrentOperation(userId)?.Operation;
+            return Conflict(new { code = "busy", running, message = $"Account is busy running {running ?? "another task"}" });
+        }
 
         try
         {
@@ -194,10 +207,6 @@ public class ToolsController : ControllerBase
             _logger.LogError(ex, "AutoEquipmentTraining failed for user {UserId}", userId);
             return StatusCode(500, new { error = ex.Message });
         }
-        finally
-        {
-            userLock.Release();
-        }
     }
 
     /// <summary>无双装备批量精炼 (S|A|B|C) 并执行继承 (对齐旧版 MatchlessInheritance)</summary>
@@ -206,9 +215,17 @@ public class ToolsController : ControllerBase
     {
         if (ValidateAuthorizedUser(userId) is { } authError) return authError;
 
-        var userLock = UserToolLocks.GetOrAdd(userId, _ => new SemaphoreSlim(1, 1));
-        if (!await userLock.WaitAsync(0, ct))
-            return Conflict(new { message = "Another tool operation is already running for this user" });
+        using var lease = await _coordinator.TryAcquireAsync(
+            userId,
+            "Tools:MatchlessSmeltAndInherit",
+            AccountExecutionPriority.Manual,
+            TimeSpan.FromSeconds(2),
+            ct);
+        if (lease == null)
+        {
+            var running = _coordinator.GetCurrentOperation(userId)?.Operation;
+            return Conflict(new { code = "busy", running, message = $"Account is busy running {running ?? "another task"}" });
+        }
 
         try
         {
@@ -301,10 +318,6 @@ public class ToolsController : ControllerBase
         {
             _logger.LogError(ex, "MatchlessSmeltAndInherit failed for user {UserId}", userId);
             return StatusCode(500, new { error = ex.Message });
-        }
-        finally
-        {
-            userLock.Release();
         }
     }
 }

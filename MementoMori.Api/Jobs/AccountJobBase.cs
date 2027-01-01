@@ -33,19 +33,27 @@ public abstract class AccountJobBase : IJob
 
         try
         {
-            // 1. 获取账户上下文
-            var accountContext = await AccountManager.GetOrCreateAsync(userId);
-
-            // 2. 随机抖动 (Jitter) - 仅针对定时触发的任务，手动触发的可以不抖动
+            // 1. 随机抖动 (Jitter) 放在获取账号锁之前，避免空占锁长达 5-30 秒阻塞手动操作
             if (context.Trigger.Key.Name.Contains("trigger"))
             {
                 await RandomJitterAsync(userId, jobLogger);
             }
 
-            // 3. 确保已登录（如果没有有效 Session 则尝试静默登录）
+            // 2. 同一账号的定时任务/手动运行串行执行, 避免并发修改 NetworkManager.UserSyncData
+            var coordinator = ServiceProvider.GetRequiredService<AccountCoordinator>();
+            using var lease = await coordinator.AcquireAsync(
+                userId,
+                GetType().Name,
+                AccountExecutionPriority.Scheduled,
+                context.CancellationToken);
+
+            // 3. 获取账户上下文
+            var accountContext = await AccountManager.GetOrCreateAsync(userId);
+
+            // 4. 确保已登录（如果没有有效 Session 则尝试静默登录）
             await EnsureLoggedInAsync(accountContext, jobLogger);
 
-            // 4. 执行业务逻辑
+            // 5. 执行业务逻辑
             await ExecuteAsync(context, accountContext);
         }
         catch (Exception ex)

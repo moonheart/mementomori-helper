@@ -16,6 +16,7 @@ public partial class BountyQuestController : ControllerBase
     private readonly ILogger<BountyQuestController> _logger;
     private readonly AccountManager _accountManager;
     private readonly PlayerSettingService _settingService;
+    private readonly AccountCoordinator _coordinator;
 
     /// <summary>
     /// 派遣悬赏任务（支持单体或按类型批量）
@@ -29,6 +30,18 @@ public partial class BountyQuestController : ControllerBase
             if (!HttpContext.Items.TryGetValue("UserId", out var userIdObj) || userIdObj is not long userId)
             {
                 return Unauthorized(new { error = "User ID not found in request" });
+            }
+
+            using var lease = await _coordinator.TryAcquireAsync(
+                userId,
+                "BountyQuest:Dispatch",
+                AccountExecutionPriority.Manual,
+                TimeSpan.FromSeconds(5),
+                HttpContext.RequestAborted);
+            if (lease == null)
+            {
+                var running = _coordinator.GetCurrentOperation(userId)?.Operation;
+                return Conflict(new { code = "busy", running, message = $"Account is busy running {running ?? "another task"}" });
             }
 
             var context = await _accountManager.GetOrCreateAsync(userId);

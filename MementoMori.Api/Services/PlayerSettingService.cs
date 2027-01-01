@@ -76,7 +76,9 @@ public partial class PlayerSettingService
                 return (T) (object) System.Text.Json.JsonSerializer.Deserialize<JsonElement>(entity.JsonValue, JsonSerializerOptions.Web);
             }
 
-            return JsonConvert.DeserializeObject<T>(entity.JsonValue);
+            return JsonConvert.DeserializeObject<T>(
+                entity.JsonValue,
+                new JsonSerializerSettings { ObjectCreationHandling = ObjectCreationHandling.Replace });
         }
         catch (Exception ex)
         {
@@ -189,12 +191,7 @@ public partial class PlayerSettingService
             AutoDungeonBattle = true,
             AutoUseItems = true,
             AutoFreeGacha = true,
-            AutoBuyShopItem = true,
-            AutoReceiveAutoBattleReward = true,
-            AutoBossQuickBattle = true,
-            AutoBossHighSpeedBattle = true,
-            AutoBountyQuestDispatch = true,
-            AutoBountyQuestReward = true
+            AutoBuyShopItem = true
         };
         await SaveSettingAsync(userId, SettingKeys.AutoJob, autoJob);
     }

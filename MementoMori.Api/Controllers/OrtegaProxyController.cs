@@ -20,6 +20,15 @@ namespace MementoMori.Api.Controllers
         private readonly BattleLogService _battleLogService;
         private readonly ILogger<OrtegaProxyController> _logger;
         private readonly AccountManager _accountManager;
+        private readonly AccountCoordinator _coordinator;
+
+        private static bool IsReadOnlyAction(string ortegaAction) =>
+            ortegaAction.StartsWith("get", StringComparison.OrdinalIgnoreCase)
+            || ortegaAction.StartsWith("list", StringComparison.OrdinalIgnoreCase)
+            || ortegaAction.StartsWith("search", StringComparison.OrdinalIgnoreCase)
+            || ortegaAction.StartsWith("ranking", StringComparison.OrdinalIgnoreCase)
+            || ortegaAction.Equals("mapInfo", StringComparison.OrdinalIgnoreCase)
+            || ortegaAction.EndsWith("Info", StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
         /// 通用 Ortega API 代理端点
@@ -82,8 +91,33 @@ namespace MementoMori.Api.Controllers
 
                 _logger.LogInformation("Proxying request to {ApiUri} for user {UserId}", apiUri, userId);
 
-                // 调用 Ortega API
-                var response = await _invoker.InvokeAsync(userId, requestJson, apiInfo.RequestType, apiInfo.ResponseType);
+                // 对写操作走账号执行协调器 (Manual 优先级 + 2s 超时)，避免与后台任务/定时任务并发破坏中间状态
+                IDisposable? lease = null;
+                if (!IsReadOnlyAction(ortegaAction))
+                {
+                    lease = await _coordinator.TryAcquireAsync(
+                        userId,
+                        $"Proxy:{apiUri}",
+                        AccountExecutionPriority.Manual,
+                        TimeSpan.FromSeconds(2),
+                        HttpContext.RequestAborted);
+                    if (lease == null)
+                    {
+                        var running = _coordinator.GetCurrentOperation(userId)?.Operation;
+                        return Conflict(new
+                        {
+                            code = "busy",
+                            running,
+                            error = $"Account is busy running {running ?? "another task"}"
+                        });
+                    }
+                }
+
+                object response;
+                using (lease)
+                {
+                    response = await _invoker.InvokeAsync(userId, requestJson, apiInfo.RequestType, apiInfo.ResponseType);
+                }
 
                 // 尝试保存战斗日志 (失败不影响主流程)
                 _ = Task.Run(async () =>
