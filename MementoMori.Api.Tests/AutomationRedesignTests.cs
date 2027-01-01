@@ -251,4 +251,89 @@ public class AutomationRedesignTests
 
         Assert.Null(AutopilotExecutionContext.Overrides);
     }
+
+    [Fact]
+    public void Legacy2xRawJson_MigratesLosslesslyWithoutCrash()
+    {
+        // 真实 2.x 存储在 SQLite PlayerSetting 中的 JSON (包含已删除的旧字段且无 Version/StepOptions)
+        const string rawAutoJob2x = """
+        {
+          "DisableAll": false,
+          "AutoPvp": true,
+          "AutoLegendLeague": false,
+          "AutoDungeonBattle": true,
+          "AutoUseItems": true,
+          "AutoFreeGacha": true,
+          "AutoRankUpCharacter": true,
+          "AutoOpenGuildRaid": false,
+          "AutoLocalRaid": true,
+          "AutoDeployGuildDefense": true,
+          "AutoChangeGachaRelic": true,
+          "AutoDrawGachaRelic": false,
+          "AutoBuyShopItem": true,
+          "AutoReceiveAutoBattleReward": true,
+          "AutoBossQuickBattle": true,
+          "DailyJobCron": "0 45 4 ? * *",
+          "HourlyJobCron": "0 20 0,4,8,12,16,20 ? * *",
+          "PvpJobCron": "0 0 20 ? * *",
+          "DisabledDailyActions": ["GuildRaidBattle"],
+          "DisabledHourlyActions": ["BookSortAuto"]
+        }
+        """;
+
+        const string rawAutopilot2x = """
+        {
+          "Enabled": true,
+          "Cron": "0 15 * ? * *",
+          "Steps": ["AutoPullGacha", "SmartRankUp", "AutoLevelUp", "AutoClimbQuest"],
+          "GachaSpendDiamonds": true,
+          "GachaDiamondReserve": 6000,
+          "GachaMinPickupTier": 5,
+          "GachaSurplusAbove": 30000,
+          "UploadClears": false,
+          "UseRewardTickets": true,
+          "RankUpWithFodder": false
+        }
+        """;
+
+        var settings = new Newtonsoft.Json.JsonSerializerSettings
+        {
+            ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace
+        };
+        var autoJob = Newtonsoft.Json.JsonConvert.DeserializeObject<Models.GameConfig.AutoJobModel>(rawAutoJob2x, settings)!;
+        var autopilot = Newtonsoft.Json.JsonConvert.DeserializeObject<AutopilotConfig>(rawAutopilot2x, settings)!;
+        AutopilotPlan.Normalize(autopilot);
+
+        var routineSet = Automation.AutomationRoutineService.BuildFromLegacy(autoJob, autopilot);
+        Automation.AutomationRoutineService.NormalizeSet(routineSet);
+
+        var daily = routineSet.Routines.Single(r => r.Id == "daily");
+        var hourly = routineSet.Routines.Single(r => r.Id == "hourly");
+        var growth = routineSet.Routines.Single(r => r.Id == "growth");
+
+        Assert.Equal("0 45 4 ? * *", daily.Cron);
+        Assert.DoesNotContain("GuildRaidBattle", daily.Steps);
+        Assert.DoesNotContain("CharacterRankUp", daily.Steps); // 被 SmartRankUp 接管
+        Assert.Contains("BossQuickBattle", daily.Steps);
+        Assert.DoesNotContain("BookSortAuto", hourly.Steps);
+
+        Assert.True(growth.Enabled);
+        Assert.Equal("0 15 * ? * *", growth.Cron);
+        Assert.True(growth.StepOptions.AutoPullGacha.SpendFreeDiamonds);
+        Assert.Equal(6000, growth.StepOptions.AutoPullGacha.DiamondReserve);
+        Assert.Equal(5, growth.StepOptions.AutoPullGacha.MinPickupTier);
+        Assert.Equal(30000, growth.StepOptions.AutoPullGacha.SurplusAbove);
+        Assert.False(growth.StepOptions.AutoClimbQuest.UploadClears);
+        Assert.True(growth.StepOptions.AutoLevelUp.UseRewardTickets);
+        Assert.False(growth.StepOptions.SmartRankUp.AllowElementFodder);
+        // 2.x 推图后默认会再跑一次已启用的 AutoLevelUp，已被展开到 Steps 末尾
+        Assert.Equal("AutoLevelUp", growth.Steps.Last());
+        Assert.Equal(2, growth.Steps.Count(s => s == "AutoLevelUp"));
+
+        // 边界情况: 2.x Enabled=true 但 Steps 为空时，不自动替用户启用全部默认步骤
+        var emptyAutopilot = new AutopilotConfig { Enabled = true, Steps = new List<string>() };
+        AutopilotPlan.Normalize(emptyAutopilot);
+        var emptySet = Automation.AutomationRoutineService.BuildFromLegacy(autoJob, emptyAutopilot);
+        Assert.False(emptySet.Routines.Single(r => r.Id == "growth").Enabled);
+    }
 }

@@ -212,14 +212,14 @@ public partial class AutomationRoutineService
             TemplateId = "hourly_routine"
         });
 
-        // 3) 自动成长策略
+        // 3) 自动成长策略 (若老配置 Enabled=true 但 Steps 为空，不自动替用户打开默认步骤)
         var growthRoutine = new AutomationRoutine
         {
             Id = "growth",
             Name = "",
             NameKey = "AP_TITLE",
             Category = "growth",
-            Enabled = autopilot?.Enabled ?? false,
+            Enabled = growthEnabled,
             Cron = string.IsNullOrWhiteSpace(autopilot?.Cron) ? "0 30 * ? * *" : autopilot!.Cron,
             Steps = growthSteps.Count > 0 ? growthSteps : RoutineTemplates.Get("growth_steady")!.Steps.ToList(),
             RepeatAfterClimb = autopilot?.RepeatAfterClimb?.ToList() ?? AutopilotPlan.RepeatableKeys.ToList(),
