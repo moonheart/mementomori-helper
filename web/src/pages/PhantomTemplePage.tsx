@@ -114,16 +114,22 @@ export function PhantomTemplePage() {
             0,
         ]).split('~')[0]
         : '--:--';
-    const formatRichText = (text: string) => text
-        .replace(/<br>/g, '<br/>')
-        .replace(/<color=([^>]+)>/g, '<span style="color:$1">')
-        .replace(/<\/color>/g, '</span>');
-    const inBonusMessage = formatRichText(
+    // 游戏文本自带 <color=#FCFF98> 这种浅黄色，在浅色卡片上几乎看不见，改成跟随主题的高对比配色
+    const stripGameColor = (text: string) => text
+        .replace(/<color=[^>]+>/g, '')
+        .replace(/<\/color>/g, '');
+    const inBonusMessage = stripGameColor(
         t('[LocalRaidCurrentEventTimeMessageFormat]', [bonusMultiplierText, eventTimeLabel])
     );
-    const nextBonusMessage = formatRichText(
+    const nextBonusMessage = stripGameColor(
         t('[LocalRaidNextEventTimeMessageFormat]', [nextEventTimeText])
     );
+    const renderMessageLines = (text: string, classNames: string[]) =>
+        text.split(/<br\s*\/?>/i).map((line, index) => (
+            <div key={index} className={classNames[Math.min(index, classNames.length - 1)] ?? ''}>
+                {line}
+            </div>
+        ));
 
     // 战斗记录详情弹窗
     const [selectedLog, setSelectedLog] = useState<BattleSimulationResult | null>(null);
@@ -302,21 +308,19 @@ export function PhantomTemplePage() {
                     <CardContent>
                         <div className="text-center py-2">
                             {bonusTimeInfo.inBonus ? (
-                                <div
-                                    className="text-sm font-semibold text-green-600"
-                                    dangerouslySetInnerHTML={{
-                                        __html: inBonusMessage,
-                                    }}
-                                />
+                                <div className="space-y-0.5 text-sm font-semibold">
+                                    {renderMessageLines(inBonusMessage, [
+                                        'text-amber-700 dark:text-amber-300',
+                                        'text-emerald-700 dark:text-emerald-400',
+                                    ])}
+                                </div>
                             ) : (
-                                <>
-                                    <div
-                                        className="text-sm font-semibold"
-                                        dangerouslySetInnerHTML={{
-                                            __html: nextBonusMessage,
-                                        }}
-                                    />
-                                </>
+                                <div className="space-y-0.5 text-sm font-semibold">
+                                    {renderMessageLines(nextBonusMessage, [
+                                        'text-muted-foreground',
+                                        'text-amber-700 dark:text-amber-300',
+                                    ])}
+                                </div>
                             )}
                             <div className="text-xs text-muted-foreground mt-1">
                                 {eventTimeLabel}
