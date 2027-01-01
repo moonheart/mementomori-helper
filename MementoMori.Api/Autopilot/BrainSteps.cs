@@ -90,7 +90,9 @@ public partial class SmartRankUpHandler : IGameActionHandler
         {
             var data = nm.UserSyncData;
             var chars = data.UserCharacterDtoInfos;
-            var protectedGuids = _tiers.GetRecommendedTeam(data).Concat(_tiers.GetWantedTeam(data)).Concat(data.GetMainTeam()).Select(c => c.Guid)
+            var protectedGuids = _tiers.GetRecommendedTeam(data).Concat(_tiers.GetWantedTeam(data)).Concat(data.GetMainTeam())
+                .Concat(data.GetDeckCharacters(DeckUseContentType.Auto))
+                .Select(c => c.Guid)
                 .Concat(data.UserLevelLinkMemberDtoInfos?.Select(m => m.UserCharacterGuid) ?? Enumerable.Empty<string>())
                 .Concat(chars.Where(c => !data.IsLevelLinkMember(c.Guid)).OrderByDescending(c => c.Level).Take(5).Select(c => c.Guid))
                 .ToHashSet();

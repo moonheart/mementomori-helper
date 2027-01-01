@@ -101,6 +101,82 @@ export interface TamamoTeam { characters: TamamoCharacter[]; clears: number; min
 export interface TamamoStageTeams { stage: string; dataStage: string | null; stuck: number; teams: TamamoTeam[]; lowest: TamamoTeam | null; link: string;
     usageStage: string | null; usage: { character: TamamoCharacter; count: number }[] | null }
 
+export interface TeamPlanItem {
+    itemType: number;
+    itemId: number;
+    name: string;
+    required: number;
+    owned: number;
+    enough: boolean;
+}
+
+export interface TeamPlanMember {
+    guid: string;
+    characterId: number;
+    name: string;
+    tier: string | null;
+    rarityFlags: number;
+    level: number;
+    currentPower: number;
+    plannedPower: number;
+    equipmentChanges: number;
+    addedSpheres: number;
+}
+
+export interface TeamPlanEquipmentChange {
+    characterGuid: string;
+    characterId: number;
+    characterName: string;
+    slotType: number;
+    currentEquipmentGuid: string | null;
+    currentEquipmentId: number;
+    currentEquipmentName: string | null;
+    newEquipmentGuid: string | null;
+    newEquipmentId: number;
+    newEquipmentName: string;
+    isInherit: boolean;
+    gain: number;
+}
+
+export interface TeamPlanSphereChange {
+    equipmentGuid: string;
+    characterId: number;
+    characterName: string;
+    equipmentId: number;
+    equipmentName: string;
+    sphereId1: number;
+    sphereId2: number;
+    sphereId3: number;
+    sphereId4: number;
+    addedSpheres: string[];
+}
+
+export interface TeamPlanUpgrade {
+    kind: 'Reinforce' | 'UnlockSphereSlot' | 'MissingMaterials' | string;
+    characterName: string;
+    targetName: string;
+    description: string;
+    items: TeamPlanItem[];
+    affordable: boolean;
+}
+
+export interface TeamPlan {
+    team: TeamPlanMember[];
+    equipmentChanges: TeamPlanEquipmentChange[];
+    sphereChanges: TeamPlanSphereChange[];
+    upgrades: TeamPlanUpgrade[];
+    currentPower: number;
+    plannedPower: number;
+    powerDelta: number;
+    notes: string[];
+}
+
+export interface ApplyTeamPlanResult {
+    success: boolean;
+    applied: string[];
+    errors: string[];
+}
+
 export const TIERS = ['SS', 'S', 'A', 'B', 'C'] as const;
 
 /**
@@ -138,4 +214,12 @@ export const autopilotApi = {
     draw: async (userId: number, buttonId: number, name: string) => {
         await apiClient.post(`/api/autopilot/${userId}/banners/draw`, { buttonId, name });
     },
+    getTeamPlan: async (userId: number, deckUseContentType?: number) =>
+        (await apiClient.get<TeamPlan>(`/api/autopilot/${userId}/team-plan`, {
+            params: deckUseContentType !== undefined ? { deckUseContentType } : undefined,
+        })).data,
+    applyTeamPlan: async (
+        userId: number,
+        request: { deckUseContentType: number; applyTeam: boolean; applyEquipment: boolean; applySpheres: boolean }
+    ) => (await apiClient.post<ApplyTeamPlanResult>(`/api/autopilot/${userId}/team-plan/apply`, request)).data,
 };

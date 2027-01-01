@@ -1,7 +1,10 @@
 using MementoMori.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 using MementoMori.Api.Extensions;
+using MementoMori.Ortega.Share.Data.ApiInterface.Equipment;
+using MementoMori.Ortega.Share.Data.ApiInterface.User;
 using MementoMori.Ortega.Share.Data.Character;
+using MementoMori.Ortega.Share.Data.Equipment;
 using MementoMori.Ortega.Share.Data.Item;
 using Newtonsoft.Json;
 using static MementoMori.Api.Autopilot.AutopilotExtensions;
@@ -21,6 +24,7 @@ public partial class AutopilotController : ControllerBase
     private readonly AccountManager _accounts;
     private readonly IServiceProvider _services;
     private readonly TamamoService _tamamo;
+    private readonly TeamPlannerService _planner;
 
     public record StepInfo(string Key, string Name);
 
@@ -192,5 +196,132 @@ public partial class AutopilotController : ControllerBase
         var ctx = await _accounts.GetOrCreateAsync(userId);
         await _advisor.DrawAsync(userId, ctx.NetworkManager, request.ButtonId, request.Name);
         return Ok();
+    }
+
+    public class ApplyTeamPlanRequest
+    {
+        public DeckUseContentType DeckUseContentType { get; set; }
+        public bool ApplyTeam { get; set; } = true;
+        public bool ApplyEquipment { get; set; } = true;
+        public bool ApplySpheres { get; set; } = true;
+    }
+
+    public record ApplyTeamPlanResult(bool Success, List<string> Applied, List<string> Errors);
+
+    /// <summary>只读智能配队规划: 5 人队 + 零消耗换装/符石调整 + 强化建议 + 战力估算</summary>
+    [HttpGet("{userId}/team-plan")]
+    public async Task<ActionResult<TeamPlan>> GetTeamPlan(long userId, [FromQuery] DeckUseContentType deckUseContentType = DeckUseContentType.None)
+    {
+        var ctx = await _accounts.GetOrCreateAsync(userId);
+        var data = ctx.NetworkManager.UserSyncData;
+        if (data?.UserStatusDtoInfo == null) return NotFound("not logged in");
+        return _planner.BuildPlan(data, deckUseContentType);
+    }
+
+    /// <summary>应用规划中零消耗的部分: 保存队伍、换装、镶嵌符石 (不消耗任何材料)</summary>
+    [HttpPost("{userId}/team-plan/apply")]
+    public async Task<ActionResult<ApplyTeamPlanResult>> ApplyTeamPlan(long userId, [FromBody] ApplyTeamPlanRequest request)
+    {
+        var ctx = await _accounts.GetOrCreateAsync(userId);
+        var nm = ctx.NetworkManager;
+        var data = nm.UserSyncData;
+        if (data?.UserStatusDtoInfo == null) return NotFound("not logged in");
+
+        var plan = _planner.BuildPlan(data, request.DeckUseContentType);
+        if (plan.Team.Count == 0) return BadRequest("no available team");
+
+        var applied = new List<string>();
+        var errors = new List<string>();
+
+        if (request.ApplyTeam)
+        {
+            try
+            {
+                var existing = data.UserDeckDtoInfos?.FirstOrDefault(d => d.DeckUseContentType == request.DeckUseContentType);
+                var useFriendBattleLock = request.DeckUseContentType switch
+                {
+                    DeckUseContentType.FriendBattleOffense => data.UserFriendBattleOptionDtoInfo?.IsUsedLockEquipmentInOffenseParty ?? false,
+                    DeckUseContentType.FriendBattleDefense => data.UserFriendBattleOptionDtoInfo?.IsUsedLockEquipmentInDefenseParty ?? false,
+                    _ => false
+                };
+                await nm.SendRequest<SaveUsedDeckRequest, SaveUsedDeckResponse>(new SaveUsedDeckRequest
+                {
+                    DeckUseContentType = request.DeckUseContentType,
+                    DeckNo = existing?.DeckNo ?? 1,
+                    UserCharacterGuids = plan.Team.Select(t => t.Guid).ToList(),
+                    UseLockEquipmentInFriendBattle = useFriendBattleLock
+                });
+                applied.Add($"team:{request.DeckUseContentType}");
+            }
+            catch (Exception e)
+            {
+                errors.Add($"team: {e.Message}");
+            }
+        }
+
+        if (request.ApplyEquipment)
+        {
+            foreach (var group in plan.EquipmentChanges.Where(c => !string.IsNullOrEmpty(c.CharacterGuid)).GroupBy(c => c.CharacterGuid))
+            {
+                try
+                {
+                    var changeInfos = group.Select(c => new EquipmentChangeInfo
+                    {
+                        EquipmentGuid = c.NewEquipmentGuid,
+                        EquipmentId = c.NewEquipmentId,
+                        EquipmentSlotType = c.SlotType,
+                        IsInherit = c.IsInherit,
+                        EquipmentInheritanceTypeList = null
+                    }).ToList();
+                    await nm.SendRequest<ChangeEquipmentRequest, ChangeEquipmentResponse>(new ChangeEquipmentRequest
+                    {
+                        UserCharacterGuid = group.Key,
+                        EquipmentChangeInfos = changeInfos,
+                        IsBulk = false,
+                        Code = 0
+                    });
+                    applied.Add($"equipment:{group.Key}:{changeInfos.Count}");
+                }
+                catch (Exception e)
+                {
+                    errors.Add($"equipment {group.Key}: {e.Message}");
+                }
+            }
+        }
+
+        if (request.ApplySpheres)
+        {
+            foreach (var sphereChange in plan.SphereChanges)
+            {
+                try
+                {
+                    await nm.SendRequest<ChangeSphereRequest, ChangeSphereResponse>(new ChangeSphereRequest
+                    {
+                        SphereChangeInfos = new List<SphereChangeInfo>
+                        {
+                            new()
+                            {
+                                EquipmentGuid = sphereChange.EquipmentGuid,
+                                SphereId1 = sphereChange.SphereId1,
+                                SphereId2 = sphereChange.SphereId2,
+                                SphereId3 = sphereChange.SphereId3,
+                                SphereId4 = sphereChange.SphereId4
+                            }
+                        },
+                        IsFromSphereEquipmentListView = false
+                    });
+                    applied.Add($"sphere:{sphereChange.EquipmentGuid}:{sphereChange.AddedSpheres.Count}");
+                }
+                catch (Exception e)
+                {
+                    errors.Add($"sphere {sphereChange.EquipmentGuid}: {e.Message}");
+                }
+            }
+        }
+
+        if (applied.Count > 0 || errors.Count > 0)
+            await _tracker.TrackAsync(userId, GrowthKind.Team,
+                $"Team plan → {request.DeckUseContentType}: applied {applied.Count}, errors {errors.Count}");
+        return new ApplyTeamPlanResult(errors.Count == 0 || applied.Count > 0, applied, errors);
     }
 }

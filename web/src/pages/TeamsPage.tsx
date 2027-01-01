@@ -15,6 +15,7 @@ import {
     RotateCcw,
     Save,
     Search,
+    Sparkles,
     Trash2,
     X,
 } from 'lucide-react';
@@ -51,15 +52,17 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ortegaApi } from '@/api/ortega-client';
-import { toCharacterInfo } from '@/api/autopilot-service';
+import { autopilotApi, toCharacterInfo, type TeamPlan } from '@/api/autopilot-service';
+import { getSlotName } from '@/lib/equipmentUtils';
 import { teamPresetApi, type TeamPresetDto } from '@/api/team-preset-service';
 import { DeckUseContentType } from '@/api/generated/deckUseContentType';
+import { EquipmentSlotType } from '@/api/generated/equipmentSlotType';
 import { CharacterRarityFlags } from '@/api/generated/characterRarityFlags';
 import { ElementType } from '@/api/generated/elementType';
 import type { CharacterMB } from '@/api/generated/characterMB';
 import type { UserCharacterDtoInfo } from '@/api/generated/userCharacterDtoInfo';
 import type { UserDeckDtoInfo } from '@/api/generated/userDeckDtoInfo';
-import { DECK_GROUPS, DECK_TYPE_OPTION_MAP, DECK_TYPE_OPTIONS, getDeckLabel } from '@/lib/deck-types';
+import { DECK_GROUPS, DECK_TYPE_OPTION_MAP, DECK_TYPE_OPTIONS, getDeckLabel, getRequiredElementForDeck } from '@/lib/deck-types';
 import { reportApiError } from '@/lib/api-error-reporter';
 import { cn } from '@/lib/utils';
 import { useAccountStore } from '@/store/accountStore';
@@ -159,6 +162,12 @@ export function TeamsPage() {
     const [presetDialog, setPresetDialog] = useState<PresetDialogState>(null);
     const [renameValue, setRenameValue] = useState('');
 
+    const [teamPlan, setTeamPlan] = useState<TeamPlan | null>(null);
+    const [teamPlanOpen, setTeamPlanOpen] = useState(false);
+    const [teamPlanLoading, setTeamPlanLoading] = useState(false);
+    const [teamPlanApplying, setTeamPlanApplying] = useState(false);
+    const [teamPlanOptions, setTeamPlanOptions] = useState({ team: true, equipment: true, spheres: true });
+
     useEffect(() => {
         if (!currentAccountId) {
             setLoading(false);
@@ -215,6 +224,7 @@ export function TeamsPage() {
     useEffect(() => {
         setPresetSearchQuery('');
         setPresetVisibleCount(PRESET_PAGE_SIZE);
+        setElementFilter('all');
     }, [selectedDeckType]);
 
     useEffect(() => {
@@ -265,6 +275,8 @@ export function TeamsPage() {
 
     const selectedOption = DECK_TYPE_OPTION_MAP.get(selectedDeckType) ?? DECK_TYPE_OPTIONS[0];
     const selectedDeckLabel = getDeckLabel(selectedOption, t);
+    const requiredElement = selectedOption.requiredElement ?? null;
+    const requiredElementKey = requiredElement !== null ? `[ElementType${ElementType[requiredElement]}]` : null;
     const supportsFriendBattleLock = !!selectedOption.usesFriendBattleLockEquipment;
     const isFriendBattleOffense = selectedDeckType === DeckUseContentType.FriendBattleOffense;
     const isFriendBattleDefense = selectedDeckType === DeckUseContentType.FriendBattleDefense;
@@ -302,10 +314,19 @@ export function TeamsPage() {
     }, [draftGuids, characterByGuid]);
 
     const hasUnknownCharacter = draftGuids.some((guid) => !characterByGuid.has(guid));
+    const hasWrongElement = useMemo(() => {
+        if (requiredElement === null) return false;
+        return draftGuids.some((guid) => {
+            const character = characterByGuid.get(guid);
+            const master = character ? masterById.get(character.characterId) : undefined;
+            return !!master && master.elementType !== requiredElement;
+        });
+    }, [draftGuids, characterByGuid, masterById, requiredElement]);
     const isDraftValid = draftGuids.length >= 1
         && draftGuids.length <= EMPTY_SLOT_COUNT
         && !hasDuplicateCharacterId
-        && !hasUnknownCharacter;
+        && !hasUnknownCharacter
+        && !hasWrongElement;
     const sameAsSaved = draftGuids.join(GUID_SEPARATOR) === savedKey;
     const lockEquipmentDirty = supportsFriendBattleLock && useFriendBattleLockEquipment !== savedFriendBattleLock;
     const dirty = !sameAsSaved || lockEquipmentDirty;
@@ -321,15 +342,18 @@ export function TeamsPage() {
             ? t('TF_DUPLICATE_HINT')
             : hasUnknownCharacter
                 ? t('TF_UNKNOWN_CHARACTER')
-                : draftGuids.length >= EMPTY_SLOT_COUNT
-                    ? t('TF_FULL_HINT')
-                    : null;
+                : hasWrongElement
+                    ? `${t('[DialogCommonFormationErrorElement]')}${requiredElementKey ? ` (${t(requiredElementKey)})` : ''}`
+                    : draftGuids.length >= EMPTY_SLOT_COUNT
+                        ? t('TF_FULL_HINT')
+                        : null;
 
     const filteredCharacters = useMemo(() => {
         const query = searchQuery.trim().toLowerCase();
         return bestCharacters
             .filter((character) => {
                 const master = masterById.get(character.characterId);
+                if (requiredElement !== null && master?.elementType !== requiredElement) return false;
                 const name = master ? t(master.nameKey) : `#${character.characterId}`;
                 if (query && !name.toLowerCase().includes(query)) return false;
                 if (elementFilter !== 'all' && master?.elementType !== Number(elementFilter)) return false;
@@ -344,7 +368,7 @@ export function TeamsPage() {
                 return true;
             })
             .sort(compareCharacters);
-    }, [bestCharacters, elementFilter, masterById, rarityFilter, searchQuery, t]);
+    }, [bestCharacters, elementFilter, masterById, rarityFilter, requiredElement, searchQuery, t]);
 
     const presetsForSelectedDeck = useMemo(
         () => presets.filter((preset) => preset.deckUseContentType === selectedDeckType),
@@ -365,6 +389,7 @@ export function TeamsPage() {
     const isPresetValid = (preset: TeamPresetDto): boolean => {
         const guids = preset.userCharacterGuids;
         if (guids.length < 1 || guids.length > EMPTY_SLOT_COUNT) return false;
+        const presetRequiredElement = getRequiredElementForDeck(preset.deckUseContentType);
         const seenGuids = new Set<string>();
         const seenCharacterIds = new Set<number>();
         for (const guid of guids) {
@@ -372,6 +397,9 @@ export function TeamsPage() {
             seenGuids.add(guid);
             const character = characterByGuid.get(guid);
             if (!character) return false;
+            if (presetRequiredElement !== null && masterById.get(character.characterId)?.elementType !== presetRequiredElement) {
+                return false;
+            }
             if (seenCharacterIds.has(character.characterId)) return false;
             seenCharacterIds.add(character.characterId);
         }
@@ -509,6 +537,10 @@ export function TeamsPage() {
     };
 
     const toggleCharacter = (character: UserCharacterDtoInfo) => {
+        if (requiredElement !== null && masterById.get(character.characterId)?.elementType !== requiredElement) {
+            toast({ title: t('[DialogCommonFormationErrorElement]'), variant: 'destructive' });
+            return;
+        }
         setDraftGuids((previous) => {
             const existingIndex = previous.findIndex((guid) => {
                 if (guid === character.guid) return true;
@@ -560,6 +592,66 @@ export function TeamsPage() {
             setSaving(false);
         }
     };
+
+    const openTeamPlan = async () => {
+        if (!currentAccountId) return;
+        setTeamPlanLoading(true);
+        try {
+            const plan = await autopilotApi.getTeamPlan(currentAccountId, selectedDeckType);
+            setTeamPlan(plan);
+            setTeamPlanOptions({
+                team: plan.team.length > 0,
+                equipment: plan.equipmentChanges.length > 0,
+                spheres: plan.sphereChanges.length > 0,
+            });
+            setTeamPlanOpen(true);
+        } catch (error) {
+            console.error('Failed to build team plan:', error);
+            reportApiError(error, { title: t('TP_LOAD_FAILED') });
+        } finally {
+            setTeamPlanLoading(false);
+        }
+    };
+
+    const applyTeamPlan = async () => {
+        if (!currentAccountId || !teamPlan) return;
+        setTeamPlanApplying(true);
+        try {
+            const result = await autopilotApi.applyTeamPlan(currentAccountId, {
+                deckUseContentType: selectedDeckType,
+                applyTeam: teamPlanOptions.team,
+                applyEquipment: teamPlanOptions.equipment,
+                applySpheres: teamPlanOptions.spheres,
+            });
+            if (result.errors?.length) {
+                toast({
+                    title: t('TP_APPLY_PARTIAL'),
+                    description: result.errors.join('\n'),
+                    variant: 'destructive',
+                });
+            } else {
+                toast({ title: t('TP_APPLY_DONE'), description: selectedDeckLabel });
+            }
+            if (result.applied?.length) {
+                await ortegaApi.user.getUserData({});
+                if (teamPlanOptions.team) {
+                    setDraftGuids(teamPlan.team.map((member) => member.guid));
+                }
+            }
+            setTeamPlanOpen(false);
+            setTeamPlan(null);
+        } catch (error) {
+            console.error('Failed to apply team plan:', error);
+            reportApiError(error, { title: t('TP_LOAD_FAILED') });
+        } finally {
+            setTeamPlanApplying(false);
+        }
+    };
+
+    const hasTeamPlanAction =
+        (teamPlanOptions.team && (teamPlan?.team.length ?? 0) > 0) ||
+        (teamPlanOptions.equipment && (teamPlan?.equipmentChanges.length ?? 0) > 0) ||
+        (teamPlanOptions.spheres && (teamPlan?.sphereChanges.length ?? 0) > 0);
 
     if (!currentAccountId) {
         return (
@@ -738,7 +830,22 @@ export function TeamsPage() {
                                     )}
                                 </CardDescription>
                             </div>
-                            <div className="flex shrink-0 items-center gap-2">
+                            <div className="flex shrink-0 flex-wrap items-center gap-2">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => void openTeamPlan()}
+                                    disabled={teamPlanLoading || saving || presetBusy}
+                                    title={t('TP_DESC')}
+                                >
+                                    {teamPlanLoading ? (
+                                        <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                                    ) : (
+                                        <Sparkles className="mr-1.5 h-4 w-4" />
+                                    )}
+                                    {t('TP_BUTTON')}
+                                </Button>
                                 <Button
                                     type="button"
                                     variant="outline"
@@ -780,7 +887,7 @@ export function TeamsPage() {
                             {validationHint && (
                                 <p className={cn(
                                     'text-xs',
-                                    hasDuplicateCharacterId || hasUnknownCharacter
+                                    hasDuplicateCharacterId || hasUnknownCharacter || hasWrongElement
                                         ? 'text-destructive'
                                         : 'text-muted-foreground'
                                 )}>
@@ -1005,18 +1112,31 @@ export function TeamsPage() {
                                     <span className="mr-1 text-xs font-medium text-muted-foreground">
                                         {t('[CharacterSortTypeCharacterAttribute]')}
                                     </span>
-                                    <FilterPill active={elementFilter === 'all'} onClick={() => setElementFilter('all')}>
-                                        {t('[CommonAllLabel]')}
-                                    </FilterPill>
-                                    {ELEMENT_FILTER_OPTIONS.map((option) => (
-                                        <FilterPill
-                                            key={option.value}
-                                            active={elementFilter === String(option.value)}
-                                            onClick={() => setElementFilter(String(option.value))}
-                                        >
-                                            {t(option.labelKey)}
-                                        </FilterPill>
-                                    ))}
+                                    {requiredElement !== null && requiredElementKey ? (
+                                        <>
+                                            <FilterPill active onClick={() => undefined}>
+                                                {t(requiredElementKey)}
+                                            </FilterPill>
+                                            <span className="text-xs text-muted-foreground">
+                                                {t('[DialogCommonFormationErrorElement]')}
+                                            </span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <FilterPill active={elementFilter === 'all'} onClick={() => setElementFilter('all')}>
+                                                {t('[CommonAllLabel]')}
+                                            </FilterPill>
+                                            {ELEMENT_FILTER_OPTIONS.map((option) => (
+                                                <FilterPill
+                                                    key={option.value}
+                                                    active={elementFilter === String(option.value)}
+                                                    onClick={() => setElementFilter(String(option.value))}
+                                                >
+                                                    {t(option.labelKey)}
+                                                </FilterPill>
+                                            ))}
+                                        </>
+                                    )}
                                 </div>
                                 <div className="flex flex-wrap items-center gap-1">
                                     <span className="mr-1 text-xs font-medium text-muted-foreground">
@@ -1092,6 +1212,245 @@ export function TeamsPage() {
                     </Card>
                 </div>
             </div>
+
+            <Dialog
+                open={teamPlanOpen}
+                onOpenChange={(open) => {
+                    if (!open && !teamPlanApplying) {
+                        setTeamPlanOpen(false);
+                        setTeamPlan(null);
+                    }
+                }}
+            >
+                <DialogContent className="max-w-3xl">
+                    <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2">
+                            <Sparkles className="h-4 w-4 text-primary" />
+                            {t('TP_TITLE')}
+                        </DialogTitle>
+                    </DialogHeader>
+                    {teamPlan && (
+                        <div className="max-h-[65vh] space-y-4 overflow-y-auto pr-1">
+                            <p className="text-xs leading-relaxed text-muted-foreground">
+                                {t('TP_DESC')} · {selectedDeckLabel}
+                            </p>
+
+                            {teamPlan.notes.length > 0 && (
+                                <div className="space-y-1 rounded-[4px] border border-amber-500/30 bg-amber-500/5 p-2.5 text-xs text-muted-foreground">
+                                    {teamPlan.notes.map((note, index) => (
+                                        <p key={index}>{note}</p>
+                                    ))}
+                                </div>
+                            )}
+
+                            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-[4px] border p-3">
+                                <span className="text-xs text-muted-foreground">{t('TP_POWER')}</span>
+                                <span className="font-display text-lg tabular-nums">{teamPlan.currentPower.toLocaleString()}</span>
+                                <span className="text-muted-foreground">→</span>
+                                <span className="font-display text-lg font-semibold tabular-nums">{teamPlan.plannedPower.toLocaleString()}</span>
+                                <Badge variant={teamPlan.powerDelta > 0 ? 'default' : 'secondary'} className="tabular-nums">
+                                    {teamPlan.powerDelta >= 0 ? '+' : ''}{teamPlan.powerDelta.toLocaleString()}
+                                </Badge>
+                            </div>
+
+                            <section className="space-y-2">
+                                <h3 className="text-sm font-semibold">{t('TP_TEAM')}</h3>
+                                <div className="grid gap-2 sm:grid-cols-2">
+                                    {teamPlan.team.map((member) => {
+                                        const character = characterByGuid.get(member.guid);
+                                        const delta = member.plannedPower - member.currentPower;
+                                        return (
+                                            <div key={member.guid} className="flex items-center gap-2 rounded-[4px] border p-2">
+                                                {character && (
+                                                    <CharacterIcon
+                                                        userCharacterInfo={toCharacterInfo(character)}
+                                                        size={36}
+                                                        userSyncData={sync}
+                                                    />
+                                                )}
+                                                <div className="min-w-0 flex-1">
+                                                    <div className="flex flex-wrap items-center gap-1.5">
+                                                        <span className="truncate text-sm font-medium">{member.name}</span>
+                                                        {member.tier && <Badge variant="outline">{member.tier}</Badge>}
+                                                        <span className="text-[11px] text-muted-foreground">Lv{member.level}</span>
+                                                    </div>
+                                                    <p className="mt-0.5 text-[11px] tabular-nums text-muted-foreground">
+                                                        {member.currentPower.toLocaleString()} → {member.plannedPower.toLocaleString()}
+                                                        {delta !== 0 && (
+                                                            <span className={cn('ml-1', delta > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive')}>
+                                                                ({delta > 0 ? '+' : ''}{delta.toLocaleString()})
+                                                            </span>
+                                                        )}
+                                                    </p>
+                                                    {(member.equipmentChanges > 0 || member.addedSpheres > 0) && (
+                                                        <div className="mt-1 flex flex-wrap gap-1">
+                                                            {member.equipmentChanges > 0 && (
+                                                                <Badge variant="secondary" className="text-[10px]">
+                                                                    {t('TP_EQUIP_SHORT', [member.equipmentChanges])}
+                                                                </Badge>
+                                                            )}
+                                                            {member.addedSpheres > 0 && (
+                                                                <Badge variant="secondary" className="text-[10px]">
+                                                                    {t('TP_SPHERE_SHORT', [member.addedSpheres])}
+                                                                </Badge>
+                                                            )}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </section>
+
+                            <section className="space-y-2">
+                                <h3 className="text-sm font-semibold">{t('TP_EQUIPMENT')}</h3>
+                                {teamPlan.equipmentChanges.length === 0 ? (
+                                    <p className="rounded-[4px] border border-dashed p-3 text-xs text-muted-foreground">{t('TP_EQUIPMENT_NONE')}</p>
+                                ) : (
+                                    <div className="space-y-1.5">
+                                        {teamPlan.equipmentChanges.map((change, index) => (
+                                            <div key={`${change.characterGuid}-${change.slotType}-${index}`} className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[4px] border px-2.5 py-2 text-xs">
+                                                <span className="font-medium">{change.characterName}</span>
+                                                <Badge variant="outline">{t(getSlotName(change.slotType as EquipmentSlotType))}</Badge>
+                                                <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                                                    {change.currentEquipmentName ?? t('TP_EMPTY')} → <span className="text-foreground">{change.newEquipmentName}</span>
+                                                </span>
+                                                <Badge variant="secondary" className="tabular-nums">
+                                                    {t('TP_GAIN', [change.gain.toLocaleString()])}
+                                                </Badge>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </section>
+
+                            <section className="space-y-2">
+                                <h3 className="text-sm font-semibold">{t('TP_SPHERES')}</h3>
+                                {teamPlan.sphereChanges.length === 0 ? (
+                                    <p className="rounded-[4px] border border-dashed p-3 text-xs text-muted-foreground">{t('TP_SPHERES_NONE')}</p>
+                                ) : (
+                                    <div className="space-y-1.5">
+                                        {teamPlan.sphereChanges.map((change) => (
+                                            <div key={change.equipmentGuid} className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[4px] border px-2.5 py-2 text-xs">
+                                                <span className="font-medium">{change.characterName}</span>
+                                                <span className="min-w-0 flex-1 truncate text-muted-foreground">{change.equipmentName}</span>
+                                                <span className="text-foreground">
+                                                    {t('TP_ADDED', [change.addedSpheres.join('、')])}
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </section>
+
+                            <section className="space-y-2">
+                                <h3 className="text-sm font-semibold">{t('TP_UPGRADES')}</h3>
+                                {teamPlan.upgrades.length === 0 ? (
+                                    <p className="rounded-[4px] border border-dashed p-3 text-xs text-muted-foreground">{t('TP_UPGRADES_NONE')}</p>
+                                ) : (
+                                    <div className="space-y-1.5">
+                                        {teamPlan.upgrades.map((upgrade, index) => (
+                                            <div key={`${upgrade.kind}-${upgrade.targetName}-${index}`} className="space-y-1 rounded-[4px] border px-2.5 py-2 text-xs">
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <Badge variant="outline">
+                                                        {upgrade.kind === 'Reinforce'
+                                                            ? t('TP_UPGRADE_REINFORCE')
+                                                            : upgrade.kind === 'UnlockSphereSlot'
+                                                                ? t('TP_UPGRADE_UNLOCK')
+                                                                : t('TP_UPGRADE_MISSING')}
+                                                    </Badge>
+                                                    {upgrade.characterName && (
+                                                        <>
+                                                            <span className="font-medium">{upgrade.characterName}</span>
+                                                            <span className="text-muted-foreground">·</span>
+                                                        </>
+                                                    )}
+                                                    <span className="font-medium">{upgrade.targetName}</span>
+                                                    <span className="text-muted-foreground">{upgrade.description}</span>
+                                                    <Badge variant={upgrade.affordable ? 'secondary' : 'destructive'} className="ml-auto">
+                                                        {upgrade.affordable ? t('TP_ENOUGH') : t('TP_SHORTAGE')}
+                                                    </Badge>
+                                                </div>
+                                                {upgrade.items.length > 0 && (
+                                                    <div className="flex flex-wrap gap-1.5">
+                                                        {upgrade.items.map((item, itemIndex) => (
+                                                            <span
+                                                                key={`${item.itemType}-${item.itemId}-${itemIndex}`}
+                                                                className={cn(
+                                                                    'rounded bg-muted px-1.5 py-0.5 tabular-nums',
+                                                                    item.enough ? 'text-muted-foreground' : 'text-destructive'
+                                                                )}
+                                                            >
+                                                                {item.name} {t('TP_ITEM_COUNT', [item.required.toLocaleString(), item.owned.toLocaleString()])}
+                                                            </span>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </section>
+
+                            <div className="space-y-2 rounded-[4px] border p-3">
+                                <div className="flex flex-wrap gap-x-5 gap-y-2">
+                                    <label className="flex items-center gap-2 text-sm">
+                                        <Checkbox
+                                            checked={teamPlanOptions.team}
+                                            onCheckedChange={(checked) => setTeamPlanOptions((options) => ({ ...options, team: checked === true }))}
+                                            disabled={teamPlanApplying || teamPlan.team.length === 0}
+                                        />
+                                        {t('TP_APPLY_TEAM')}
+                                    </label>
+                                    <label className="flex items-center gap-2 text-sm">
+                                        <Checkbox
+                                            checked={teamPlanOptions.equipment}
+                                            onCheckedChange={(checked) => setTeamPlanOptions((options) => ({ ...options, equipment: checked === true }))}
+                                            disabled={teamPlanApplying || teamPlan.equipmentChanges.length === 0}
+                                        />
+                                        {t('TP_APPLY_EQUIPMENT')}
+                                    </label>
+                                    <label className="flex items-center gap-2 text-sm">
+                                        <Checkbox
+                                            checked={teamPlanOptions.spheres}
+                                            onCheckedChange={(checked) => setTeamPlanOptions((options) => ({ ...options, spheres: checked === true }))}
+                                            disabled={teamPlanApplying || teamPlan.sphereChanges.length === 0}
+                                        />
+                                        {t('TP_APPLY_SPHERES')}
+                                    </label>
+                                </div>
+                                <p className="text-xs text-muted-foreground">{t('TP_APPLY_HINT')}</p>
+                            </div>
+                        </div>
+                    )}
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => {
+                                setTeamPlanOpen(false);
+                                setTeamPlan(null);
+                            }}
+                            disabled={teamPlanApplying}
+                        >
+                            {t('[CommonCancelLabel]')}
+                        </Button>
+                        <Button
+                            type="button"
+                            onClick={() => void applyTeamPlan()}
+                            disabled={teamPlanApplying || !teamPlan || !hasTeamPlanAction}
+                        >
+                            {teamPlanApplying ? (
+                                <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                            ) : (
+                                <Check className="mr-1.5 h-4 w-4" />
+                            )}
+                            {t('TP_APPLY')}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
 
             <Dialog
                 open={presetDialog?.kind === 'rename'}

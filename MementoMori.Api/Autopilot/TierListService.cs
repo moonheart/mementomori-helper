@@ -77,24 +77,26 @@ public class TierListService
     };
 
     /// <summary>理想队伍: 只看 强度 → 稀有度 (不管等级), 决定谁该进等级链接</summary>
-    public List<UserCharacterDtoInfo> GetWantedTeam(UserSyncData data) => Pick(data, _ => true);
+    public List<UserCharacterDtoInfo> GetWantedTeam(UserSyncData data, ElementType? requiredElement = null) => Pick(data, _ => true, requiredElement);
 
     /// <summary>
     /// 推荐队伍: 等级跟得上的才上场 (有效等级 >= 链接等级 - 20). 1 级的新 SS 先由 Fill Level Link 放进链接, 跟上了再上场
+    /// requiredElement 用于属性塔等只允许指定属性的玩法
     /// </summary>
-    public List<UserCharacterDtoInfo> GetRecommendedTeam(UserSyncData data)
+    public List<UserCharacterDtoInfo> GetRecommendedTeam(UserSyncData data, ElementType? requiredElement = null)
     {
         if (data?.UserCharacterDtoInfos == null) return new();
         var linkLevel = data.UserCharacterDtoInfos.Where(c => !data.IsLevelLinkMember(c.Guid))
             .OrderByDescending(c => c.Level).Take(5).Select(c => c.Level).DefaultIfEmpty(1).Min();
-        return Pick(data, c => data.GetEffectiveLevel(c) >= linkLevel - 20);
+        return Pick(data, c => data.GetEffectiveLevel(c) >= linkLevel - 20, requiredElement);
     }
 
     /// <summary>每个角色取稀有度最高的一张, 按 能上场 → 强度 → 稀有度 → 等级 排, 有像样的奶就保证带一个</summary>
-    private List<UserCharacterDtoInfo> Pick(UserSyncData data, Func<UserCharacterDtoInfo, bool> ready)
+    private List<UserCharacterDtoInfo> Pick(UserSyncData data, Func<UserCharacterDtoInfo, bool> ready, ElementType? requiredElement = null)
     {
         if (data?.UserCharacterDtoInfos == null) return new();
         var pool = data.UserCharacterDtoInfos
+            .Where(c => requiredElement == null || CharacterTable.GetById(c.CharacterId)?.ElementType == requiredElement)
             .GroupBy(c => c.CharacterId).Select(g => g.MaxBy(c => c.RarityFlags)!)
             .OrderByDescending(ready).ThenByDescending(c => Score(c.CharacterId)).ThenByDescending(c => c.RarityFlags).ThenByDescending(c => data.GetEffectiveLevel(c))
             .ToList();
