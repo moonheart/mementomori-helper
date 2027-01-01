@@ -6,11 +6,43 @@ All notable changes to this project are documented here.
 
 ### 中文
 
-- 开发中。
+#### 新功能
+
+- **统一自动化策略系统（Automation Routines）**：将每日收菜、定时收菜、自动成长与 7 个限时玩法（竞技场、传说联赛、幻影神殿、商店购买、开启公会 Raid、切换/抽取圣遗物）统一为可自由编排的策略列表；内置 15 套常用模板，支持新建、复制、拖拽排序（含同一步骤重复编排）、立即执行/停止与多账号同步。每条策略拥有独立的步骤参数，并支持按需覆盖账号默认配置（幻影神殿、竞技场、传说联赛）；新增全量 52 个动作的说明弹窗（5 语言国际化）以及可视化 Cron 表达式生成器与下次执行时间预览。
+- **账号级优先级执行锁与共享推图/爬塔引擎**：引入 `AccountCoordinator`（`Manual > Scheduled > Background` 优先级队列）与共享 `ClimbService`（逐战加锁、后台刷图与爬塔互斥），避免定时策略、后台挂机与手动操作并发冲突；新增角色保护服务，防止主队与自动编队角色被误用作升星狗粮。
+- **编队预设与资源感知智能配队**：新增手动编队与 SQLite 阵容预设管理，支持资源感知智能配队预演（综合装备与符石升级、四属性塔元素限制及锁定装备快照并估算战力）。
+- **全新 Web UI 改版与可扩展账号切换器**：采用「Clothbound Storybook」视觉设计与按任务分组的侧边栏导航，重构首页今日清单与运行中任务展示（合并旧独立自动化页）；账号切换菜单新增搜索、在线/离线筛选、当前账号置顶及单账号独立登录/重登/登出。
+
+#### 改进
+
+- **2.x 配置无损自动迁移**：升级后自动将旧版 `AutoJobModel` 与 `AutopilotConfig`（含定时规则、禁用项、7 个限时任务、成长步骤参数与推图后再执行步骤）无损迁入统一策略，同时保留旧配置键以便回滚，并新增自动化后端单元测试套件。
+- **Helper Launcher（NSGo v0.1.1）**：新增完整英文界面与自动语言检测，日志窗口支持鼠标框选与 `Ctrl+C` 复制，修复关闭窗口时销毁托盘导致进程驻留的问题并改为最小化至托盘。
+
+#### 修复
+
+- 修正前端服务器时间偏移计算以对齐后端约定，解决倒计时与时空洞窟刷新判断偏差。
+- 修复幻影神殿奖励加成富文本浅黄色文字在浅色主题下对比度不足的问题。
+- 修复设置反序列化时 `List` 字段默认元素被追加重复、2.x 空步骤自动成长配置迁移后误启默认步骤，以及定时任务随机延迟期间提前占用账号锁等问题。
 
 ### English
 
-- In development.
+#### New
+
+- **Unified Automation Routines**: consolidated Daily, Hourly, Autopilot/Growth, and all 7 Timed Events (Arena, Legend League, Phantom Temple, Shop Auto-Buy, Guild Raid Open, Gacha Relic Change/Draw) into a single configurable routine studio with 15 built-in templates, drag-and-drop reordering (including duplicate ordered steps), immediate run/stop controls, and multi-account sync. Each routine has independent step options and optional per-routine overrides over account defaults (Phantom Temple, Arena, Legend League), plus an Action Help modal covering all 52 actions in 5 locales and a visual Cron builder with next-run preview.
+- **Account-level Priority Coordinator & Shared Climb Engine**: added `AccountCoordinator` (`Manual > Scheduled > Background` priority queue) and shared `ClimbService` (per-fight locking and mutual exclusion between Auto Boss and Auto Tower) to prevent concurrent write conflicts, along with character protection to keep main/auto-deck characters from being consumed as rank-up fodder.
+- **Manual Team Formation, SQLite Presets & Resource-Aware Team Planner**: added manual team editing with SQLite presets and a read-only resource-aware team planner that evaluates gear/sphere upgrades, four-element tower restrictions, locked equipment snapshots, and estimated battle power.
+- **Web UI Redesign & Scalable Account Switcher**: applied the Clothbound Storybook redesign with task-grouped sidebar navigation and a rebuilt dashboard surfacing today's checklist and active tasks (retiring the standalone automation page); added a scalable account switcher with search, online/offline filtering, current-account pinning, and per-account login/relogin/logout.
+
+#### Improvements
+
+- **Lossless 2.x Auto-Migration**: automatically migrates legacy `AutoJobModel` and `AutopilotConfig` settings (Crons, disabled actions, 7 timed jobs, growth step options, and post-climb repeat steps) into unified routines while keeping legacy DB keys intact for safe rollback, backed by a new backend xUnit test suite.
+- **Helper Launcher (NSGo v0.1.1)**: added a full English UI with locale auto-detection, selectable/copyable logs (`Ctrl+C`), and improved tray stability (closing the main window hides to tray instead of stranding a windowless process).
+
+#### Fixes
+
+- Aligned frontend server time offset calculation with backend conventions, fixing countdowns and Cave refresh checks.
+- Stripped low-contrast pale-yellow game rich-text colors on Phantom Temple bonus period notices for readable light-theme contrast.
+- Fixed list-property duplication during settings deserialization, guarded empty 2.x autopilot steps during migration so default steps are not unexpectedly enabled, and moved scheduled job random jitter outside the account lock.
 
 ## [2.5.0] - 2026-12-29
 
