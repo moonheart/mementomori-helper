@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { X, Home, Users, Package, Boxes, ListTodo, ShoppingCart, Swords, Shield, MapPin, Settings, Sparkles, Mountain, Ghost, Bot, ScrollText, Rocket, Crown, BookOpen, ArrowRightLeft } from 'lucide-react';
+import { X, Home, Users, Package, Boxes, ListTodo, ShoppingCart, Swords, Shield, MapPin, Settings, Sparkles, Mountain, Ghost, ScrollText, Rocket, Crown, BookOpen, ArrowRightLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Link, useLocation } from 'react-router-dom';
 import { useLocalizationStore } from '@/store/localization-store';
@@ -21,7 +21,6 @@ export const NAV_GROUPS: NavGroup[] = [
         id: 'automation',
         labelKey: 'NAV_GROUP_AUTOMATION',
         items: [
-            { titleKey: 'SIDEBAR_AUTOMATION', href: '/automation', icon: Bot },
             { titleKey: 'SIDEBAR_AUTOPILOT', href: '/autopilot', icon: Rocket },
             { titleKey: 'SIDEBAR_TEAM_TIERS', href: '/team-tiers', icon: Crown },
         ],

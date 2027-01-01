@@ -21,7 +21,6 @@ import { PhantomTemplePage } from './pages/PhantomTemplePage';
 import { FriendsPage } from './pages/FriendsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { AccountsPage } from './pages/AccountsPage';
-import { AutomationPage } from './pages/AutomationPage';
 import { BattleLogPage } from './pages/BattleLogPage';
 import { AutopilotPage } from './pages/AutopilotPage';
 import { TeamTiersPage } from './pages/TeamTiersPage';
@@ -112,7 +111,7 @@ function App() {
             <Route path="/team-tiers" element={<TeamTiersPage />} />
             <Route path="/teams" element={<TeamsPage />} />
             <Route path="/picture-book" element={<PictureBookPage />} />
-            <Route path="/automation" element={<AutomationPage />} />
+            <Route path="/automation" element={<Navigate to="/settings" replace />} />
             <Route path="/settings" element={<SettingsPage />} />
           </Route>
 

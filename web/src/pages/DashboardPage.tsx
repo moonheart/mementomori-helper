@@ -26,6 +26,7 @@ import { PresentBoxDialog } from '@/components/present/PresentBoxDialog';
 import { EventPortalDialog } from '@/components/eventPortal/EventPortalDialog';
 import { WeeklyTopicsDialog } from '@/components/weeklyTopics/WeeklyTopicsDialog';
 import { AutopilotOverview } from '@/components/autopilot/AutopilotOverview';
+import { ActiveTasksCard } from '@/components/dashboard/ActiveTasksCard';
 import { useTimeManager } from '@/hooks/useTimeManager';
 import { untilReady } from '@/lib/retry';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -702,6 +703,9 @@ export function DashboardPage() {
                     </div>
                 </section>
             </div>
+
+            {/* 活跃自动化任务：下次运行时间与手动触发 */}
+            <ActiveTasksCard />
 
             {/* 自动成长报告降到清单之后 */}
             <section className="space-y-3 pt-1">
