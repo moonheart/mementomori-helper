@@ -2,21 +2,33 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, RotateCcw, X } from 'lucide-react';
+import { Plus, RotateCcw, Wand2, X } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 
 import { buildCron, DAYS, parseCron, type Mode, type Parsed } from '@/lib/cron';
+import { CronGeneratorDialog } from './CronGeneratorDialog';
 
 const hhmm = (h: number, m: number) => `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 
 /**
- * 给普通人用的定时选择: 每小时第几分 / 每天几点 (可多个) / 每周哪天几点 / 自定义 cron
+ * 给普通人用的定时选择: 每小时第几分 / 每天几点 (可多个) / 每周哪天几点 / 自定义 cron + 内置 Quartz Cron 生成器
  * 时间是服务器时间 (和顶部的 Server Time 一样)
  */
-export function CronPicker({ value, onChange, defaultValue }: { value: string; onChange: (cron: string) => void; defaultValue?: string }) {
+export function CronPicker({
+    value,
+    onChange,
+    defaultValue,
+    accountId,
+}: {
+    value: string;
+    onChange: (cron: string) => void;
+    defaultValue?: string;
+    accountId?: number | null;
+}) {
     const { t } = useTranslation();
     const parsed = parseCron(value);
     const [forceCustom, setForceCustom] = useState(false);
+    const [genOpen, setGenOpen] = useState(false);
     const effectiveMode: Mode = forceCustom ? 'custom' : parsed.mode;
     const set = (patch: Partial<Parsed>) => {
         setForceCustom(false);
@@ -84,7 +96,7 @@ export function CronPicker({ value, onChange, defaultValue }: { value: string; o
 
             {effectiveMode === 'weekly' && (
                 <>
-                    <Select value={parsed.day} onValueChange={(day) => set({ day })}>
+                    <Select value={parsed.day} onValueChange={(day) => set({ day, days: [day] })}>
                         <SelectTrigger className="h-9 w-32"><SelectValue /></SelectTrigger>
                         <SelectContent>
                             {DAYS.map((d) => <SelectItem key={d} value={d}>{t(`CRON_DAY_${d}`)}</SelectItem>)}
@@ -98,12 +110,35 @@ export function CronPicker({ value, onChange, defaultValue }: { value: string; o
                 <Input value={value} onChange={(e) => onChange(e.target.value)} className="h-9 w-56 font-mono text-sm" placeholder="0 30 4 ? * *" aria-label={t('CRON_CUSTOM')} />
             )}
 
+            <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-9 px-2.5"
+                onClick={() => setGenOpen(true)}
+                title={t('CRON_GEN_TITLE')}
+            >
+                <Wand2 className="mr-1 h-3.5 w-3.5" />
+                {t('CRON_GEN_BTN')}
+            </Button>
+
             {defaultValue && value !== defaultValue && (
                 <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onChange(defaultValue)} title={t('AUTO_RESET_DEFAULT')} aria-label={t('AUTO_RESET_DEFAULT')}>
                     <RotateCcw className="h-4 w-4" />
                 </Button>
             )}
             <span className="text-xs text-muted-foreground">{t('CRON_SERVER_TIME')}</span>
+
+            <CronGeneratorDialog
+                open={genOpen}
+                value={value}
+                accountId={accountId}
+                onApply={(cron) => {
+                    setForceCustom(false);
+                    onChange(cron);
+                }}
+                onClose={() => setGenOpen(false)}
+            />
         </div>
     );
 }

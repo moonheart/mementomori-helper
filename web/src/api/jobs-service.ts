@@ -11,10 +11,55 @@ export interface PauseState {
     until: string | null;
 }
 
+export interface AccountExecutionInfo {
+    operation: string;
+    priority: string | number;
+    startedAt: string;
+}
+
+export interface EffectiveActionItem {
+    actionKey: string;
+    enabled: boolean;
+    state: 'active' | 'disabled' | 'delegated' | 'partial';
+    delegatedToStep: string | null;
+}
+
+export interface EffectiveSwitchItem {
+    switchKey: string;
+    enabled: boolean;
+    state: 'active' | 'disabled' | 'delegated' | 'partial';
+    delegatedToStep: string | null;
+}
+
+export interface EffectiveAutomationPlan {
+    blockReason: string | null;
+    runningTask: AccountExecutionInfo | null;
+    autopilotEnabled: boolean;
+    simpleSwitches: EffectiveSwitchItem[];
+    dailyActions: EffectiveActionItem[];
+    hourlyActions: EffectiveActionItem[];
+    manualActions: string[];
+}
+
+export interface CronPreviewResult {
+    valid: boolean;
+    error: string | null;
+    nextFireTimes: string[];
+}
+
 export const jobsApi = {
+    previewCron: async (cron: string, userId?: number | null, count = 5) =>
+        (await apiClient.get<CronPreviewResult>('/api/jobs/cron/preview', {
+            params: { cron, userId: userId ?? undefined, count },
+        })).data,
+    getEffectivePlan: async (userId: number) =>
+        (await apiClient.get<EffectiveAutomationPlan>(`/api/jobs/${userId}/effective-plan`)).data,
     /** Runs one action now and waits for it (Cave or inheritance can take minutes, so no timeout). */
-    runAction: async (userId: number, actionKey: string) => {
-        await apiClient.post(`/api/jobs/${userId}/action/${actionKey}`, null, { timeout: 0 });
+    runAction: async (userId: number, actionKey: string, force = false) => {
+        await apiClient.post(`/api/jobs/${userId}/action/${actionKey}`, null, {
+            params: force ? { force: true } : undefined,
+            timeout: 0,
+        });
     },
     getPause: async (userId: number) => (await apiClient.get<PauseState>(`/api/jobs/${userId}/pause`)).data,
     /** hours 为 null = 一直暂停到手动恢复 */

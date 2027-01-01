@@ -6,6 +6,21 @@ export interface AutopilotStep {
     name: string;
 }
 
+export interface AutopilotStepOptions {
+    autoUseItems: { maxIterations: number };
+    autoPullGacha: { useTickets: boolean; spendFreeDiamonds: boolean; diamondReserve: number; minPickupTier: number; surplusAbove: number; maxDraws: number };
+    smartRankUp: { allowElementFodder: boolean; maxRankUps: number };
+    autoBuildTeam: { decks: string[] };
+    autoFillLevelLink: { allowEvict: boolean; maxEvictions: number };
+    autoLevelUp: { useRewardTickets: boolean; maxTickets: number; goldReserve: number };
+    autoEquipBest: { minPowerGainPercent: number };
+    autoReinforceTeam: { maxActions: number; goldReserve: number };
+    autoInheritance: { kinds: string[] };
+    autoSphere: { combine: boolean; unlockSlots: boolean; socket: boolean; composeGoldReserve: number; maxComposeLevel: number };
+    autoClimbQuest: { maxFights: number; maxLosses: number; fightDelayMs: number; targetQuestId: number; uploadClears: boolean };
+    autoClimbTower: { towerTypes: string[]; maxFights: number; maxLosses: number; fightDelayMs: number; elementDailyLimit: number; targetFloor: number };
+}
+
 export interface AutopilotConfig {
     enabled: boolean;
     cron: string;
@@ -17,6 +32,43 @@ export interface AutopilotConfig {
     useRewardTickets: boolean;
     uploadClears: boolean;
     gachaSurplusAbove: number;
+    customOrder: boolean;
+    templateId?: string | null;
+    templateVersion?: number | null;
+    repeatAfterClimb?: string[] | null;
+    version?: number;
+    stepOptions?: AutopilotStepOptions;
+}
+
+export interface AutopilotTemplate {
+    id: string;
+    risk: 'safe' | 'balanced' | 'risky' | string;
+    nameKey: string;
+    descriptionKey: string;
+    steps: string[];
+    defaultCron: string;
+    gachaSpendDiamonds: boolean;
+    gachaDiamondReserve: number;
+    gachaMinPickupTier: number;
+    gachaSurplusAbove: number;
+    rankUpWithFodder: boolean;
+    useRewardTickets: boolean;
+    uploadClears: boolean;
+    repeatAfterClimb: string[] | null;
+}
+
+export interface TemplateParamChange {
+    stepKey: string;
+    paramKey: string;
+    oldValue: string;
+    newValue: string;
+}
+
+export interface AutopilotTemplatePreview {
+    templateId: string;
+    stepsAdded: string[];
+    stepsRemoved: string[];
+    parameterChanges: TemplateParamChange[];
 }
 
 export type GrowthKind = 'Level' | 'LevelLink' | 'Equip' | 'Reinforce' | 'Quest' | 'Tower' | 'RankUp' | 'Gacha' | 'Team' | 'Friend' | 'Reward' | 'Info';
@@ -90,6 +142,7 @@ export interface AutopilotOverview {
     now: OverviewStats;
     dayAgo: OverviewStats | null;
     team: { characterId: number; guid: string; rarityFlags: number; name: string; tier: string | null; rarity: string; level: number; gear: number; avgReinforce: number }[];
+    blockedReason?: string | null;
 }
 
 /** CharacterIcon 只用到 characterId / guid / level / rarityFlags */
@@ -185,12 +238,23 @@ export const TIERS = ['SS', 'S', 'A', 'B', 'C'] as const;
 export const autopilotApi = {
     getSteps: async () => (await apiClient.get<AutopilotStep[]>('/api/autopilot/steps')).data,
     getConfig: async (userId: number) => (await apiClient.get<AutopilotConfig>(`/api/autopilot/${userId}/config`)).data,
-    saveConfig: async (userId: number, config: AutopilotConfig) => {
-        await apiClient.post(`/api/autopilot/${userId}/config`, config);
+    saveConfig: async (userId: number, config: AutopilotConfig) =>
+        (await apiClient.post<AutopilotConfig>(`/api/autopilot/${userId}/config`, config)).data,
+    getTemplates: async () => (await apiClient.get<AutopilotTemplate[]>('/api/autopilot/templates')).data,
+    previewTemplate: async (userId: number, templateId: string) =>
+        (await apiClient.get<AutopilotTemplatePreview>(`/api/autopilot/${userId}/templates/${encodeURIComponent(templateId)}/preview`)).data,
+    applyTemplate: async (userId: number, templateId: string) =>
+        (await apiClient.post<AutopilotConfig>(`/api/autopilot/${userId}/templates/${encodeURIComponent(templateId)}`)).data,
+    run: async (userId: number, step?: string, force = false) => {
+        await apiClient.post(`/api/autopilot/${userId}/run`, null, {
+            params: {
+                ...(step ? { step } : {}),
+                ...(force ? { force: true } : {}),
+            },
+        });
     },
-    run: async (userId: number, step?: string) => {
-        await apiClient.post(`/api/autopilot/${userId}/run`, null, { params: step ? { step } : undefined });
-    },
+    stop: async (userId: number) =>
+        (await apiClient.post<{ stopped: boolean }>(`/api/autopilot/${userId}/stop`)).data,
     getOverview: async (userId: number) => (await apiClient.get<AutopilotOverview>(`/api/autopilot/${userId}/overview`)).data,
     getEvents: async (userId: number, limit = 200) =>
         (await apiClient.get<GrowthEvent[]>(`/api/autopilot/${userId}/events`, { params: { limit } })).data,

@@ -146,9 +146,12 @@ export function AutopilotOverview() {
             toast({ title: t('AP_STARTED'), description: t('AP_STARTED_DESC') });
             await load();
         } catch (error) {
+            const status = (error as { response?: { status?: number } })?.response?.status;
             toast({
                 title: t('AP_RUN_FAILED'),
-                description: error instanceof Error ? error.message : undefined,
+                description: status === 409
+                    ? t('HOME_AUTOPILOT_BLOCKED')
+                    : error instanceof Error ? error.message : undefined,
                 variant: 'destructive',
             });
         } finally {
@@ -166,9 +169,11 @@ export function AutopilotOverview() {
                         <div>
                             <p className="font-semibold">{overview.enabled ? t('HOME_AUTOPILOT_ON') : t('HOME_AUTOPILOT_OFF')}</p>
                             <p className="text-sm text-muted-foreground">
-                                {overview.enabled && overview.nextRun
-                                    ? t('HOME_NEXT_RUN', [dayjs(overview.nextRun).format('HH:mm')])
-                                    : t('HOME_AUTOPILOT_OFF_HINT')}
+                                {overview.blockedReason
+                                    ? t('HOME_AUTOPILOT_BLOCKED')
+                                    : overview.enabled && overview.nextRun
+                                        ? t('HOME_NEXT_RUN', [dayjs(overview.nextRun).format('HH:mm')])
+                                        : t('HOME_AUTOPILOT_OFF_HINT')}
                             </p>
                         </div>
                     </div>

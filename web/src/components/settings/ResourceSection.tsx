@@ -17,8 +17,10 @@ import { GachaRelicType } from '@/api/generated/gachaRelicType';
 import { AutoUseItemType } from '@/api/generated/autoUseItemType';
 import { ItemType } from '@/api/generated/itemType';
 import { TradeShopTabMB } from '@/api/generated/tradeShopTabMB';
+import { routinesApi, type AutomationRoutineSet } from '@/api/routines-service';
 
 interface ResourceSectionProps {
+    accountId?: number;
     shop: ShopConfig;
     gacha: GachaConfigModel;
     items: ItemsConfig;
@@ -28,6 +30,7 @@ interface ResourceSectionProps {
 }
 
 export function ResourceSection({
+    accountId,
     shop,
     gacha,
     items,
@@ -39,6 +42,20 @@ export function ResourceSection({
    const { t } = useTranslation();
    const getTable = useMasterStore(state => state.getTable);
    const [tradeShopTabMap, setTradeShopTabMap] = useState<Record<number, TradeShopTabMB>>({});
+   const [routineSet, setRoutineSet] = useState<AutomationRoutineSet | null>(null);
+
+   useEffect(() => {
+       setRoutineSet(null);
+       if (!accountId) return;
+       let cancelled = false;
+       routinesApi.getRoutines(accountId)
+           .then((set) => { if (!cancelled) setRoutineSet(set); })
+           .catch(() => { if (!cancelled) setRoutineSet(null); });
+       return () => { cancelled = true; };
+   }, [accountId]);
+
+   const autopilotOwnsGacha = Boolean(routineSet?.routines.some((r) => r.enabled && r.steps.includes('AutoPullGacha')));
+   const autopilotOwnsUseItems = Boolean(routineSet?.routines.some((r) => r.enabled && r.steps.includes('AutoUseItems')));
 
    // 加载 TradeShopTabTable
    useEffect(() => {
@@ -210,6 +227,11 @@ export function ResourceSection({
 
                         <div className="space-y-2 pt-4 border-t">
                             <Label>{t('RESOURCE_GACHA_CONSUME_ITEMS')}</Label>
+                            {autopilotOwnsGacha && (
+                                <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-700 dark:text-amber-400">
+                                    {t('RESOURCE_GACHA_AUTOPILOT_HINT')}
+                                </p>
+                            )}
                             <div className="grid gap-2">
                                 {(gacha.autoGachaConsumeUserItems || []).map((item, idx) => (
                                     <div key={idx} className="flex items-center justify-between rounded border p-2 text-sm">
@@ -266,12 +288,18 @@ export function ResourceSection({
                         </div>
                         <CardDescription>{t('RESOURCE_ITEMS_DESC')}</CardDescription>
                     </CardHeader>
-                    <CardContent>
+                    <CardContent className="space-y-3">
+                        {autopilotOwnsUseItems && (
+                            <p className="rounded-md border border-primary/30 bg-primary/5 px-2.5 py-1.5 text-xs text-muted-foreground">
+                                {t('RESOURCE_ITEMS_SHARED_AUTOPILOT_HINT')}
+                            </p>
+                        )}
                         <div className="grid grid-cols-2 gap-4">
                             {Object.keys(AutoUseItemType)
-                                .filter(key => isNaN(Number(key)))
+                                .filter(key => isNaN(Number(key)) && key !== 'Others')
                                 .map((key) => {
                                     const value = AutoUseItemType[key as keyof typeof AutoUseItemType];
+                                    const localized = t(`ITEM_TYPE_${key}`);
                                     return (
                                         <div key={key} className="flex items-center space-x-2">
                                             <Checkbox
@@ -283,7 +311,7 @@ export function ResourceSection({
                                                 htmlFor={`item-${key}`}
                                                 className="text-sm font-normal cursor-pointer"
                                             >
-                                                {key}
+                                                {localized !== `ITEM_TYPE_${key}` ? localized : key}
                                             </Label>
                                         </div>
                                     );

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -43,6 +44,10 @@ export function SettingsPage() {
     const { currentAccountId, accounts } = useAccountStore();
     const { toast } = useToast();
     const { t } = useTranslation();
+    const [searchParams, setSearchParams] = useSearchParams();
+    const validTabs = ['automation', 'battle', 'resources', 'social', 'account'];
+    const rawTab = searchParams.get('tab');
+    const activeTab = rawTab && validTabs.includes(rawTab) ? rawTab : 'automation';
     const [loading, setLoading] = useState(false);
     // 显示/编辑的账户 (默认是当前账户, 但不会切换全局账户) + 同时编辑的其他账户
     const [viewId, setViewId] = useState<number | null>(currentAccountId);
@@ -242,7 +247,15 @@ export function SettingsPage() {
                 </p>
             )}
 
-            <Tabs defaultValue="automation" className="w-full">
+            <p className="rounded-lg border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                {t('SETTINGS_DEFAULT_OVERRIDE_NOTICE')}
+            </p>
+
+            <Tabs
+                value={activeTab}
+                onValueChange={(v) => setSearchParams(v === 'automation' ? {} : { tab: v }, { replace: true })}
+                className="w-full"
+            >
                 <TabsList className="flex h-auto w-full max-w-3xl flex-wrap justify-start sm:grid sm:grid-cols-5">
                     <TabsTrigger value="automation">
                         <Settings className="mr-2 h-4 w-4" />
@@ -304,6 +317,7 @@ export function SettingsPage() {
 
                     <TabsContent value="resources">
                         <ResourceSection 
+                            accountId={viewId}
                             shop={shop}
                             gacha={gacha}
                             items={items}
