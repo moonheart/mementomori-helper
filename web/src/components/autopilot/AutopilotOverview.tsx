@@ -4,20 +4,9 @@ import dayjs from 'dayjs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ChevronRight, Flag, Link2, Medal, Play, Shield, Castle, Swords, Loader2 } from 'lucide-react';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { ChevronRight, Flag, Link2, Medal, Shield, Castle, Swords } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAccountStore } from '@/store/accountStore';
-import { useToast } from '@/hooks/use-toast';
 import { useTranslation } from '@/hooks/useTranslation';
 import { CharacterIcon } from '@/components/character/CharacterIcon';
 import { autopilotApi, toCharacterInfo, type AutopilotOverview as Overview, type GrowthEvent, type ProgressSnapshot } from '@/api/autopilot-service';
@@ -104,17 +93,14 @@ function MetricChart({ snapshots }: { snapshots: ProgressSnapshot[] }) {
 }
 
 /**
- * Home 页面顶部: autopilot 状态, 24h 变化, 主队, 曲线, 最近成长记录
+ * Home 页面成长概览: 24h 变化, 主队, 曲线, 最近成长记录
  */
 export function AutopilotOverview() {
     const { t } = useTranslation();
-    const { toast } = useToast();
     const userId = useAccountStore((s) => s.currentAccountId);
     const [overview, setOverview] = useState<Overview | null>(null);
     const [snapshots, setSnapshots] = useState<ProgressSnapshot[]>([]);
     const [events, setEvents] = useState<GrowthEvent[]>([]);
-    const [confirmOpen, setConfirmOpen] = useState(false);
-    const [running, setRunning] = useState(false);
 
     const load = useCallback(async () => {
         if (!userId) return;
@@ -138,57 +124,8 @@ export function AutopilotOverview() {
     const { now, dayAgo } = overview;
     const delta = (k: keyof typeof now) => (dayAgo ? (now[k] as number) - (dayAgo[k] as number) : undefined);
 
-    const run = async () => {
-        if (!userId || running) return;
-        setRunning(true);
-        try {
-            await autopilotApi.run(userId);
-            toast({ title: t('AP_STARTED'), description: t('AP_STARTED_DESC') });
-            await load();
-        } catch (error) {
-            const status = (error as { response?: { status?: number } })?.response?.status;
-            toast({
-                title: t('AP_RUN_FAILED'),
-                description: status === 409
-                    ? t('HOME_AUTOPILOT_BLOCKED')
-                    : error instanceof Error ? error.message : undefined,
-                variant: 'destructive',
-            });
-        } finally {
-            setRunning(false);
-            setConfirmOpen(false);
-        }
-    };
-
     return (
         <div className="space-y-4">
-            <Card>
-                <CardContent className="flex flex-wrap items-center justify-between gap-4 p-4">
-                    <div className="flex items-center gap-3">
-                        <span className={cn('h-3 w-3 rounded-full', overview.enabled ? 'bg-emerald-500 shadow-[0_0_0_4px] shadow-emerald-500/20' : 'bg-muted-foreground/40')} />
-                        <div>
-                            <p className="font-semibold">{overview.enabled ? t('HOME_AUTOPILOT_ON') : t('HOME_AUTOPILOT_OFF')}</p>
-                            <p className="text-sm text-muted-foreground">
-                                {overview.blockedReason
-                                    ? t('HOME_AUTOPILOT_BLOCKED')
-                                    : overview.enabled && overview.nextRun
-                                        ? t('HOME_NEXT_RUN', [dayjs(overview.nextRun).format('HH:mm')])
-                                        : t('HOME_AUTOPILOT_OFF_HINT')}
-                            </p>
-                        </div>
-                    </div>
-                    <div className="flex gap-2">
-                        <Button variant="outline" asChild>
-                            <Link to="/autopilot">{t('HOME_CONFIGURE')}<ChevronRight className="ml-1 h-4 w-4" /></Link>
-                        </Button>
-                        <Button onClick={() => setConfirmOpen(true)} disabled={running}>
-                            {running ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Play className="mr-2 h-4 w-4" />}
-                            {t('AP_RUN_NOW')}
-                        </Button>
-                    </div>
-                </CardContent>
-            </Card>
-
             <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
                 <Kpi icon={Flag} label={t('AP_SERIES_QUEST')} value={now.questName} delta={delta('questId')} />
                 <Kpi icon={Link2} label={t('AP_SERIES_LINK')} value={String(now.linkLevel)} delta={delta('linkLevel')} />
@@ -237,22 +174,6 @@ export function AutopilotOverview() {
                     <GrowthFeed events={events} />
                 </CardContent>
             </Card>
-
-            <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>{t('AP_RUN_CONFIRM_TITLE')}</AlertDialogTitle>
-                        <AlertDialogDescription>{t('AP_RUN_CONFIRM_DESC')}</AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel disabled={running}>{t('COMMON_CANCEL')}</AlertDialogCancel>
-                        <AlertDialogAction onClick={(event) => { event.preventDefault(); void run(); }} disabled={running}>
-                            {running && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            {t('AP_RUN_NOW')}
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
         </div>
     );
 }

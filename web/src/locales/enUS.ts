@@ -830,7 +830,7 @@ export default {
     'AUTO_TOWER_NO_LOGS': 'No logs yet',
 
     // Autopilot / Team & Tiers
-    "SIDEBAR_AUTOPILOT": "Autopilot",
+    "SIDEBAR_AUTOPILOT": "Automation Routines",
     "SIDEBAR_TEAM_TIERS": "Team & Tiers",
     "AP_TITLE": "Autopilot",
     "AP_DESC": "Grows the account on a schedule: pulls, rank-ups, team, Level Link, gear, then pushes main quest and towers. Only the steps you switch on run.",
@@ -2025,4 +2025,18 @@ export default {
     "ACCOUNT_NO_MATCH": "No matching accounts",
     "ACCOUNT_LOGOUT_SUCCESS": "Logged out",
     "ACCOUNT_LOGOUT_FAILED": "Logout failed",
+    "CHARACTER_SORT_EFFECTIVE_LEVEL": "Effective level",
+    "CHARACTER_SORT_RARITY": "Rarity",
+    "CHARACTER_SORT_NAME": "Name",
+    "CHARACTER_HIDE_LV1_DUPLICATES": "Hide Lv.1 dupes",
+    "CHARACTER_LINKED_BADGE": "Linked",
+    "CHARACTER_GEAR_SHORT": "Gear {0}/6",
+    "LL_LINK_ADD": "Add character",
+    "LL_LINK_ADD_TITLE": "Add to Level Link (Slot {0})",
+    "LL_LINK_ADD_MULTI_TITLE": "Add to Level Link (up to {0} characters)",
+    "LL_LINK_SELECTED_COUNT": "Selected {0} / {1}",
+    "LL_LINK_CONFIRM_ADD": "Add ({0})",
+    "LL_LINK_ADD_EMPTY": "No eligible characters",
+    "LL_LINK_EXPAND": "Expand",
+    "LL_LINK_COLLAPSE": "Collapse",
 };

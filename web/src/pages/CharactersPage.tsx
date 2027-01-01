@@ -3,51 +3,97 @@ import type { ElementType as ReactElementType } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, Swords, Zap, BookOpen, Shield, Loader2, Flame, Droplet, Leaf, Sun, Moon, Target } from 'lucide-react';
+import { Search, Swords, Zap, BookOpen, Shield, Loader2, Flame, Droplet, Leaf, Sun, Moon, Target, Link2, ArrowUpDown, Filter } from 'lucide-react';
 import { LevelLinkPanel } from '@/components/character/LevelLinkPanel';
 import { useAccountStore } from '@/store/accountStore';
 import { ortegaApi } from '@/api/ortega-client';
 import { useMasterStore } from '@/store/masterStore';
 import { useTranslation } from '@/hooks/useTranslation';
-import { UserCharacterDtoInfo, CharacterRarityFlags, ElementType, JobFlags, CharacterMB } from '@/api/generated';
+import { CharacterRarityFlags, ElementType, JobFlags, CharacterMB } from '@/api/generated';
 import { CharacterDetailDialog } from '@/components/characters/CharacterDetailDialog';
 import type { UICharacter } from '@/components/characters/types';
 import { CharacterIcon } from '@/components/character/CharacterIcon';
-import type { UserSyncData } from '@/api/generated/userSyncData';
+import { cn } from '@/lib/utils';
+
+type CharacterSortKey = 'effectiveLevel' | 'rarity' | 'name';
+
+interface EnrichedCharacter extends UICharacter {
+    isLinked: boolean;
+    effectiveLevel: number;
+    gearCount: number;
+    displayName: string;
+}
+
+function getRarityData(rarity: CharacterRarityFlags) {
+    const data: Partial<Record<CharacterRarityFlags, { name: string; color: string; text: string; max: number }>> = {
+        [CharacterRarityFlags.N]: { name: 'N', color: 'bg-gray-400', text: 'text-gray-700', max: 20 },
+        [CharacterRarityFlags.R]: { name: 'R', color: 'bg-green-500', text: 'text-green-700', max: 40 },
+        [CharacterRarityFlags.RPlus]: { name: 'R+', color: 'bg-green-600', text: 'text-green-700', max: 60 },
+        [CharacterRarityFlags.SR]: { name: 'SR', color: 'bg-blue-500', text: 'text-blue-700', max: 80 },
+        [CharacterRarityFlags.SRPlus]: { name: 'SR+', color: 'bg-blue-600', text: 'text-blue-700', max: 100 },
+        [CharacterRarityFlags.SSR]: { name: 'SSR', color: 'bg-purple-500', text: 'text-purple-700', max: 120 },
+        [CharacterRarityFlags.SSRPlus]: { name: 'SSR+', color: 'bg-purple-600', text: 'text-purple-700', max: 140 },
+        [CharacterRarityFlags.UR]: { name: 'UR', color: 'bg-yellow-500', text: 'text-yellow-700', max: 160 },
+        [CharacterRarityFlags.URPlus]: { name: 'UR+', color: 'bg-yellow-600', text: 'text-yellow-700', max: 180 },
+        [CharacterRarityFlags.LR]: { name: 'LR', color: 'bg-orange-500', text: 'text-orange-700', max: 240 },
+    };
+    if (rarity >= CharacterRarityFlags.LR) {
+        const plus = Math.round(Math.log2(rarity / CharacterRarityFlags.LR));
+        return {
+            name: plus > 0 ? `LR+${plus}` : 'LR',
+            color: 'bg-orange-500',
+            text: 'text-orange-700',
+            max: 240,
+        };
+    }
+    return data[rarity] || { name: '?', color: 'bg-gray-500', text: 'text-gray-700', max: 1 };
+}
+
+function matchesRarityTier(rarity: CharacterRarityFlags, selected: string): boolean {
+    if (selected === 'all') return true;
+    const value = parseInt(selected, 10);
+    if (value === CharacterRarityFlags.LR) return rarity >= CharacterRarityFlags.LR;
+    if (value === CharacterRarityFlags.UR) return rarity === CharacterRarityFlags.UR || rarity === CharacterRarityFlags.URPlus;
+    if (value === CharacterRarityFlags.SSR) return rarity === CharacterRarityFlags.SSR || rarity === CharacterRarityFlags.SSRPlus;
+    if (value === CharacterRarityFlags.SR) return rarity === CharacterRarityFlags.SR || rarity === CharacterRarityFlags.SRPlus;
+    if (value === CharacterRarityFlags.R) return rarity === CharacterRarityFlags.R || rarity === CharacterRarityFlags.RPlus || rarity === CharacterRarityFlags.N;
+    return rarity === value;
+}
 
 export function CharactersPage() {
-    const { currentAccountId } = useAccountStore();
+    const currentAccountId = useAccountStore((s) => s.currentAccountId);
+    const userSyncData = useAccountStore((s) => (s.currentAccountId ? s.userSyncDataByAccountId[s.currentAccountId] : null));
     const { t } = useTranslation();
     const getTable = useMasterStore(state => state.getTable);
 
     const [loading, setLoading] = useState(false);
-    const [userCharacters, setUserCharacters] = useState<UserCharacterDtoInfo[]>([]);
     const [characterMasterMap, setCharacterMasterMap] = useState<Record<number, CharacterMB>>({});
-    const [userSyncData, setUserSyncData] = useState<UserSyncData | null>(null);
 
     const [search, setSearch] = useState('');
     const [selectedRarity, setSelectedRarity] = useState<string>('all');
     const [selectedElement, setSelectedElement] = useState<string>('all');
     const [selectedClass, setSelectedClass] = useState<string>('all');
+    const [sortBy, setSortBy] = useState<CharacterSortKey>('effectiveLevel');
+    const [hideLv1Duplicates, setHideLv1Duplicates] = useState(false);
     const [selectedCharacter, setSelectedCharacter] = useState<UICharacter | null>(null);
     const [detailDialogOpen, setDetailDialogOpen] = useState(false);
 
-    // 获取数据
+    // 同步最新账号数据到 store，与 LevelLinkPanel 共用唯一数据源
     useEffect(() => {
         if (!currentAccountId) return;
+        let cancelled = false;
 
         const fetchData = async () => {
             setLoading(true);
             try {
-                // 1. 获取用户角色
-                const userData = await ortegaApi.user.getUserData({});
-                const syncData = userData.userSyncData ?? null;
-                const chars = syncData?.userCharacterDtoInfos || [];
-                setUserCharacters(chars);
-                setUserSyncData(syncData);
-
-                // 2. 获取 Master 数据
-                const masterTable = await getTable<CharacterMB>('CharacterTable');
+                const [userData, masterTable] = await Promise.all([
+                    ortegaApi.user.getUserData({}),
+                    getTable<CharacterMB>('CharacterTable'),
+                ]);
+                if (cancelled) return;
+                if (userData.userSyncData) {
+                    useAccountStore.getState().setUserSyncData(currentAccountId, userData.userSyncData);
+                }
                 const masterMap: Record<number, CharacterMB> = {};
                 masterTable.forEach((m) => {
                     masterMap[m.id] = m;
@@ -56,78 +102,110 @@ export function CharactersPage() {
             } catch (error) {
                 console.error('Failed to fetch character data:', error);
             } finally {
-                setLoading(false);
+                if (!cancelled) setLoading(false);
             }
         };
 
         fetchData();
+        return () => { cancelled = true; };
     }, [currentAccountId, getTable]);
 
-    // 合并数据并翻译
-    const characters: UICharacter[] = useMemo(() => {
+    const userCharacters = userSyncData?.userCharacterDtoInfos ?? [];
+
+    // 合并数据、有效等级与装备数量
+    const characters: EnrichedCharacter[] = useMemo(() => {
+        const linkedGuids = new Set(
+            (userSyncData?.userLevelLinkMemberDtoInfos ?? [])
+                .map((m) => m.userCharacterGuid)
+                .filter(Boolean)
+        );
+        const partyLevel = userSyncData?.userLevelLinkDtoInfo?.partyLevel ?? 0;
+        const gearCounts = new Map<string, number>();
+        for (const eq of userSyncData?.userEquipmentDtoInfos ?? []) {
+            if (eq.characterGuid) {
+                gearCounts.set(eq.characterGuid, (gearCounts.get(eq.characterGuid) ?? 0) + 1);
+            }
+        }
+
         return userCharacters.map(char => {
             const master = characterMasterMap[char.characterId];
+            const nameKey = master?.nameKey ?? t('CHARACTER_FALLBACK_NAME', [char.characterId]);
+            const displayName = nameKey.startsWith('[') ? t(nameKey) : nameKey;
+            const isLinked = linkedGuids.has(char.guid);
+            const rarityMax = getRarityData(char.rarityFlags).max;
+            const linkedLevel = isLinked && partyLevel > 0 ? Math.min(rarityMax, partyLevel) : 0;
+            const effectiveLevel = Math.max(char.level, linkedLevel);
             return {
                 ...char,
                 master,
-                nameKey: master?.nameKey ?? t('CHARACTER_FALLBACK_NAME', [char.characterId]),
+                nameKey,
+                displayName,
                 element: master?.elementType ?? ElementType.None,
-                job: master?.jobFlags ?? JobFlags.None
+                job: master?.jobFlags ?? JobFlags.None,
+                isLinked,
+                effectiveLevel,
+                gearCount: gearCounts.get(char.guid) ?? 0,
             };
         });
-    }, [userCharacters, characterMasterMap, t]);
+    }, [userCharacters, userSyncData, characterMasterMap, t]);
 
     // 过滤和排序逻辑
     const filteredCharacters = useMemo(() => {
-        const filtered = characters.filter(char => {
-            const resolvedName = char.nameKey.startsWith('[') ? t(char.nameKey) : char.nameKey;
-            const matchesSearch = resolvedName.toLowerCase().includes(search.toLowerCase());
-
-            let matchesRarity = true;
-            if (selectedRarity !== 'all') {
-                const rarityValue = parseInt(selectedRarity);
-                if (rarityValue === CharacterRarityFlags.LR) {
-                    matchesRarity = char.rarityFlags >= CharacterRarityFlags.LR;
-                } else {
-                    matchesRarity = (char.rarityFlags & rarityValue) !== 0;
+        const bestGuidByCharId = new Map<number, string>();
+        if (hideLv1Duplicates) {
+            const sorted = [...characters].sort(
+                (a, b) => b.effectiveLevel - a.effectiveLevel || b.rarityFlags - a.rarityFlags || b.gearCount - a.gearCount
+            );
+            for (const c of sorted) {
+                if (!bestGuidByCharId.has(c.characterId)) {
+                    bestGuidByCharId.set(c.characterId, c.guid);
                 }
             }
+        }
+
+        const q = search.trim().toLowerCase();
+        const filtered = characters.filter(char => {
+            if (hideLv1Duplicates && !char.isLinked && char.level <= 1 && bestGuidByCharId.get(char.characterId) !== char.guid) {
+                return false;
+            }
+            const matchesSearch = !q || char.displayName.toLowerCase().includes(q);
+            const matchesRarity = matchesRarityTier(char.rarityFlags, selectedRarity);
 
             let matchesElement = true;
             if (selectedElement !== 'all') {
-                const elementValue = parseInt(selectedElement);
-                matchesElement = char.element === elementValue;
+                matchesElement = char.element === parseInt(selectedElement, 10);
             }
 
             let matchesClass = true;
             if (selectedClass !== 'all') {
-                const classValue = parseInt(selectedClass);
-                // JobFlags 是位标志，但单角色通常只有一个职业
-                matchesClass = (char.job & classValue) !== 0;
+                matchesClass = (char.job & parseInt(selectedClass, 10)) !== 0;
             }
 
             return matchesSearch && matchesRarity && matchesElement && matchesClass;
         });
 
-        // 排序方式: 等级优先 + 稀有度优先
         return [...filtered].sort((a, b) => {
-            // 1. 等级降序
-            if (b.level !== a.level) {
-                return b.level - a.level;
+            if (sortBy === 'rarity') {
+                if (b.rarityFlags !== a.rarityFlags) return b.rarityFlags - a.rarityFlags;
+                return b.effectiveLevel - a.effectiveLevel;
             }
-            // 2. 稀有度降序
-            return (b.rarityFlags || 0) - (a.rarityFlags || 0);
+            if (sortBy === 'name') {
+                return a.displayName.localeCompare(b.displayName) || b.effectiveLevel - a.effectiveLevel;
+            }
+            if (b.effectiveLevel !== a.effectiveLevel) return b.effectiveLevel - a.effectiveLevel;
+            if (b.rarityFlags !== a.rarityFlags) return b.rarityFlags - a.rarityFlags;
+            return b.gearCount - a.gearCount;
         });
-    }, [characters, search, selectedRarity, selectedElement, selectedClass, t]);
+    }, [characters, search, selectedRarity, selectedElement, selectedClass, sortBy, hideLv1Duplicates]);
 
-    // 统计数据
+    // 统计数据（按有效等级计算）
     const stats = useMemo(() => {
         if (characters.length === 0) return { total: 0, highRarityCount: 0, avgLevel: 0, maxLevel: 0 };
         return {
             total: characters.length,
             highRarityCount: characters.filter(c => c.rarityFlags >= CharacterRarityFlags.SSR).length,
-            avgLevel: Math.round(characters.reduce((sum, c) => sum + c.level, 0) / characters.length),
-            maxLevel: Math.max(...characters.map(c => c.level))
+            avgLevel: Math.round(characters.reduce((sum, c) => sum + c.effectiveLevel, 0) / characters.length),
+            maxLevel: Math.max(...characters.map(c => c.effectiveLevel))
         };
     }, [characters]);
 
@@ -148,26 +226,6 @@ export function CharactersPage() {
         if (job & JobFlags.Sniper) return { nameKey: '[JobFlagsSniper]', color: 'text-[#2e6b4a]', icon: Target, descKey: '[JobDescriptionSniper]' };
         if (job & JobFlags.Sorcerer) return { nameKey: '[JobFlagsSorcerer]', color: 'text-[#6b4c8f]', icon: BookOpen, descKey: '[JobDescriptionSorcerer]' };
         return { nameKey: '[PictureBookRefineDialogJobFlags]', color: 'text-muted-foreground', icon: Swords, descKey: '' };
-    };
-
-    const getRarityData = (rarity: CharacterRarityFlags) => {
-        const data: Partial<Record<CharacterRarityFlags, { name: string, color: string, text: string, max: number }>> = {
-            [CharacterRarityFlags.N]: { name: 'N', color: 'bg-gray-400', text: 'text-gray-700', max: 20 },
-            [CharacterRarityFlags.R]: { name: 'R', color: 'bg-green-500', text: 'text-green-700', max: 40 },
-            [CharacterRarityFlags.RPlus]: { name: 'R+', color: 'bg-green-600', text: 'text-green-700', max: 60 },
-            [CharacterRarityFlags.SR]: { name: 'SR', color: 'bg-blue-500', text: 'text-blue-700', max: 80 },
-            [CharacterRarityFlags.SRPlus]: { name: 'SR+', color: 'bg-blue-600', text: 'text-blue-700', max: 100 },
-            [CharacterRarityFlags.SSR]: { name: 'SSR', color: 'bg-purple-500', text: 'text-purple-700', max: 120 },
-            [CharacterRarityFlags.SSRPlus]: { name: 'SSR+', color: 'bg-purple-600', text: 'text-purple-700', max: 140 },
-            [CharacterRarityFlags.UR]: { name: 'UR', color: 'bg-yellow-500', text: 'text-yellow-700', max: 160 },
-            [CharacterRarityFlags.URPlus]: { name: 'UR+', color: 'bg-yellow-600', text: 'text-yellow-700', max: 180 },
-            [CharacterRarityFlags.LR]: { name: 'LR', color: 'bg-orange-500', text: 'text-orange-700', max: 240 }
-        };
-        // 简单处理 LR+
-        if (rarity >= CharacterRarityFlags.LR) {
-            return data[CharacterRarityFlags.LR]!;
-        }
-        return data[rarity] || { name: '?', color: 'bg-gray-500', text: 'text-gray-700', max: 1 };
     };
 
     if (!currentAccountId) {
@@ -196,7 +254,7 @@ export function CharactersPage() {
 
     return (
         <div className="mx-auto max-w-[1400px] space-y-4">
-            {/* 页头 + 图鉴账簿：一行读完，不做四张统计卡片 */}
+            {/* 页头 + 图鉴账簿 */}
             <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b border-border pb-3.5">
                 <h1 className="font-display text-[28px] font-bold leading-tight tracking-[0.01em] text-foreground md:text-[32px]">
                     {t('[CommonFooterCharacterButtonLabel]')}
@@ -226,9 +284,9 @@ export function CharactersPage() {
 
             <LevelLinkPanel />
 
-            {/* 筛选条 */}
-            <div className="paper-pane flex flex-wrap items-center gap-3 rounded-[4px] px-4 py-3">
-                <div className="relative min-w-[200px] flex-1">
+            {/* 筛选与排序条 */}
+            <div className="paper-pane flex flex-wrap items-center gap-2.5 rounded-[4px] px-4 py-3">
+                <div className="relative min-w-[180px] flex-1">
                     <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
                         placeholder={t('CHARACTER_SEARCH_PLACEHOLDER')}
@@ -240,21 +298,21 @@ export function CharactersPage() {
                 </div>
 
                 <Select value={selectedRarity} onValueChange={setSelectedRarity}>
-                    <SelectTrigger className="w-[136px]" aria-label={t('[CharacterSortTypeRarity]')}>
+                    <SelectTrigger className="w-[126px]" aria-label={t('[CharacterSortTypeRarity]')}>
                         <SelectValue placeholder={t('[CharacterSortTypeRarity]')} />
                     </SelectTrigger>
                     <SelectContent>
                         <SelectItem value="all">{t('CHARACTER_ALL_RARITIES')}</SelectItem>
-                        <SelectItem value={CharacterRarityFlags.LR.toString()}>LR</SelectItem>
-                        <SelectItem value={CharacterRarityFlags.UR.toString()}>UR</SelectItem>
-                        <SelectItem value={CharacterRarityFlags.SSR.toString()}>SSR</SelectItem>
-                        <SelectItem value={CharacterRarityFlags.SR.toString()}>SR</SelectItem>
-                        <SelectItem value={CharacterRarityFlags.R.toString()}>R</SelectItem>
+                        <SelectItem value={CharacterRarityFlags.LR.toString()}>LR+</SelectItem>
+                        <SelectItem value={CharacterRarityFlags.UR.toString()}>UR / UR+</SelectItem>
+                        <SelectItem value={CharacterRarityFlags.SSR.toString()}>SSR / SSR+</SelectItem>
+                        <SelectItem value={CharacterRarityFlags.SR.toString()}>SR / SR+</SelectItem>
+                        <SelectItem value={CharacterRarityFlags.R.toString()}>R / R+</SelectItem>
                     </SelectContent>
                 </Select>
 
                 <Select value={selectedElement} onValueChange={setSelectedElement}>
-                    <SelectTrigger className="w-[136px]" aria-label={t('[CharacterSortTypeCharacterAttribute]')}>
+                    <SelectTrigger className="w-[126px]" aria-label={t('[CharacterSortTypeCharacterAttribute]')}>
                         <SelectValue placeholder={t('[CharacterSortTypeCharacterAttribute]')} />
                     </SelectTrigger>
                     <SelectContent>
@@ -275,7 +333,7 @@ export function CharactersPage() {
                 </Select>
 
                 <Select value={selectedClass} onValueChange={setSelectedClass}>
-                    <SelectTrigger className="w-[124px]" aria-label={t('CHARACTER_JOB_PLACEHOLDER')}>
+                    <SelectTrigger className="w-[116px]" aria-label={t('CHARACTER_JOB_PLACEHOLDER')}>
                         <SelectValue placeholder={t('CHARACTER_JOB_PLACEHOLDER')} />
                     </SelectTrigger>
                     <SelectContent>
@@ -292,22 +350,49 @@ export function CharactersPage() {
                     </SelectContent>
                 </Select>
 
+                <Select value={sortBy} onValueChange={(v) => setSortBy(v as CharacterSortKey)}>
+                    <SelectTrigger className="w-[136px]">
+                        <ArrowUpDown className="mr-1.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="effectiveLevel">{t('CHARACTER_SORT_EFFECTIVE_LEVEL')}</SelectItem>
+                        <SelectItem value="rarity">{t('CHARACTER_SORT_RARITY')}</SelectItem>
+                        <SelectItem value="name">{t('CHARACTER_SORT_NAME')}</SelectItem>
+                    </SelectContent>
+                </Select>
+
+                <button
+                    type="button"
+                    onClick={() => setHideLv1Duplicates((v) => !v)}
+                    className={cn(
+                        'inline-flex h-10 items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors',
+                        hideLv1Duplicates
+                            ? 'border-primary bg-primary/10 text-primary'
+                            : 'border-input bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
+                    )}
+                >
+                    <Filter className="h-3.5 w-3.5" />
+                    {t('CHARACTER_HIDE_LV1_DUPLICATES')}
+                </button>
+
                 <p className="ml-auto whitespace-nowrap text-xs text-muted-foreground">
                     {t('CHARACTER_FOUND_COUNT', [filteredCharacters.length])}
                 </p>
             </div>
 
             {/* Characters Grid */}
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
                 {filteredCharacters.map((character) => {
                     const elementData = getElementData(character.element);
                     const jobData = getJobData(character.job);
                     const rarityData = getRarityData(character.rarityFlags);
                     const ElementIcon = elementData.icon;
                     const JobIcon = jobData.icon;
-                    const displayName = character.nameKey.startsWith('[') ? t(character.nameKey) : character.nameKey;
                     const jobLabel = jobData.nameKey.startsWith('[') ? t(jobData.nameKey) : jobData.nameKey;
                     const elementLabel = elementData.nameKey.startsWith('[') ? t(elementData.nameKey) : elementData.nameKey;
+                    const displayCap = Math.max(rarityData.max, character.effectiveLevel);
+                    const levelPct = Math.min((character.effectiveLevel / displayCap) * 100, 100);
 
                     const handleCardClick = () => {
                         setSelectedCharacter(character);
@@ -346,34 +431,56 @@ export function CharactersPage() {
 
                             {/* 右侧信息区域 */}
                             <span className="flex min-w-0 flex-1 flex-col justify-between p-2.5">
-                                <span className="block">
-                                    <span className="mb-1 flex items-center gap-1.5">
-                                        <span className="truncate font-display text-sm font-semibold text-foreground">{displayName}</span>
-                                        <span className={`shrink-0 rounded-[2px] px-1 py-0 text-[10px] font-medium text-white ${rarityData.color}`}>
+                                <span className="block space-y-1">
+                                    <span className="flex items-center justify-between gap-1.5">
+                                        <span className="truncate font-display text-sm font-semibold text-foreground" title={character.displayName}>
+                                            {character.displayName}
+                                        </span>
+                                        <span className={`shrink-0 rounded-[2px] px-1.5 py-0 text-[10px] font-medium text-white ${rarityData.color}`}>
                                             {rarityData.name}
                                         </span>
                                     </span>
-                                    <span className="flex items-center gap-2 text-[11.5px] text-muted-foreground">
-                                        <span className="flex items-center gap-0.5">
+                                    <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
+                                        <span className="inline-flex items-center gap-0.5">
                                             <JobIcon className={`h-3 w-3 ${jobData.color}`} />
                                             {jobLabel}
                                         </span>
-                                        <span className="flex items-center gap-0.5">
+                                        <span className="inline-flex items-center gap-0.5">
                                             <ElementIcon className={`h-3 w-3 ${elementData.color}`} />
                                             {elementLabel}
                                         </span>
+                                        {character.gearCount > 0 && (
+                                            <span className="tabular-nums text-foreground/70">
+                                                {t('CHARACTER_GEAR_SHORT', [character.gearCount])}
+                                            </span>
+                                        )}
                                     </span>
                                 </span>
 
                                 <span className="block space-y-1">
-                                    <span className="flex items-center justify-between text-[10px]">
-                                        <span className="text-muted-foreground">{t('[CommonPlayerRankLabel]')}</span>
-                                        <span className="font-medium tabular-nums text-foreground/80">Lv.{character.level}/{rarityData.max}</span>
+                                    <span className="flex items-center justify-between gap-1 text-[10.5px]">
+                                        <span className="inline-flex items-center gap-1 text-muted-foreground">
+                                            {character.isLinked ? (
+                                                <span className="inline-flex items-center gap-0.5 rounded-[2px] bg-[#2e7d7a]/15 px-1 text-[10px] font-medium text-[#2e7d7a] dark:text-[#6fd3ce]">
+                                                    <Link2 className="h-2.5 w-2.5" />
+                                                    {t('CHARACTER_LINKED_BADGE')}
+                                                </span>
+                                            ) : (
+                                                t('[CommonPlayerRankLabel]')
+                                            )}
+                                        </span>
+                                        <span className={cn(
+                                            'font-medium tabular-nums',
+                                            character.isLinked ? 'text-[#2e7d7a] dark:text-[#6fd3ce]' : 'text-foreground/80'
+                                        )}>
+                                            Lv.{character.effectiveLevel}
+                                            {!character.isLinked && character.effectiveLevel < rarityData.max ? `/${rarityData.max}` : ''}
+                                        </span>
                                     </span>
                                     <span className="block h-1 overflow-hidden rounded-full bg-secondary">
                                         <span
-                                            className={`block h-full ${rarityData.color}`}
-                                            style={{ width: `${Math.min((character.level / rarityData.max) * 100, 100)}%` }}
+                                            className={`block h-full ${character.isLinked ? 'bg-[#2e7d7a]' : rarityData.color}`}
+                                            style={{ width: `${levelPct}%` }}
                                         />
                                     </span>
                                 </span>

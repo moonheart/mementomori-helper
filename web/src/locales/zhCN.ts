@@ -833,7 +833,7 @@ export default {
     'AUTO_TOWER_NO_LOGS': '暂无日志',
 
     // Autopilot / Team & Tiers
-    "SIDEBAR_AUTOPILOT": "自动成长",
+    "SIDEBAR_AUTOPILOT": "自动化策略",
     "SIDEBAR_TEAM_TIERS": "队伍与强度",
     "AP_TITLE": "自动成长",
     "AP_DESC": "按计划自动成长账号: 抽卡、升星、组队、等级链接、装备, 然后推主线和爬塔。只执行你打开的步骤。",
@@ -2029,4 +2029,18 @@ export default {
     "ACCOUNT_NO_MATCH": "没有匹配的账号",
     "ACCOUNT_LOGOUT_SUCCESS": "已退出登录",
     "ACCOUNT_LOGOUT_FAILED": "退出登录失败",
+    "CHARACTER_SORT_EFFECTIVE_LEVEL": "按有效等级",
+    "CHARACTER_SORT_RARITY": "按稀有度",
+    "CHARACTER_SORT_NAME": "按名称",
+    "CHARACTER_HIDE_LV1_DUPLICATES": "隐藏 Lv1 重复",
+    "CHARACTER_LINKED_BADGE": "链接",
+    "CHARACTER_GEAR_SHORT": "装备 {0}/6",
+    "LL_LINK_ADD": "放入角色",
+    "LL_LINK_ADD_TITLE": "放入等级链接（槽位 {0}）",
+    "LL_LINK_ADD_MULTI_TITLE": "放入等级链接（可选最多 {0} 个角色）",
+    "LL_LINK_SELECTED_COUNT": "已选 {0} / {1}",
+    "LL_LINK_CONFIRM_ADD": "确认放入 ({0})",
+    "LL_LINK_ADD_EMPTY": "暂无可放入的角色",
+    "LL_LINK_EXPAND": "展开",
+    "LL_LINK_COLLAPSE": "收起",
 };
