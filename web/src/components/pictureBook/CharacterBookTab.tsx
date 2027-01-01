@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, Search, Music2, Volume2, BookOpen, MessageSquare, Sparkles } from 'lucide-react';
+import { Loader2, Search, Music2, Volume2, BookOpen, MessageSquare, Sparkles, ImageOff } from 'lucide-react';
 import { ortegaApi } from '@/api/ortega-client';
 import {
     BaseParameterType,
@@ -112,6 +112,50 @@ function getMypageVoiceUrl(charId: number, timelineId: number, lang: 'JP' | 'US'
     const pad = String(charId).padStart(6, '0');
     const tid = String(timelineId).padStart(3, '0');
     return `${BASE_URL}/Voice/${lang}/Character/CHR_${pad}/Common/CV_${lang}_${pad}_Mypage_${tid}.wav`;
+}
+
+function CharacterDetailPortrait({ characterId, alt }: { characterId: number; alt: string }) {
+    const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
+
+    return (
+        <div
+            className="relative aspect-square overflow-hidden rounded-lg border bg-muted"
+            aria-busy={status === 'loading'}
+        >
+            {status === 'loading' && (
+                <div aria-hidden="true" className="absolute inset-0">
+                    <img
+                        src={CharacterIconManager.getWideUrl(characterId)}
+                        alt=""
+                        className="h-full w-full scale-110 object-cover opacity-60 blur-md"
+                    />
+                    <div className="absolute inset-0 animate-pulse bg-muted/50" />
+                    <div className="absolute inset-0 flex items-center justify-center">
+                        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                    </div>
+                </div>
+            )}
+            {status === 'error' ? (
+                <div
+                    role="img"
+                    aria-label={alt}
+                    className="flex h-full w-full items-center justify-center text-muted-foreground"
+                >
+                    <ImageOff className="h-8 w-8" />
+                </div>
+            ) : (
+                <img
+                    src={CharacterIconManager.getDetailUrl(characterId)}
+                    alt={alt}
+                    onLoad={() => setStatus('loaded')}
+                    onError={() => setStatus('error')}
+                    className={`h-full w-full object-cover transition-opacity duration-300 ${
+                        status === 'loaded' ? 'opacity-100' : 'opacity-0'
+                    }`}
+                />
+            )}
+        </div>
+    );
 }
 
 export function CharacterBookTab() {
@@ -494,13 +538,11 @@ export function CharacterBookTab() {
                             </DialogHeader>
                             <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-hidden sm:grid-cols-[240px_1fr]">
                                 <div className="flex flex-col gap-2">
-                                    <div className="overflow-hidden rounded-lg border bg-muted">
-                                        <img
-                                            src={CharacterIconManager.getDetailUrl(selected.id)}
-                                            alt={t(selected.nameKey)}
-                                            className="h-full w-full object-cover"
-                                        />
-                                    </div>
+                                    <CharacterDetailPortrait
+                                        key={selected.id}
+                                        characterId={selected.id}
+                                        alt={t(selected.nameKey)}
+                                    />
                                     <Button
                                         size="sm"
                                         variant="outline"
